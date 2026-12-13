@@ -1,15 +1,44 @@
-// خادم نخلة: بدون أي مكتبات. يحتاج Node 18 أو أحدث.
+// خادم صقر (Render). بدون مكتبات، يحتاج Node 18 أو أحدث.
+// الواجهة تُستضاف على GitHub Pages وتتصل بهذا الخادم عبر /api/chat
 const http = require('http'), fs = require('fs'), path = require('path');
+
 const PORT = process.env.PORT || 3000;
 const LIMIT = +process.env.DAILY_LIMIT || 40;
+const SELF = (process.env.SELF_URL || 'https://saqr-ai.onrender.com').replace(/\/$/, '');
+// اختياري: قائمة أصول مسموحة مفصولة بفواصل، مثل https://username.github.io
+const ALLOWED = (process.env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim().replace(/\/$/, '')).filter(Boolean);
+
 const KEYS = { claude: process.env.ANTHROPIC_API_KEY, openai: process.env.OPENAI_API_KEY, gemini: process.env.GEMINI_API_KEY };
 const MODELS = {
   claude: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5',
   openai: process.env.OPENAI_MODEL || 'gpt-4o-mini',
   gemini: process.env.GEMINI_MODEL || 'gemini-2.0-flash',
 };
-const PUB = path.join(__dirname, 'public');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png' };
+
+// ملفات الواجهة في جذر المشروع. نخدم هذه الملفات فقط حتى لا ينكشف server.js أو غيره.
+const ROOT = __dirname;
+const STATIC = {
+  '/': 'index.html', '/index.html': 'index.html',
+  '/manifest.webmanifest': 'manifest.webmanifest', '/icon.svg': 'icon.svg', '/sw.js': 'sw.js',
+};
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml' };
+
+function originOk(o) {
+  if (!o) return false;
+  if (o === SELF) return true;
+  if (ALLOWED.length) return ALLOWED.includes(o);
+  return /^https:\/\/[a-z0-9-]+\.github\.io$/i.test(o) || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o);
+}
+function cors(req, res) {
+  const o = req.headers.origin;
+  res.setHeader('Vary', 'Origin');
+  if (originOk(o)) {
+    res.setHeader('Access-Control-Allow-Origin', o);
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    res.setHeader('Access-Control-Max-Age', '86400');
+  }
+}
 
 const hits = new Map();
 function limited(ip) {
@@ -80,14 +109,15 @@ function readBody(req) {
 }
 
 async function chat(req, res) {
+  if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
   const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
   if (limited(ip)) return send(res, 429, { error: 'وصلت الحد اليومي. ارجع بكرة 🦅' });
   let b;
   try { b = JSON.parse(await readBody(req)); } catch { return send(res, 400, { error: 'طلب غير صالح' }); }
-  const ok = Array.isArray(b.messages) && b.messages.length > 0 && b.messages.length <= 20 &&
+  const ok = b && Array.isArray(b.messages) && b.messages.length > 0 && b.messages.length <= 20 &&
     b.messages.every(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.length <= 8000);
   if (!ok) return send(res, 400, { error: 'رسائل غير صالحة' });
-  let model = KEYS[b.model] ? b.model : Object.keys(KEYS).find(k => KEYS[k]);
+  const model = KEYS[b.model] ? b.model : Object.keys(KEYS).find(k => KEYS[k]);
   if (!model) return send(res, 503, { error: 'ما فيه مفاتيح API مضبوطة على الخادم' });
   const msgs = normalize(b.messages);
   if (!msgs.length) return send(res, 400, { error: 'رسائل غير صالحة' });
@@ -96,15 +126,18 @@ async function chat(req, res) {
 }
 
 http.createServer(async (req, res) => {
+  cors(req, res);
   const url = new URL(req.url, 'http://x');
+  if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
   if (req.method === 'POST' && url.pathname === '/api/chat') return chat(req, res);
-  if (req.method === 'GET' && url.pathname === '/api/health') return send(res, 200, { models: Object.keys(KEYS).filter(k => KEYS[k]) });
+  if (req.method === 'GET' && url.pathname === '/api/health')
+    return send(res, 200, { ok: true, service: 'saqr', models: Object.keys(KEYS).filter(k => KEYS[k]), time: new Date().toISOString() });
   if (req.method !== 'GET') return send(res, 405, { error: 'غير مسموح' });
-  const file = path.normalize(path.join(PUB, url.pathname === '/' ? 'index.html' : url.pathname));
-  if (!file.startsWith(PUB)) return send(res, 403, { error: 'ممنوع' });
-  fs.readFile(file, (e, data) => {
+  const name = STATIC[url.pathname];
+  if (!name) return send(res, 404, { error: 'غير موجود' });
+  fs.readFile(path.join(ROOT, name), (e, data) => {
     if (e) return send(res, 404, { error: 'غير موجود' });
-    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
+    res.writeHead(200, { 'content-type': TYPES[path.extname(name)] || 'application/octet-stream' });
     res.end(data);
   });
-}).listen(PORT, () => console.log('صقر يحلّق على http://localhost:' + PORT));
+}).listen(PORT, '0.0.0.0', () => console.log('صقر يحلّق على المنفذ ' + PORT));
