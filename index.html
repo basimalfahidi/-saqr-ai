@@ -6,7 +6,7 @@
 <meta name="claude:search" content="صقر تطبيق محادثة ذكاء اصطناعي بالعربية بألوان الصقر الحر (بني وذهبي وكريمي) وشعار صقر مرسوم. تختار لهجة الرد (خليجي، حجازي، مصري، شامي، فصحى)، وفي وضع المجلس يجاوبك ثلاث شخصيات (الحكيم والناقد والمبدع) ثم تظهر خلاصة واحدة. صقرك يكبر من بيضة إلى صقر ملكي ويجمع ريشاً، وكل محادثة صقر في عشّك. يشبه تطبيقات الدردشة مثل ChatGPT وGemini وClaude.">
 <meta name="theme-color" content="#6b4a31">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="manifest" href="/manifest.webmanifest">
+<link rel="manifest" href="manifest.webmanifest">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{--g:#6b4a31;--g2:#b07a2e;--gl:#f4ead9;--bg:#faf6ef;--card:#fffdf9;--tx:#2a211b;--mu:#7a6a5c;--bd:#eadfce;--bot:#fffdf9;--on:#fff;--sh:0 2px 10px rgba(107,74,49,.10);
@@ -110,7 +110,7 @@ const ST=[[0,"🥚","بيضة"],[5,"🐣","فرخ"],[15,"⭐","صقر"],[40,"�
 const FAL='<svg viewBox="0 0 100 100"><defs><linearGradient id="fh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a47c58"/><stop offset="1" stop-color="#5a3f2d"/></linearGradient><linearGradient id="fc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f241c"/><stop offset="1" stop-color="#4a372a"/></linearGradient><linearGradient id="fb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#efe3cc"/><stop offset="1" stop-color="#c7a67c"/></linearGradient><linearGradient id="fk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6d36a"/><stop offset="1" stop-color="#b9821f"/></linearGradient><radialGradient id="fe" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#d98c14"/></radialGradient></defs><path d="M26 100C24 82 32 68 46 61L74 63C86 75 90 88 90 100Z" fill="url(#fb)"/><g stroke="#6f5038" stroke-width="2" fill="none" stroke-linecap="round" opacity=".75"><path d="M40 78q6 5 12 0M54 74q6 5 12 0M68 80q6 5 12 0M34 90q6 5 12 0M48 86q6 5 12 0M62 92q6 5 12 0M76 92q5 4 10 0"/></g><path d="M27 42C25 24 41 9 60 11C79 13 90 30 85 49C82 61 72 70 58 68C42 66 28 57 27 42Z" fill="url(#fh)"/><g stroke="#3b2b20" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".55"><path d="M70 24q5 3 7 9M74 38q5 2 8 7M68 50q5 1 9 5M64 30q4 2 6 7"/></g><path d="M38 15C56 6 80 13 86 38C74 27 58 25 41 33C34 29 34 20 38 15Z" fill="url(#fc)"/><path d="M31 45C40 49 52 53 61 51C59 62 52 66 46 65C37 62 32 55 31 45Z" fill="url(#fb)"/><path d="M45 49C49 57 54 64 61 71C50 69 41 60 41 49Z" fill="#241a14"/><path d="M29 38C19 33 9 39 9 52C15 48 21 50 25 59C29 53 31 46 29 38Z" fill="url(#fk)"/><path d="M9 52C13 49 18 49 23 53C20 51 15 50 11 53Z" fill="#4b3512" opacity=".6"/><circle cx="24" cy="43" r="1.7" fill="#6b4a12"/><ellipse cx="46" cy="36" rx="9" ry="8.5" fill="#f2b92f"/><circle cx="46" cy="36" r="6.4" fill="url(#fe)" stroke="#2b1f16" stroke-width="1.4"/><circle cx="45" cy="36" r="3.3" fill="#120d09"/><circle cx="43.6" cy="34.5" r="1.2" fill="#fff"/><path d="M35 28C43 22 55 24 59 31" stroke="#241a14" stroke-width="4.2" fill="none" stroke-linecap="round"/></svg>';
 const FLY='<svg viewBox="0 0 120 60" fill="currentColor"><path d="M60 30C50 20 30 10 4 14C22 22 34 32 44 44C50 36 54 34 60 34C66 34 70 36 76 44C86 32 98 22 116 14C90 10 70 20 60 30Z"/><path d="M56 28C58 21 62 21 64 28L62 42L58 42Z"/><path d="M57 42L60 58L63 42Z"/></svg>';
 const SUG=["اشرح لي الذكاء الاصطناعي ببساطة","اكتب لي رسالة رسمية قصيرة"];
-let S={hist:[],mode:"عام",dia:"خليجي",tm:0,oasis:[],sid:null,streak:0,day:""},busy=false,sample=null;
+let S={hist:[],mode:"عام",dia:"خليجي",tm:0,oasis:[],sid:null,streak:0,day:""},busy=false,sample=SHIM;
 const $=id=>document.getElementById(id),log=$("log"),t=$("t"),send=$("send");
 try{const s=JSON.parse(localStorage.getItem("nakhla")||"null");if(s)S=Object.assign(S,s)}catch(e){}
 const save=()=>{arch();try{localStorage.setItem("nakhla",JSON.stringify(S))}catch(e){}};
@@ -140,7 +140,18 @@ function render(){
 }
 function ctx(sys){let h=S.hist.slice(-16).map(m=>({role:m.role,content:m.content}));while(h.length&&h[0].role!=="user")h.shift();if(h.length)h[0]={role:"user",content:"[تعليمات: "+sys+"]\n\n"+h[0].content};return h}
 const MODELS=['claude','openai','gemini'];
-const SHIM=async(msgs,o)=>{const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:msgs,model:(o&&o.model)||'claude'})});let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw{code:r.status===429?'rate_limited':'error',message:j.error};if(o&&o.onText)o.onText({text:j.text});return{text:j.text}};
+const API_BASE='https://saqr-ai.onrender.com';
+async function SHIM(msgs,o){
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),120000);
+  try{
+    const r=await fetch(API_BASE+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},signal:ctl.signal,body:JSON.stringify({messages:msgs,model:(o&&o.model)||'claude'})});
+    let j={};try{j=await r.json()}catch(e){}
+    if(!r.ok)throw{code:r.status===429?'rate_limited':'error',message:j.error};
+    if(!j.text)throw{code:'error',message:'empty'};
+    if(o&&o.onText)o.onText({text:j.text});
+    return{text:j.text};
+  }finally{clearTimeout(tm)}
+}
 const ask=(m,on,model)=>sample(m,{cache:false,model,onText:({text})=>on&&on(text)}).then(r=>r.text);
 async function run(text){
   if(busy)return;if(!sample){$("note").textContent="افتح التطبيق من claude.ai ليعمل الرد الذكي.";return}
@@ -163,7 +174,7 @@ async function run(text){
       S.hist.push({role:"assistant",content:r});
     }
   }catch(e){
-    S.hist.pop();S.tm=Math.max(0,S.tm-1);
+    if(text){S.hist.pop();S.tm=Math.max(0,S.tm-1)}
     $("note").textContent=e&&e.code==="rate_limited"?"الطلبات كثيرة، جرّب بعد قليل.":"تعذّر الرد الآن، حاول مرة أخرى.";
   }
   save();busy=false;send.disabled=false;render();
@@ -181,10 +192,8 @@ function oasis(){const o=$("oasis"),g=$("grid");o.hidden=false;g.textContent="";
  S.oasis.forEach(c=>{const p=document.createElement("div");p.className="pm"+(c.id===S.sid?" cur":"");const n=c.hist.length,e=document.createElement("span");e.className="e";e.innerHTML=n<4?"🥚":n<10?"🐣":FAL;const tl=document.createElement("div");tl.className="tl";tl.textContent=c.title;const sm=document.createElement("small");sm.textContent=new Date(c.ts).toLocaleDateString("ar");const x=document.createElement("button");x.className="x";x.textContent="✕";x.onclick=ev=>{ev.stopPropagation();if(busy)return;S.oasis=S.oasis.filter(z=>z.id!==c.id);if(S.sid===c.id){S.sid=null;S.hist=[];render()}save();oasis()};p.onclick=()=>{if(busy)return;save();S.hist=c.hist;S.sid=c.id;o.hidden=true;render()};p.append(e,tl,sm,x);g.appendChild(p)})}
 (async()=>{try{const d=await claude.use("dictation");if(!d)return;const m=$("mic");m.hidden=false;let base="";m.onclick=()=>{if(m.classList.contains("rec")){d.stop();return}base=t.value;d.start().catch(()=>{})};d.onPartial(({text})=>{t.value=(base?base+" ":"")+text;t.oninput()});d.onFinal(({text})=>{base=(base?base+" ":"")+text;t.value=base;t.oninput()});d.onState(({state})=>m.classList.toggle("rec",state==="listening"))}catch(e){}})();
 document.getElementById("lg").innerHTML=FAL;document.querySelector(".fly").innerHTML=FLY;
-try{navigator.serviceWorker&&navigator.serviceWorker.register("/sw.js")}catch(e){}
+try{navigator.serviceWorker&&navigator.serviceWorker.register("sw.js")}catch(e){}
 modes();render();
-(async()=>{sample=SHIM;
-  if(!sample)$("note").textContent="افتح التطبيق من claude.ai ليعمل الرد الذكي."})();
 </script>
 </body>
 </html>
