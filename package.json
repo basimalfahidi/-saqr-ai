@@ -1,7 +1,8 @@
 {
   "name": "saqr",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "صقر - مساعد ذكاء اصطناعي يجمع Claude وChatGPT وGemini",
+  "main": "server.js",
   "scripts": { "start": "node server.js" },
   "engines": { "node": ">=18" }
 }
