@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>صقر – مساعدك الذكي</title>
+<meta name="claude:search" content="صقر تطبيق محادثة ذكاء اصطناعي بالعربية بألوان الصقر الحر (بني وذهبي وكريمي) وشعار صقر مرسوم. تختار لهجة الرد (خليجي، حجازي، مصري، شامي، فصحى)، وفي وضع المجلس يجاوبك ثلاث شخصيات (الحكيم والناقد والمبدع) ثم تظهر خلاصة واحدة. صقرك يكبر من بيضة إلى صقر ملكي ويجمع ريشاً، وكل محادثة صقر في عشّك. يشبه تطبيقات الدردشة مثل ChatGPT وGemini وClaude.">
+<meta name="theme-color" content="#6b4a31">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="/manifest.webmanifest">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--g:#6b4a31;--g2:#b07a2e;--gl:#f4ead9;--bg:#faf6ef;--card:#fffdf9;--tx:#2a211b;--mu:#7a6a5c;--bd:#eadfce;--bot:#fffdf9;--on:#fff;--sh:0 2px 10px rgba(107,74,49,.10);
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--g:#e0aa5a;--g2:#f0c36d;--gl:#241c14;--bg:#14100d;--card:#1d1712;--tx:#f3e9da;--mu:#b3a08c;--bd:#352a20;--bot:#1d1712;--on:#21160a;--sh:none}}
+:root[data-theme="dark"]{--g:#e0aa5a;--g2:#f0c36d;--gl:#241c14;--bg:#14100d;--card:#1d1712;--tx:#f3e9da;--mu:#b3a08c;--bd:#352a20;--bot:#1d1712;--on:#21160a;--sh:none}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(700px 400px at 100% 100%,rgba(176,122,46,.12),transparent),radial-gradient(900px 300px at 50% -80px,var(--gl),transparent),var(--bg);color:var(--tx);font-family:"Tajawal","Segoe UI",Tahoma,system-ui,sans-serif;display:flex;flex-direction:column;max-width:780px;margin:0 auto}
+button,select{font:inherit;cursor:pointer}
+header{display:flex;align-items:center;gap:10px;padding:12px 16px 10px;background:linear-gradient(var(--card),transparent)}
+#lg{width:46px;height:46px;border-radius:15px;background:#f6ecd9;border:1.5px solid var(--g2);padding:4px;box-shadow:var(--sh);animation:sway 4s ease-in-out infinite;transform-origin:50% 90%}
+@keyframes sway{50%{transform:translateY(-4px) rotate(-4deg)}}
+.fly{position:fixed;top:calc(env(safe-area-inset-top,0px) + 130px);right:-70px;width:56px;color:var(--g);opacity:.2;pointer-events:none;z-index:0;animation:glide 22s linear infinite}
+@keyframes glide{from{transform:translate(0,0)}50%{transform:translate(-60vw,-14px)}to{transform:translate(-125vw,10px)}}
+.tt{flex:1;line-height:1.2}.tt b{font-size:19px;color:var(--g)}.tt small{display:block;color:var(--mu);font-size:12px}
+.pill{background:var(--gl);color:var(--g);border:1px solid var(--bd);border-radius:999px;padding:4px 12px;font-weight:700;font-size:14px}
+.ic{width:40px;height:40px;padding:0;font-size:18px}
+.ghost{background:var(--card);border:1px solid var(--bd);color:var(--g);border-radius:12px;padding:6px 12px;font-size:14px}
+.prog{height:3px;background:var(--bd);margin:0 16px;border-radius:3px;overflow:hidden}
+#bar{height:100%;width:0;background:linear-gradient(90deg,var(--g),var(--g2));transition:width .5s}
+.modes{display:flex;gap:8px;overflow-x:auto;padding:10px 16px;align-items:center;scrollbar-width:none}
+.chip,select{white-space:nowrap;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:999px;padding:6px 14px;font-size:14px}
+select{color:var(--g);font-weight:700}
+.chip.on{background:linear-gradient(135deg,var(--g),var(--g2));border-color:transparent;color:var(--on);box-shadow:var(--sh)}
+#log{flex:1;overflow-y:auto;padding:8px 16px 16px;display:flex;flex-direction:column;gap:12px}
+.m{max-width:88%;padding:10px 14px;border-radius:18px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;animation:up .25s ease}
+@keyframes up{from{opacity:0;transform:translateY(6px)}}
+.u{align-self:flex-start;background:linear-gradient(135deg,var(--g),var(--g2));color:var(--on);border-bottom-right-radius:5px}
+.b{align-self:flex-end;background:var(--bot);border:1px solid var(--bd);box-shadow:var(--sh);border-bottom-left-radius:5px}
+.acts{align-self:flex-end;display:flex;gap:6px;margin-top:-6px}
+.acts button{background:none;border:0;color:var(--mu);font-size:13px;padding:2px 8px}
+.council{align-self:stretch;display:grid;gap:8px;animation:up .25s ease}
+.card{background:linear-gradient(var(--card),var(--gl));border:1px solid var(--bd);border-top:3px solid var(--g2);border-radius:14px;padding:10px 14px;box-shadow:var(--sh);font-size:14.5px;line-height:1.7;white-space:pre-wrap}
+.card b{display:block;color:var(--g);margin-bottom:2px}
+.card:nth-child(2){border-top-color:#64748b}.card:nth-child(3){border-top-color:#a16207}
+.lab{align-self:flex-end;font-size:12px;color:var(--g);font-weight:700;margin-bottom:-8px}
+.hello{margin:auto;text-align:center;color:var(--mu);padding:10px}
+.hello .big{width:104px;height:104px;border-radius:50%;background:#f6ecd9;border:2px solid var(--g2);padding:10px;display:inline-block;box-shadow:var(--sh);animation:sway 4s ease-in-out infinite;transform-origin:50% 90%}
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:20px;text-align:start}
+.feat div{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:12px;box-shadow:var(--sh);font-size:13px;color:var(--mu);line-height:1.6}
+.feat b{display:block;color:var(--g);font-size:14px}
+.pm .e svg{width:52px;height:52px;background:#f6ecd9;border-radius:50%;padding:4px}
+.hello h2{color:var(--tx);margin:6px 0}
+.sug{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
+.dots span{display:inline-block;width:7px;height:7px;margin:0 2px;border-radius:50%;background:var(--g2);animation:bl 1s infinite}
+.dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
+@keyframes bl{50%{opacity:.25}}
+form{display:flex;gap:8px;margin:6px 12px 12px;padding:8px;align-items:flex-end;background:var(--card);border:1px solid var(--bd);border-radius:26px;box-shadow:0 6px 24px rgba(107,74,49,.14)}
+textarea{flex:1;resize:none;max-height:120px;border:0;background:transparent;color:var(--tx);padding:11px 12px;font:inherit;outline:none}
+textarea:focus{border-color:var(--g2)}
+#send{background:linear-gradient(135deg,var(--g),var(--g2));border:0;color:var(--on);border-radius:20px;height:44px;padding:0 20px;font-weight:700}
+#send:disabled{opacity:.5}
+#note{font-size:12px;color:var(--mu);text-align:center}
+#toast{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);left:50%;transform:translate(-50%,-90px);background:var(--g);color:var(--on);border-radius:14px;padding:10px 18px;font-weight:700;transition:transform .4s;z-index:5}
+#toast.on{transform:translate(-50%,0)}
+#oasis{position:fixed;inset:0;z-index:4;background:linear-gradient(var(--gl),var(--bg) 45%);overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 24px)}
+#oasis[hidden]{display:none}
+#oasis .in{max-width:780px;margin:0 auto}
+.oh{display:flex;align-items:center;justify-content:space-between}
+.oh h2{margin:0;color:var(--g)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:16px}
+.pm{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:16px 10px 12px;text-align:center;box-shadow:var(--sh);cursor:pointer;position:relative}
+.pm .e{font-size:44px;display:block;animation:sway 5s ease-in-out infinite;transform-origin:50% 90%}
+.pm .tl{font-size:13px;margin-top:6px;line-height:1.5;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.pm small{color:var(--mu);font-size:11px}
+.pm .x{position:absolute;top:4px;left:6px;background:none;border:0;color:var(--mu);font-size:14px}
+.pm.cur{border-color:var(--g2);box-shadow:0 0 0 2px var(--g2)}
+#mic{height:44px;width:44px;padding:0;border-radius:16px;font-size:18px}
+#mic[hidden]{display:none}
+#mic.rec{background:#ef4444;color:#fff;border-color:#ef4444;animation:bl 1s infinite}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}.fly{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div id="lg"></div>
+  <div class="tt"><b>صقر</b><small id="st">بذرة</small></div>
+  <span class="pill" id="tm">🪶 0</span>
+  <button class="ghost ic" id="oa" aria-label="العش">🪺</button>
+  <button class="ghost ic" id="new" aria-label="محادثة جديدة">＋</button>
+</header>
+<div class="prog"><div id="bar"></div></div>
+<div class="modes" id="modes"></div>
+<div id="log"></div>
+<div id="note"></div>
+<form id="f">
+  <textarea id="t" rows="1" placeholder="اكتب رسالتك هنا..."></textarea>
+  <button type="button" class="ghost" id="mic" hidden aria-label="إدخال صوتي">🎤</button>
+  <button id="send" type="submit">إرسال</button>
+</form>
+<div class="fly" aria-hidden="true"></div>
+<div id="toast"></div>
+<div id="oasis" hidden><div class="in"><div class="oh"><h2>🪺 عشّك</h2><button class="ghost" id="cl">إغلاق</button></div><div id="cnt" style="color:var(--mu);margin-top:6px"></div><div class="grid" id="grid"></div></div></div>
+<script>
+const MODES={"عام":"أنت مساعد ذكي ودود وقوي. أجب بوضوح ودقة وباختصار مفيد.","كتابة":"أنت كاتب محترف. اكتب وحسّن النصوص بأسلوب جذاب وسليم لغوياً.","برمجة":"أنت مهندس برمجيات خبير. اشرح وأعط كوداً نظيفاً وصحيحاً مع شرح مختصر.","ترجمة":"أنت مترجم محترف. ترجم بدقة وطبيعية مع ملاحظات قصيرة إن لزم.","تلخيص":"أنت متخصص في التلخيص. لخّص في نقاط واضحة مع إبقاء الأفكار الأساسية.","المجلس":""};
+const DIA={"خليجي":"رد باللهجة الخليجية البيضاء الودودة.","حجازي":"رد باللهجة الحجازية.","مصري":"رد باللهجة المصرية.","شامي":"رد باللهجة الشامية.","فصحى":"رد بالعربية الفصحى المبسطة."};
+const PERS=[{i:"🧙",n:"الحكيم · Claude",s:"أنت الحكيم: رأيك متزن وعميق مبني على الخبرة."},{i:"🔍",n:"الناقد · ChatGPT",s:"أنت الناقد: تبيّن المخاطر والعيوب وما قد يغفله السائل، بأدب."},{i:"💡",n:"المبدع · Gemini",s:"أنت المبدع: تقترح أفكاراً وحلولاً جديدة غير تقليدية."}];
+const ST=[[0,"🥚","بيضة"],[5,"🐣","فرخ"],[15,"⭐","صقر"],[40,"🎯","صقر قناص"],[100,"👑","صقر ملكي"]];
+const FAL='<svg viewBox="0 0 100 100"><defs><linearGradient id="fh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a47c58"/><stop offset="1" stop-color="#5a3f2d"/></linearGradient><linearGradient id="fc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f241c"/><stop offset="1" stop-color="#4a372a"/></linearGradient><linearGradient id="fb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#efe3cc"/><stop offset="1" stop-color="#c7a67c"/></linearGradient><linearGradient id="fk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6d36a"/><stop offset="1" stop-color="#b9821f"/></linearGradient><radialGradient id="fe" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#d98c14"/></radialGradient></defs><path d="M26 100C24 82 32 68 46 61L74 63C86 75 90 88 90 100Z" fill="url(#fb)"/><g stroke="#6f5038" stroke-width="2" fill="none" stroke-linecap="round" opacity=".75"><path d="M40 78q6 5 12 0M54 74q6 5 12 0M68 80q6 5 12 0M34 90q6 5 12 0M48 86q6 5 12 0M62 92q6 5 12 0M76 92q5 4 10 0"/></g><path d="M27 42C25 24 41 9 60 11C79 13 90 30 85 49C82 61 72 70 58 68C42 66 28 57 27 42Z" fill="url(#fh)"/><g stroke="#3b2b20" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".55"><path d="M70 24q5 3 7 9M74 38q5 2 8 7M68 50q5 1 9 5M64 30q4 2 6 7"/></g><path d="M38 15C56 6 80 13 86 38C74 27 58 25 41 33C34 29 34 20 38 15Z" fill="url(#fc)"/><path d="M31 45C40 49 52 53 61 51C59 62 52 66 46 65C37 62 32 55 31 45Z" fill="url(#fb)"/><path d="M45 49C49 57 54 64 61 71C50 69 41 60 41 49Z" fill="#241a14"/><path d="M29 38C19 33 9 39 9 52C15 48 21 50 25 59C29 53 31 46 29 38Z" fill="url(#fk)"/><path d="M9 52C13 49 18 49 23 53C20 51 15 50 11 53Z" fill="#4b3512" opacity=".6"/><circle cx="24" cy="43" r="1.7" fill="#6b4a12"/><ellipse cx="46" cy="36" rx="9" ry="8.5" fill="#f2b92f"/><circle cx="46" cy="36" r="6.4" fill="url(#fe)" stroke="#2b1f16" stroke-width="1.4"/><circle cx="45" cy="36" r="3.3" fill="#120d09"/><circle cx="43.6" cy="34.5" r="1.2" fill="#fff"/><path d="M35 28C43 22 55 24 59 31" stroke="#241a14" stroke-width="4.2" fill="none" stroke-linecap="round"/></svg>';
+const FLY='<svg viewBox="0 0 120 60" fill="currentColor"><path d="M60 30C50 20 30 10 4 14C22 22 34 32 44 44C50 36 54 34 60 34C66 34 70 36 76 44C86 32 98 22 116 14C90 10 70 20 60 30Z"/><path d="M56 28C58 21 62 21 64 28L62 42L58 42Z"/><path d="M57 42L60 58L63 42Z"/></svg>';
+const SUG=["اشرح لي الذكاء الاصطناعي ببساطة","اكتب لي رسالة رسمية قصيرة"];
+let S={hist:[],mode:"عام",dia:"خليجي",tm:0,oasis:[],sid:null,streak:0,day:""},busy=false,sample=null;
+const $=id=>document.getElementById(id),log=$("log"),t=$("t"),send=$("send");
+try{const s=JSON.parse(localStorage.getItem("nakhla")||"null");if(s)S=Object.assign(S,s)}catch(e){}
+const save=()=>{arch();try{localStorage.setItem("nakhla",JSON.stringify(S))}catch(e){}};
+const stage=()=>{let i=0;ST.forEach((s,k)=>{if(S.tm>=s[0])i=k});return i};
+function head(){const i=stage(),s=ST[i],n=ST[i+1];$("st").textContent=s[1]+" "+s[2];$("tm").textContent="🪶 "+S.tm+(S.streak>1?" · 🔥"+S.streak:"");$("bar").style.width=(n?Math.min(100,(S.tm-s[0])/(n[0]-s[0])*100):100)+"%"}
+function toast(x){const e=$("toast");e.textContent=x;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),2600)}
+function modes(){const c=$("modes");c.textContent="";const sel=document.createElement("select");Object.keys(DIA).forEach(k=>{const o=document.createElement("option");o.value=o.textContent=k;if(k===S.dia)o.selected=true;sel.appendChild(o)});sel.onchange=()=>{S.dia=sel.value;save()};c.appendChild(sel);Object.keys(MODES).forEach(k=>{const b=document.createElement("button");b.className="chip"+(k===S.mode?" on":"");b.textContent=k==="المجلس"?"🏛️ المجلس":k;b.onclick=()=>{S.mode=k;save();modes();$("note").textContent=k==="المجلس"?"المجلس: ثلاث شخصيات تجاوبك ثم خلاصة واحدة":""};c.appendChild(b)})}
+function bubble(cls,txt){const d=document.createElement("div");d.className="m "+cls;d.textContent=txt;log.appendChild(d);log.scrollTop=log.scrollHeight;return d}
+function cards(arr){const box=document.createElement("div");box.className="council";return[box,arr.map(p=>{const c=document.createElement("div");c.className="card";const b=document.createElement("b");b.textContent=(p.i?p.i+" ":"")+p.n;const s=document.createElement("div");s.textContent=p.t||"";c.append(b,s);box.appendChild(c);return s})]}
+function acts(m,last){const a=document.createElement("div");a.className="acts";const c=document.createElement("button");c.textContent="📋 نسخ";c.onclick=async()=>{try{await navigator.clipboard.writeText(m.content);c.textContent="✓ تم"}catch(e){c.textContent="تعذّر النسخ"}};a.appendChild(c);if('speechSynthesis' in window){const v=document.createElement('button');v.textContent='🔊 اقرأ';v.onclick=()=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(m.content);u.lang='ar-SA';speechSynthesis.speak(u)}catch(e){}};a.appendChild(v)}if(last){const r=document.createElement("button");r.textContent="🔄 إعادة";r.onclick=()=>{if(busy)return;S.hist.pop();run(null)};a.appendChild(r)}log.appendChild(a)}
+function render(){
+  log.textContent="";head();
+  if(!S.hist.length){
+    const h=document.createElement("div");h.className="hello";
+    h.innerHTML='<div class="big">'+FAL+'</div><h2>حيّاك الله في صقر</h2><div>نظرته حادة وجوابه دقيق. اسألني أي شيء، أو جرّب المجلس.</div>';
+    const s=document.createElement("div");s.className="sug";
+    SUG.forEach(x=>{const b=document.createElement("button");b.className="chip";b.textContent=x;b.onclick=()=>go(x);s.appendChild(b)});
+    const j=document.createElement("button");j.className="chip on";j.textContent="🏛️ جرّب المجلس: أترك وظيفتي وأبدأ مشروعي؟";j.onclick=()=>{S.mode="المجلس";modes();go("هل أترك وظيفتي وأبدأ مشروعي الخاص؟")};s.appendChild(j);
+    h.appendChild(s);const ft=document.createElement("div");ft.className="feat";ft.innerHTML="<div><b>🏛️ المجلس</b>ثلاث آراء وخلاصة واحدة</div><div><b>🗣️ لهجتك</b>خليجي، حجازي، مصري، شامي، فصحى</div><div><b>🪺 العش</b>كل محادثة صقر يكبر معك</div>";h.appendChild(ft);log.appendChild(h);return;
+  }
+  S.hist.forEach((m,i)=>{
+    if(m.role==="user"){bubble("u",m.content);return}
+    if(m.council){const[box]=cards(m.council);log.appendChild(box);const l=document.createElement("div");l.className="lab";l.textContent="🏛️ الخلاصة";log.appendChild(l)}
+    bubble("b",m.content);acts(m,i===S.hist.length-1);
+  });
+  log.scrollTop=log.scrollHeight;
+}
+function ctx(sys){let h=S.hist.slice(-16).map(m=>({role:m.role,content:m.content}));while(h.length&&h[0].role!=="user")h.shift();if(h.length)h[0]={role:"user",content:"[تعليمات: "+sys+"]\n\n"+h[0].content};return h}
+const MODELS=['claude','openai','gemini'];
+const SHIM=async(msgs,o)=>{const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:msgs,model:(o&&o.model)||'claude'})});let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw{code:r.status===429?'rate_limited':'error',message:j.error};if(o&&o.onText)o.onText({text:j.text});return{text:j.text}};
+const ask=(m,on,model)=>sample(m,{cache:false,model,onText:({text})=>on&&on(text)}).then(r=>r.text);
+async function run(text){
+  if(busy)return;if(!sample){$("note").textContent="افتح التطبيق من claude.ai ليعمل الرد الذكي.";return}
+  busy=true;send.disabled=true;
+  const before=stage();
+  if(text){S.hist.push({role:"user",content:text});S.tm++;bump()}
+  render();
+  const q=S.hist[S.hist.length-1].content,d=DIA[S.dia];
+  try{
+    if(S.mode==="المجلس"){
+      const[box,els]=cards(PERS.map(p=>({i:p.i,n:p.n,t:"يفكّر..."})));log.appendChild(box);log.scrollTop=log.scrollHeight;
+      const res=await Promise.all(PERS.map((p,i)=>ask(ctx(p.s+" "+d+" أجب في 3 إلى 4 جمل فقط."),x=>{els[i].textContent=x},MODELS[i]).catch(()=>"تعذّر الرد")));
+      const out=bubble("b","");out.innerHTML='<span class="dots"><span></span><span></span><span></span></span>';
+      const p="السؤال: "+q+"\n\n"+PERS.map((x,i)=>x.n+": "+res[i]).join("\n\n")+"\n\nاكتب خلاصة نهائية واحدة عملية ومختصرة تجمع أفضل ما سبق وتوصية واضحة. "+d;
+      const syn=await ask([{role:"user",content:p}],x=>{out.textContent=x;log.scrollTop=log.scrollHeight});
+      S.hist.push({role:"assistant",content:syn,council:PERS.map((x,i)=>({i:x.i,n:x.n,t:res[i]}))});
+    }else{
+      const out=bubble("b","");out.innerHTML='<span class="dots"><span></span><span></span><span></span></span>';
+      const r=await ask(ctx(MODES[S.mode]+" "+d),x=>{out.textContent=x;log.scrollTop=log.scrollHeight});
+      S.hist.push({role:"assistant",content:r});
+    }
+  }catch(e){
+    S.hist.pop();S.tm=Math.max(0,S.tm-1);
+    $("note").textContent=e&&e.code==="rate_limited"?"الطلبات كثيرة، جرّب بعد قليل.":"تعذّر الرد الآن، حاول مرة أخرى.";
+  }
+  save();busy=false;send.disabled=false;render();
+  if(stage()>before)toast("صقرك كبر! "+ST[stage()][1]+" "+ST[stage()][2]);
+}
+function go(x){x=(x||"").trim();if(!x)return;t.value="";t.style.height="auto";run(x)}
+$("f").onsubmit=e=>{e.preventDefault();go(t.value)};
+t.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();go(t.value)}};
+t.oninput=()=>{t.style.height="auto";t.style.height=Math.min(t.scrollHeight,120)+"px"};
+$("new").onclick=()=>{if(busy)return;save();S.hist=[];S.sid=null;save();render()};
+$("oa").onclick=oasis;$("cl").onclick=()=>{$("oasis").hidden=true};
+function arch(){if(!S.hist.length)return;const c=S.sid&&S.oasis.find(x=>x.id===S.sid);if(c){c.hist=S.hist;c.ts=Date.now();return}S.oasis.unshift({id:Date.now(),title:S.hist[0].content.slice(0,40),hist:S.hist,ts:Date.now()});S.sid=S.oasis[0].id;if(S.oasis.length>30)S.oasis.length=30}
+function bump(){const d=new Date().toDateString();if(S.day!==d){const y=new Date(Date.now()-864e5).toDateString();S.streak=S.day===y?(S.streak||0)+1:1;S.day=d}}
+function oasis(){const o=$("oasis"),g=$("grid");o.hidden=false;g.textContent="";$("cnt").textContent=S.oasis.length?"عدد الصقور في عشّك: "+S.oasis.length+" — كل محادثة صقر يكبر معك":"عشّك فاضي. ابدأ محادثة وأول بيضة تفقس 🥚";
+ S.oasis.forEach(c=>{const p=document.createElement("div");p.className="pm"+(c.id===S.sid?" cur":"");const n=c.hist.length,e=document.createElement("span");e.className="e";e.innerHTML=n<4?"🥚":n<10?"🐣":FAL;const tl=document.createElement("div");tl.className="tl";tl.textContent=c.title;const sm=document.createElement("small");sm.textContent=new Date(c.ts).toLocaleDateString("ar");const x=document.createElement("button");x.className="x";x.textContent="✕";x.onclick=ev=>{ev.stopPropagation();if(busy)return;S.oasis=S.oasis.filter(z=>z.id!==c.id);if(S.sid===c.id){S.sid=null;S.hist=[];render()}save();oasis()};p.onclick=()=>{if(busy)return;save();S.hist=c.hist;S.sid=c.id;o.hidden=true;render()};p.append(e,tl,sm,x);g.appendChild(p)})}
+(async()=>{try{const d=await claude.use("dictation");if(!d)return;const m=$("mic");m.hidden=false;let base="";m.onclick=()=>{if(m.classList.contains("rec")){d.stop();return}base=t.value;d.start().catch(()=>{})};d.onPartial(({text})=>{t.value=(base?base+" ":"")+text;t.oninput()});d.onFinal(({text})=>{base=(base?base+" ":"")+text;t.value=base;t.oninput()});d.onState(({state})=>m.classList.toggle("rec",state==="listening"))}catch(e){}})();
+document.getElementById("lg").innerHTML=FAL;document.querySelector(".fly").innerHTML=FLY;
+try{navigator.serviceWorker&&navigator.serviceWorker.register("/sw.js")}catch(e){}
+modes();render();
+(async()=>{sample=SHIM;
+  if(!sample)$("note").textContent="افتح التطبيق من claude.ai ليعمل الرد الذكي."})();
+</script>
+</body>
+</html>
