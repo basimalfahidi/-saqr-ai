@@ -688,6 +688,14 @@ async function makeCard(text){
 async function shareCard(text){try{const b=await makeCard(text),f=new File([b],"saqr.png",{type:"image/png"});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else download("saqr.png",b)}catch(e){if(!(e&&e.name==="AbortError"))toast("تعذّر إنشاء البطاقة")}}
 
 function htmlEscape(v){return String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
+
+function exportBackup(){
+  try{
+    const payload={app:"SAQR AI",version:1,exported_at:new Date().toISOString(),current_chat:{id:S.sid||null,messages:S.hist||[]},conversations:(S.oasis||[]).map(c=>({id:c.id,title:c.title,pinned:!!c.pin,updated_at:c.ts,messages:c.hist||[]})),memory:(S.mem||[]).map(m=>({text:m.t}))};
+    download("saqr-backup-"+new Date().toISOString().slice(0,10)+".json",new Blob([JSON.stringify(payload,null,2)],{type:"application/json;charset=utf-8"}));
+    toast("جهزنا نسخة احتياطية من محادثاتك وذاكرتك")
+  }catch(e){toast("تعذّر إنشاء النسخة الاحتياطية")}
+}
 function exportChatWord(h){
   const messages=h||S.hist;if(!messages.length){toast("ما فيه محادثة للتصدير");return}
   const body=messages.map(m=>'<section><h2>'+(m.role==="user"?"أنا":"صقر")+'</h2><p>'+htmlEscape(m.content).replace(/\n/g,"<br>")+'</p></section>').join("");
@@ -731,6 +739,7 @@ function settings(){sheet("الإعدادات",b=>{
   if(installEv)btn(b,"تثبيت التطبيق على جهازك",async()=>{installEv.prompt();installEv=null;closeAll()});
   else{const n=document.createElement("p");n.className="note";n.style.marginTop="8px";n.textContent="لتثبيت التطبيق: من متصفحك اختر «إضافة إلى الشاشة الرئيسية».";b.appendChild(n)}
   btn(b,"تصدير المحادثة الحالية",()=>{closeAll();exportChat()});
+  btn(b,"إنشاء نسخة احتياطية لكل المحادثات",()=>{exportBackup()});
   btn(b,"حذف كل بياناتي من هذا الجهاز",()=>{if(confirm("سيتم حذف كل المحادثات والإعدادات والذاكرة من هذا الجهاز. متأكد؟")){try{localStorage.removeItem("nakhla")}catch(e){}location.reload()}},"red")})}
 function about(){sheet("عن صقر",b=>{const logo=document.createElement("div");logo.className="hero";const mark=document.createElement("i");mark.className="mk";const name=document.createElement("b");name.textContent="SAQR AI";logo.append(mark,name);b.appendChild(logo);sec(b,"مساعدك الذكي");const p=document.createElement("p");p.className="note";p.textContent="صقر مساعد ذكاء اصطناعي صُمّم ليكون رفيقك في المحادثة والكتابة والتعلّم والبرمجة.";b.appendChild(p);sec(b,"المؤسس والمطور");const credit=document.createElement("p");credit.className="note";credit.style.fontSize="17px";credit.style.fontWeight="700";credit.textContent="باسم الفهيدي";b.appendChild(credit);const role=document.createElement("p");role.className="note";role.textContent="مؤسس ومطور SAQR AI · المملكة العربية السعودية";b.appendChild(role);const v=document.createElement("p");v.className="note";v.textContent="الإصدار 2.0";b.appendChild(v)})}
 function newChat(){if(busy)return;save();S.hist=[];S.sid=null;editIdx=null;$("edtag").hidden=true;errMsg=null;save();render();closeAll()}
