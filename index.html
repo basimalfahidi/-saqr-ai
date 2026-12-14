@@ -799,6 +799,71 @@ const mq=matchMedia("(min-width:900px)");
 function layout(){const d=$("dro");if(mq.matches){d.hidden=false;d.classList.add("open");drawer(true)}else{d.classList.remove("open");d.hidden=true}}
 if(mq.addEventListener)mq.addEventListener("change",layout);else mq.addListener(layout);
 layout();theme();render();if(!PREVIEW)warm();
+
+/* SAQR Studio: أدوات عملية تعمل محلياً أو عبر المحادثة الحالية */
+function saqrStudioAsk(title, promptText){
+  closeAll();
+  S.mode="عام";save();mt();
+  go(promptText);
+}
+function saqrStudioTracker(kind){
+  const key="saqr_"+kind+"_v1", isGoals=kind==="goals";
+  let items=[];try{items=JSON.parse(localStorage.getItem(key)||"[]");if(!Array.isArray(items))items=[]}catch(e){items=[]}
+  const persist=()=>{try{localStorage.setItem(key,JSON.stringify(items))}catch(e){toast("مساحة التخزين ممتلئة")}};
+  sheet(isGoals?"أهدافي":"متابعة عاداتي",b=>{
+    const intro=document.createElement("p");intro.className="note";intro.textContent=isGoals?"أضف أهدافك وتابع إنجازها. تُحفظ على هذا الجهاز فقط.":"أضف عادة يومية وعلّمها عند إنجازها. تُحفظ على هذا الجهاز فقط.";b.appendChild(intro);
+    const form=document.createElement("div");form.style.cssText="display:flex;gap:8px;margin:12px 0";
+    const inp=document.createElement("input");inp.type="text";inp.maxLength=100;inp.placeholder=isGoals?"مثال: إنهاء دورة البرمجة":"مثال: قراءة 15 دقيقة";inp.style.cssText="flex:1;min-width:0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);font:inherit";
+    const add=document.createElement("button");add.className="btn fill";add.textContent="إضافة";
+    form.append(inp,add);b.appendChild(form);
+    const list=document.createElement("div");b.appendChild(list);
+    const draw=()=>{list.textContent="";if(!items.length){const empty=document.createElement("p");empty.className="note";empty.textContent="ما أضفت أي شيء حتى الآن.";list.appendChild(empty)}
+      items.forEach((it,i)=>{const row=document.createElement("div");row.style.cssText="display:flex;align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid var(--line)";
+        const label=document.createElement("span");label.textContent=it.name;label.style.cssText="flex:1;overflow-wrap:anywhere;"+(it.done?"text-decoration:line-through;opacity:.55":"");
+        const toggle=document.createElement("button");toggle.className="btn";toggle.textContent=it.done?"تم ✓":"إنجاز";toggle.onclick=()=>{items[i].done=!items[i].done;persist();draw()};
+        const del=document.createElement("button");del.className="btn";del.textContent="حذف";del.onclick=()=>{items.splice(i,1);persist();draw()};
+        row.append(label,toggle,del);list.appendChild(row)})};
+    const addItem=()=>{const name=inp.value.trim();if(!name)return;if(items.length>=50){toast("الحد الأقصى 50 عنصر");return}items.unshift({name,done:false,created:Date.now()});inp.value="";persist();draw()};
+    add.onclick=addItem;inp.onkeydown=e=>{if(e.key==="Enter")addItem()};draw();
+    const foot=document.createElement("p");foot.className="note";foot.style.marginTop="12px";foot.textContent="البيانات محلية على هذا الجهاز وليست مزامنة مع حسابك.";b.appendChild(foot);
+  });
+}
+function toolsSheet(){
+  const items=[
+    ["calendar","مخطط اليوم","رتّب يومي حسب الأولويات والوقت المتاح، وابدأ بسؤالي عن التزاماتي."],
+    ["calendar-days","خطة أسبوعية","أنشئ لي خطة أسبوعية واقعية تشمل العمل والتعلم والراحة."],
+    ["target","تحديد الأهداف","ساعدني أحوّل هدفي إلى خطوات صغيرة قابلة للقياس مع مواعيد."],
+    ["book-open","مدرس خاص","علّمني الموضوع الذي أختاره تدريجياً، وتأكد من فهمي قبل الانتقال."],
+    ["clipboard-check","اختبار تفاعلي","ابدأ اختباراً تفاعلياً في موضوع أختاره، سؤالاً واحداً كل مرة مع تقييم إجابتي."],
+    ["briefcase-business","محاكاة مقابلة","مثّل دور مسؤول التوظيف، اسألني سؤالاً واحداً كل مرة ثم قيّم إجاباتي."],
+    ["languages","مدرب الإنجليزية","تحدث معي بالإنجليزية بمستوى مناسب وصحح أخطائي مع شرح عربي مختصر."],
+    ["file-user","مراجع السيرة الذاتية","ساعدني في مراجعة سيرتي الذاتية وتحسينها لتناسب الوظيفة المستهدفة."],
+    ["lightbulb","مختبر الأفكار","اقترح أفكاراً جديدة ثم قيّم جدواها وتكلفتها وخطوات تنفيذها."],
+    ["scale","مساعد اتخاذ القرار","ساعدني أقارن الخيارات بمعايير واضحة ومزايا وعيوب ومخاطر."],
+    ["users","محضر اجتماع","حوّل ملاحظاتي إلى محضر اجتماع وقرارات ومهام ومسؤوليات."],
+    ["pen-line","استوديو الكتابة","ساعدني أكتب أو أعيد صياغة نص بأسلوب واضح وطبيعي."],
+    ["code","مراجع الأكواد","راجع الكود الذي أرسله وابحث عن الأخطاء والثغرات واقترح إصلاحات."],
+    ["presentation","مخطط عرض تقديمي","جهّز هيكل عرض تقديمي احترافي مع عناوين ونقاط لكل شريحة."],
+    ["building-2","خطة مشروع","أنشئ خطة مشروع تشمل النطاق والموارد والجدول والمخاطر."],
+    ["message-circle","تدريب الحوار","مثّل معي موقفاً واقعياً مثل خدمة عميل أو تفاوض أو اعتذار."],
+    ["mic","مدرب الإلقاء","درّبني على إلقاء كلمة، وقيّم وضوحها وترتيبها وقوة تأثيرها."],
+    ["plane","مخطط رحلة","ساعدني أبني برنامج رحلة مبدئي حسب الوجهة والميزانية والمدة."]
+  ];
+  sheet("استوديو صقر · الأدوات",b=>{
+    const intro=document.createElement("p");intro.className="note";intro.textContent="أدوات جاهزة تستخدم ذكاء صقر الحالي. الربط بالخدمات الخارجية والدفع والتقويم والبنوك مؤجل إلى مرحلة مستقلة.";b.appendChild(intro);
+    sec(b,"التخطيط والإنتاجية");
+    const local=document.createElement("div");local.className="grid";
+    [["check-circle","متابعة العادات",()=>saqrStudioTracker("habits")],["target","أهدافي",()=>saqrStudioTracker("goals")]].forEach(([ico,name,fn])=>{const d=document.createElement("button");d.className="dc";d.innerHTML=ic(ico,24)+"<b></b><small>يحفظ محلياً على جهازك</small>";d.querySelector("b").textContent=name;d.onclick=fn;local.appendChild(d)});b.appendChild(local);
+    sec(b,"مساعدات ذكية");
+    const grid=document.createElement("div");grid.className="grid";
+    items.forEach(([ico,name,promptText])=>{const d=document.createElement("button");d.className="dc";d.innerHTML=ic(ico,24)+"<b></b><small>ابدأ الآن مع صقر</small>";d.querySelector("b").textContent=name;d.onclick=()=>saqrStudioAsk(name,promptText);grid.appendChild(d)});b.appendChild(grid);
+    sec(b,"الأدوات المتاحة سابقاً");
+    const old=document.createElement("div");old.className="grid";
+    [["image","إنشاء الصور",()=>imageGen()],["globe","البحث المباشر",()=>liveSearch()],["mic","المحادثة الصوتية",()=>voice()],["clip","رفع الملفات",()=>{$("fi").click();closeAll()}],["brain","وكيل تخطيط المهام",()=>runAgentPlan()],["folder","مساحة الملفات",()=>saveAgentFiles()]].forEach(([ico,name,fn])=>{const d=document.createElement("button");d.className="dc";d.innerHTML=ic(ico,24)+"<b></b>";d.querySelector("b").textContent=name;d.onclick=fn;old.appendChild(d)});b.appendChild(old);
+    sec(b,"الوضع الحالي");b.appendChild(chipRow(pairs(MODES),S.mode,k=>{S.mode=k;save();mt()}));
+  });
+}
+
 </script>
 </body>
 </html>
