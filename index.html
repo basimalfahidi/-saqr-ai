@@ -1219,51 +1219,52 @@ function saqrStudioRunCommand(raw){
  go(value);
 }
 function toolsSheet(){
- const items=[
- ["calendar","مخطط اليوم","رتّب يومي حسب الأولويات والوقت المتاح، وابدأ بسؤالي عن التزاماتي."],
- ["calendar-days","خطة أسبوعية","أنشئ لي خطة أسبوعية واقعية تشمل العمل والتعلم والراحة."],
- ["target","تحديد الأهداف","ساعدني أحوّل هدفي إلى خطوات صغيرة قابلة للقياس مع مواعيد."],
- ["book-open","مدرس خاص","علّمني الموضوع الذي أختاره تدريجياً، وتأكد من فهمي قبل الانتقال."],
- ["clipboard-check","اختبار تفاعلي","ابدأ اختباراً تفاعلياً في موضوع أختاره، سؤالاً واحداً كل مرة مع تقييم إجابتي."],
- ["briefcase-business","محاكاة مقابلة","مثّل دور مسؤول التوظيف، اسألني سؤالاً واحداً كل مرة ثم قيّم إجاباتي."],
- ["languages","مدرب الإنجليزية","تحدث معي بالإنجليزية بمستوى مناسب وصحح أخطائي مع شرح عربي مختصر."],
- ["file-user","مراجع السيرة الذاتية","ساعدني في مراجعة سيرتي الذاتية وتحسينها لتناسب الوظيفة المستهدفة."],
- ["lightbulb","مختبر الأفكار","اقترح أفكاراً جديدة ثم قيّم جدواها وتكلفتها وخطوات تنفيذها."],
- ["scale","مساعد اتخاذ القرار","ساعدني أقارن الخيارات بمعايير واضحة ومزايا وعيوب ومخاطر."],
- ["users","محضر اجتماع","حوّل ملاحظاتي إلى محضر اجتماع وقرارات ومهام ومسؤوليات."],
- ["pen-line","استوديو الكتابة","ساعدني أكتب أو أعيد صياغة نص بأسلوب واضح وطبيعي."],
- ["code","مراجع الأكواد","راجع الكود الذي أرسله وابحث عن الأخطاء والثغرات واقترح إصلاحات."],
- ["presentation","مخطط عرض تقديمي","جهّز هيكل عرض تقديمي احترافي مع عناوين ونقاط لكل شريحة."],
- ["building-2","خطة مشروع","أنشئ خطة مشروع تشمل النطاق والموارد والجدول والمخاطر."],
- ["message-circle","تدريب الحوار","مثّل معي موقفاً واقعياً مثل خدمة عميل أو تفاوض أو اعتذار."],
- ["mic","مدرب الإلقاء","درّبني على إلقاء كلمة، وقيّم وضوحها وترتيبها وقوة تأثيرها."],
- ["plane","مخطط رحلة","ساعدني أبني برنامج رحلة مبدئي حسب الوجهة والميزانية والمدة."]
- ];
- sheet("استوديو صقر",b=>{
-  const intro=document.createElement("p");intro.className="note";intro.textContent="أدوات صقر العملية. الأدوات التي تحمل علامة الحفظ المحلي تبقى على هذا الجهاز فقط؛ المزامنة السحابية والربط الخارجي مرحلة لاحقة.";b.appendChild(intro);
-  const command=document.createElement("div");command.className="studio-command";
-  const commandTitle=document.createElement("label");commandTitle.textContent="وش تبي تنجز اليوم؟";commandTitle.style.cssText="display:block;font-weight:800;margin:4px 2px 8px";
-  const commandRow=document.createElement("div");commandRow.style.cssText="display:flex;gap:8px;align-items:center";
-  const commandInput=document.createElement("input");commandInput.className="si";commandInput.type="text";commandInput.maxLength=1200;commandInput.placeholder="اكتب طلبك، وصقر يختار طريقة المساعدة…";commandInput.setAttribute("aria-label","اكتب المهمة التي تريد تنفيذها");
-  const commandButton=document.createElement("button");commandButton.className="btn fill";commandButton.style.cssText="width:auto;white-space:nowrap;margin:0;padding-inline:18px";commandButton.textContent="ابدأ";
-  const runCommand=()=>{const value=commandInput.value.trim();if(!value){commandInput.focus();return}saqrStudioRunCommand(value)};
-  commandButton.onclick=runCommand;commandInput.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();runCommand()}});
-  commandRow.append(commandInput,commandButton);command.append(commandTitle,commandRow);b.appendChild(command);
-  const toolSearch=document.createElement("input");toolSearch.className="si";toolSearch.type="search";toolSearch.placeholder="ابحث عن أداة داخل الاستوديو…";toolSearch.setAttribute("aria-label","ابحث عن أداة داخل الاستوديو");toolSearch.style.marginTop="10px";
-  toolSearch.addEventListener("input",()=>{const q=toolSearch.value.trim().toLocaleLowerCase("ar");b.querySelectorAll(".dc").forEach(card=>{card.hidden=!!q&&!card.textContent.toLocaleLowerCase("ar").includes(q)});});
-  b.appendChild(toolSearch);
-  sec(b,"المشاريع والتعلّم والإنشاء");
-  const fresh=document.createElement("div");fresh.className="grid";
-  [["folder","مشاريعي","مساحات مستقلة لكل مشروع",saqrProjects],["book","بطاقات المذاكرة","أسئلة وأجوبة واختبارات",saqrFlashcards],["file-text","محرر المستندات","كتابة وتصدير Markdown وTXT",saqrDocStudio],["braces","مختبر JSON وCSV","تنسيق البيانات والتحقق منها",saqrDataLab],["pen-line","مساعد الكتابة السعودي","صياغة وتدقيق النصوص",saqrWritingHelper]].forEach(([ico,name,desc,fn])=>{const d=document.createElement("button");d.className="dc";d.innerHTML=saqrIcon(ico,24)+"<b></b><small></small>";d.querySelector("b").textContent=name;d.querySelector("small").textContent=desc;d.onclick=fn;fresh.appendChild(d)});b.appendChild(fresh);
-  sec(b,"التخطيط والإنتاجية");
-  const local=document.createElement("div");local.className="grid";
-  [["check-circle","متابعة العادات",()=>saqrStudioTracker("habits")],["clipboard-check","قائمة مهامي",()=>saqrStudioTasks()],["target","أهدافي",()=>saqrStudioTracker("goals")],["calculator","الحاسبة السريعة",()=>saqrStudioCalc()],["type","عداد الكلمات",()=>saqrStudioWordCount()],["wallet","متابعة المصروفات",()=>saqrStudioExpenses()],["key-round","مولّد كلمات المرور",()=>saqrStudioPassword()],["calculator","تحويل الوحدات",()=>saqrStudioConvert()],["calendar-days","التاريخ الهجري",()=>saqrStudioHijri()],["notebook-pen","ملاحظاتي",()=>saqrStudioNotes()],["timer","جلسة تركيز 25 دقيقة",()=>saqrStudioFocus()]].forEach(([ico,name,fn])=>{const d=document.createElement("button");d.className="dc";d.innerHTML=saqrIcon(ico,24)+"<b></b><small>يحفظ محلياً على جهازك</small>";d.querySelector("b").textContent=name;d.onclick=fn;local.appendChild(d)});b.appendChild(local);
-  sec(b,"مساعدات ذكية");
+ const dailyHub=()=>sheet("الأدوات اليومية",b=>{
+  const entries=[
+   ["calculator","الحاسبة السريعة",saqrStudioCalc],
+   ["repeat","تحويل الوحدات",saqrStudioConvert],
+   ["calendar-days","التاريخ الهجري",saqrStudioHijri],
+   ["timer","جلسة تركيز",saqrStudioFocus],
+   ["wallet","متابعة المصروفات",saqrStudioExpenses],
+   ["key-round","مولّد كلمات المرور",saqrStudioPassword],
+   ["type","عداد الكلمات",saqrStudioWordCount],
+   ["book-open","بطاقات المذاكرة",saqrFlashcards],
+   ["check-circle","متابعة العادات",()=>saqrStudioTracker("habits")],
+   ["target","متابعة الأهداف",()=>saqrStudioTracker("goals")]
+  ];
   const grid=document.createElement("div");grid.className="grid";
-  items.forEach(([ico,name,promptText])=>{const d=document.createElement("button");d.className="dc";d.innerHTML=saqrIcon(ico,24)+"<b></b><small>ابدأ الآن مع صقر</small>";d.querySelector("b").textContent=name;d.onclick=()=>saqrStudioAsk(name,promptText);grid.appendChild(d)});b.appendChild(grid);
-  sec(b,"أدوات صقر الأساسية");
-  const old=document.createElement("div");old.className="grid";
-  [["image","إنشاء الصور",()=>imageGen()],["globe","البحث المباشر",()=>liveSearch()],["mic","الإملاء الصوتي",()=>voice()],["clip","رفع الملفات",()=>{$("fi").click();closeAll()}],["brain","وكيل تخطيط المهام",()=>runAgentPlan()],["folder","مساحة الملفات",()=>saveAgentFiles()]].forEach(([ico,name,fn])=>{const d=document.createElement("button");d.className="dc";d.innerHTML=saqrIcon(ico,24)+"<b></b>";d.querySelector("b").textContent=name;d.onclick=fn;old.appendChild(d)});b.appendChild(old);
+  entries.forEach(([ico,name,fn])=>{const d=document.createElement("button");d.className="dc";d.innerHTML=saqrIcon(ico,24)+"<b></b>";d.querySelector("b").textContent=name;d.onclick=fn;grid.appendChild(d)});
+  b.appendChild(grid);
+ });
+ const tools=[
+  ["globe","البحث والمصادر","بحث مباشر عن المعلومات الحديثة والمصادر",()=>liveSearch()],
+  ["image","إنشاء الصور","حوّل وصفك إلى صورة",()=>imageGen()],
+  ["file-text","الملفات وفهم الصور","ارفع PDF أو Word أو صورة واسأل صقر عنها",()=>{$("fi").click();closeAll()}],
+  ["mic","الصوت والإملاء","تحدث مع صقر أو أمْلِ رسالتك",()=>voice()],
+  ["pen-line","الكتابة والصياغة","كتابة وتحسين وتدقيق النصوص",()=>saqrWritingHelper()],
+  ["code","البرمجة ومراجعة الأكواد","اكتب الكود أو أرسل الخطأ لتحليله وإصلاحه",()=>saqrStudioAsk("مراجع الأكواد","راجع الكود الذي سأرسله، واشرح الأخطاء والثغرات ثم اقترح إصلاحاً عملياً.")],
+  ["graduation-cap","التعلّم والتدريب","شرح الدروس واختبارات ومحاكاة المقابلات",()=>saqrStudioAsk("التعلّم والتدريب","كن مدرباً تفاعلياً في الموضوع الذي أختاره، واشرح تدريجياً واختبر فهمي.")],
+  ["brain","التخطيط واتخاذ القرار","خطط وأهداف ومقارنة الخيارات والمشاريع",()=>saqrStudioAsk("التخطيط الذكي","ساعدني في التخطيط واتخاذ القرار وتحويل الهدف إلى خطوات عملية قابلة للقياس.")],
+  ["list-checks","المهام والعادات","إدارة المهام ومتابعة العادات",()=>saqrStudioTasks()],
+  ["folder-kanban","المشاريع","مساحات مستقلة لتنظيم مشاريعي",()=>saqrProjects()],
+  ["files","المستندات","إنشاء المستندات وتحريرها وتصديرها",()=>saqrDocStudio()],
+  ["presentation","العروض التقديمية","بناء عرض منظم بشرائح ومحتوى جاهز",()=>saqrStudioAsk("العروض التقديمية","أنشئ عرضاً تقديمياً متكاملاً، اقترح هيكل الشرائح وعناوينها ومحتوى كل شريحة وملاحظات المتحدث.")],
+  ["chart-no-axes-combined","تحليل البيانات","فهم وتنظيم بيانات JSON وCSV",()=>saqrDataLab()],
+  ["notebook-pen","الملاحظات","دوّن أفكارك وملاحظاتك محلياً",()=>saqrStudioNotes()],
+  ["calculator","الأدوات اليومية","حاسبة وتحويل وحدات وتركيز ومصروفات وغيرها",dailyHub]
+ ];
+ sheet("أدوات صقر",b=>{
+  const intro=document.createElement("p");intro.className="note";intro.textContent="15 أداة أساسية فقط. وتقدر تسأل صقر مباشرة من المحادثة عن أي موضوع؛ ما تحتاج تختار أداة لكل سؤال.";b.appendChild(intro);
+  const search=document.createElement("input");search.className="si";search.type="search";search.placeholder="ابحث عن أداة…";search.setAttribute("aria-label","ابحث عن أداة");b.appendChild(search);
+  const grid=document.createElement("div");grid.className="grid";
+  tools.forEach(([ico,name,desc,fn],index)=>{
+   const d=document.createElement("button");d.className="dc";d.dataset.toolName=name;
+   d.innerHTML=saqrIcon(ico,24)+"<b></b><small></small>";
+   d.querySelector("b").textContent=(index+1)+". "+name;d.querySelector("small").textContent=desc;d.onclick=fn;grid.appendChild(d);
+  });
+  search.addEventListener("input",()=>{const q=search.value.trim().toLocaleLowerCase("ar");grid.querySelectorAll(".dc").forEach(card=>{card.hidden=!!q&&!card.textContent.toLocaleLowerCase("ar").includes(q)})});
+  b.appendChild(grid);
+  sec(b,"طريقة صقر");const note=document.createElement("p");note.className="note";note.textContent="المحادثة هي الأساس: اسأل صقر مباشرة، وهو يجاوبك. افتح الأدوات فقط إذا احتجت واجهة متخصصة.";b.appendChild(note);
   sec(b,"وضع المحادثة");b.appendChild(chipRow(pairs(MODES),S.mode,k=>{S.mode=k;save();mt()}));
  });
 }
