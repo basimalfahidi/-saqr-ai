@@ -893,10 +893,11 @@ function saqrStudioPassword(){
       const sets={lower:"abcdefghijkmnopqrstuvwxyz",upper:"ABCDEFGHJKLMNPQRSTUVWXYZ",digits:"23456789",symbols:"!@#$%^&*()-_=+[]{}?"};
       const active=opts.filter(([id])=>checks.find(x=>x[0]===id)[1].checked).map(([id])=>sets[id]);if(!active.length){toast("اختر نوعاً واحداً على الأقل");return}
       if(!window.crypto||!crypto.getRandomValues){toast("مولّد آمن غير متاح في هذا المتصفح");return}
-      const chars=active.join(""),bytes=new Uint32Array(n);crypto.getRandomValues(bytes);
-      const result=Array.from(bytes,x=>chars[x%chars.length]);
-      active.forEach((set,i)=>{const index=bytes[i]%n;result[index]=set[bytes[i+active.length]%set.length]});
-      for(let i=result.length-1;i>0;i--){const j=bytes[i]% (i+1);[result[i],result[j]]=[result[j],result[i]]}
+      const chars=active.join("");
+      const randomBelow=max=>{const limit=Math.floor(4294967296/max)*max;const a=new Uint32Array(1);let x;do{crypto.getRandomValues(a);x=a[0]}while(x>=limit);return x%max};
+      const result=active.map(set=>set[randomBelow(set.length)]);
+      while(result.length<n)result.push(chars[randomBelow(chars.length)]);
+      for(let i=result.length-1;i>0;i--){const j=randomBelow(i+1);[result[i],result[j]]=[result[j],result[i]]}
       output.value=result.join("");
     };
     const generateButton=btn(b,"إنشاء كلمة مرور",generate,"fill");b.insertBefore(length,b.firstChild);b.append(output);
