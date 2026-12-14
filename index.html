@@ -198,15 +198,21 @@ const PREVIEW=false;
 const API_BASE='https://saqr-ai.onrender.com';
 const SUPABASE_URL='https://cgozcsyfwmiewhjgxnov.supabase.co';
 const SUPABASE_PUBLIC_KEY='sb_publishable_kG9dgta98EUXrjwxmUtqTg_qQRL_S-2';
-const authClient=window.supabase&&window.supabase.createClient?window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLIC_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
+const authClient=window.supabase&&window.supabase.createClient?window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLIC_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:"pkce"}}):null;
 let authUser=null;
 if(authClient){
-  authClient.auth.getUser().then(({data,error})=>{if(!error){authUser=data.user||null;if($("drw")&&$("drw").classList.contains("open"))drawer()}}).catch(()=>{});
   authClient.auth.onAuthStateChange((_event,session)=>{
     authUser=session&&session.user||null;
     if($("drw")&&$("drw").classList.contains("open"))drawer();
     if(authUser) Promise.resolve().then(()=>syncCloud());
   });
+  authClient.auth.getSession().then(({data,error})=>{
+    if(!error){
+      authUser=data&&data.session&&data.session.user||null;
+      if($("drw")&&$("drw").classList.contains("open"))drawer();
+      if(authUser) Promise.resolve().then(()=>syncCloud());
+    }
+  }).catch(()=>{});
 }
 
 const IC={
