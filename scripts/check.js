@@ -39,10 +39,10 @@ for (const designToken of ['SAQR 3.0 — visual refinement', '100dvh', 'env(safe
   if (!html.includes(designToken)) throw new Error('Missing SAQR 3.0 interface refinement: ' + designToken);
 }
 if (!html.includes('--bg:#fff') || !html.includes('--tx:#0a0a0a') || !html.includes(':root[data-theme="dark"]')) throw new Error('SAQR monochrome light/dark identity was changed');
-for (const homeFeature of ['الكتابة والإبداع', 'الملفات والتلخيص', 'فهم الصور', 'البرمجة والتطوير', 'البحث والمعرفة', 'استوديو صقر']) {
-  if (!html.includes(homeFeature)) throw new Error('Missing SAQR home category: ' + homeFeature);
-}
-if (!html.includes('else if(k==="studio")toolsSheet()') || !html.includes('else if(k==="search")liveSearch()')) throw new Error('Home category shortcuts are not connected');
+if (!html.includes('home-prompts') || !html.includes('اكتب وصغ') || !html.includes('اشرح لي فكرة') || !html.includes('ساعدني أقرر')) throw new Error('Missing conversation-first home shortcuts');
+if (html.includes('const CARDS=[') || html.includes('className="cards"')) throw new Error('Specialized tools must not be duplicated on the home screen');
+if (!html.includes('mkRow("compass","أدوات صقر",via(discover))')) throw new Error('The single Tools entry is missing from the side menu');
+if (!html.includes('function toolsSheet(){') || !html.includes('const tools=[')) throw new Error('The unified Tools collection is missing');
 
 
 console.log('SAQR checks passed: syntax, protected API gates, Saudi guidance, unique Studio menu, CSS variables, CORS, and Studio features.');
