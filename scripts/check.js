@@ -28,4 +28,9 @@ for (const name of new Set(usedVars)) if (!declaredVars.has(name)) throw new Err
 if (!server.includes('Content-Type, Authorization, X-Workspace-Token')) throw new Error('CORS does not allow authenticated browser requests');
 if (!pkg.engines || !pkg.engines.node) throw new Error('Node engine is not declared');
 if (!html.includes('استوديو صقر') || !html.includes('التنميط المناطقي')) throw new Error('Missing Studio navigation or Saudi cultural guidance');
+for (const designToken of ['SAQR 3.0 — visual refinement', '100dvh', 'env(safe-area-inset-top', 'env(safe-area-inset-bottom', 'prefers-reduced-motion:reduce', 'fonts.googleapis.com']) {
+  if (!html.includes(designToken)) throw new Error('Missing SAQR 3.0 interface refinement: ' + designToken);
+}
+if (!html.includes('--bg:#fff') || !html.includes('--tx:#0a0a0a') || !html.includes(':root[data-theme="dark"]')) throw new Error('SAQR monochrome light/dark identity was changed');
+
 console.log('SAQR checks passed: syntax, protected API gates, Saudi guidance, unique Studio menu, CSS variables, CORS, and Studio features.');
