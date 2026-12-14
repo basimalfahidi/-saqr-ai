@@ -8,6 +8,9 @@ const LIMIT = +process.env.DAILY_LIMIT || 40;
 const SELF = (process.env.SELF_URL || 'https://saqr-ai.onrender.com').replace(/\/$/, '');
 const ALLOWED = (process.env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim().replace(/\/$/, '')).filter(Boolean);
 
+const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
+const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || '';
+
 const GEMINI_KEY = process.env.GEMINI_API_KEY;
 // نموذج مجاني ومتعدد الوسائط (نص وصور وPDF) حسب صفحة Google. للتغيير: متغير GEMINI_MODEL
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
@@ -112,6 +115,74 @@ async function callClaude(msgs, systemText) {
   return text;
 }
 const provider = () => GEMINI_KEY ? 'gemini' : CLAUDE_KEY ? 'claude' : null;
+
+async function authenticatedUser(req) {
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return { error: 'تسجيل الدخول غير مهيأ على الخادم', status: 503 };
+  const h = req.headers.authorization || '';
+  const token = h.startsWith('Bearer ') ? h.slice(7).trim() : '';
+  if (!token || token.length > 8192) return { error: 'يلزم تسجيل الدخول', status: 401 };
+  try {
+    const r = await fetch(SUPABASE_URL + '/auth/v1/user', {
+      headers: { apikey: SUPABASE_ANON_KEY, authorization: 'Bearer ' + token },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!r.ok) return { error: 'جلسة الدخول غير صالحة أو منتهية', status: 401 };
+    const user = await r.json();
+    if (!user || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(user.id || '')) return { error: 'تعذر التحقق من الحساب', status: 401 };
+    return { user, token };
+  } catch { return { error: 'تعذر الاتصال بخدمة الحسابات', status: 502 }; }
+}
+async function supabaseRest(user, token, table, query, method, body) {
+  const url = SUPABASE_URL + '/rest/v1/' + table + (query ? '?' + query : '');
+  const headers = { apikey: SUPABASE_ANON_KEY, authorization: 'Bearer ' + token, accept: 'application/json' };
+  if (body !== undefined) headers['content-type'] = 'application/json';
+  if (method === 'POST') headers.prefer = 'return=representation';
+  const r = await fetch(url, { method: method || 'GET', headers, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(12000) });
+  const raw = await r.text();
+  let data = null; try { data = raw ? JSON.parse(raw) : null; } catch {}
+  if (!r.ok) {
+    const msg = data && (data.message || data.error_description || data.hint);
+    const e = new Error(msg || 'Supabase database request failed'); e.status = r.status; throw e;
+  }
+  return data;
+}
+async function accountRoute(req, res, url) {
+  const auth = await authenticatedUser(req);
+  if (auth.error) return send(res, auth.status, { error: auth.error });
+  const { user, token } = auth;
+  if (url.pathname === '/api/account/me' && req.method === 'GET')
+    return send(res, 200, { ok: true, user: { id: user.id, email: user.email || null, created_at: user.created_at || null } });
+  try {
+    if (url.pathname === '/api/conversations' && req.method === 'GET') {
+      const rows = await supabaseRest(user, token, 'conversations', 'select=id,title,pinned,archived,created_at,updated_at&order=updated_at.desc&limit=100', 'GET');
+      return send(res, 200, { ok: true, conversations: rows || [] });
+    }
+    if (url.pathname === '/api/conversations' && req.method === 'POST') {
+      let b; try { b = JSON.parse(await readBody(req)); } catch { return send(res, 400, { error: 'بيانات المحادثة غير صالحة' }); }
+      const title = typeof (b && b.title) === 'string' ? b.title.trim().slice(0, 120) : '';
+      const rows = await supabaseRest(user, token, 'conversations', 'select=id,title,pinned,archived,created_at,updated_at', 'POST', { user_id: user.id, title: title || 'محادثة جديدة' });
+      return send(res, 201, { ok: true, conversation: rows && rows[0] });
+    }
+    const match = url.pathname.match(/^\/api\/conversations\/([0-9a-f-]{36})\/messages$/i);
+    if (match && req.method === 'GET') {
+      const rows = await supabaseRest(user, token, 'messages', 'select=id,conversation_id,role,content,attachments,created_at&conversation_id=eq.' + match[1] + '&order=created_at.asc&limit=500', 'GET');
+      return send(res, 200, { ok: true, messages: rows || [] });
+    }
+    if (match && req.method === 'POST') {
+      let b; try { b = JSON.parse(await readBody(req)); } catch { return send(res, 400, { error: 'بيانات الرسالة غير صالحة' }); }
+      if (!b || !['user','assistant'].includes(b.role) || typeof b.content !== 'string' || b.content.length > 20000)
+        return send(res, 400, { error: 'بيانات الرسالة غير صالحة' });
+      const rows = await supabaseRest(user, token, 'messages', 'select=id,conversation_id,role,content,created_at', 'POST', {
+        conversation_id: match[1], user_id: user.id, role: b.role, content: b.content, attachments: [],
+      });
+      return send(res, 201, { ok: true, message: rows && rows[0] });
+    }
+    return send(res, 404, { error: 'مسار الحساب غير موجود' });
+  } catch (e) {
+    console.error('account route: ' + e.message);
+    return send(res, e.status === 401 ? 401 : 502, { error: e.status === 401 ? 'انتهت صلاحية الجلسة' : 'تعذر حفظ بيانات الحساب الآن' });
+  }
+}
 
 function send(res, code, obj) { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(obj)); }
 function readBody(req) {
@@ -316,13 +387,14 @@ http.createServer(async (req, res) => {
   cors(req, res);
   const url = new URL(req.url, 'http://x');
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
+  if (url.pathname === '/api/account/me' || url.pathname === '/api/conversations' || /^\/api\/conversations\/[0-9a-f-]{36}\/messages$/i.test(url.pathname)) return accountRoute(req, res, url);
   if (req.method === 'POST' && url.pathname === '/api/chat') return chat(req, res);
   if (req.method === 'POST' && url.pathname === '/api/agent/plan') return agentPlan(req, res);
   if (req.method === 'POST' && url.pathname === '/api/agent/workspaces') return workspaceCreate(req, res);
   if (url.pathname.startsWith('/api/agent/workspaces/')) return workspaceRoute(req, res, url);
   if (req.method === 'GET' && url.pathname === '/api/health') {
     const p = provider();
-    return send(res, 200, { ok: true, service: 'saqr', agent: { planner: !!GEMINI_KEY, execution: false, file_workspace: true, file_workspace_ttl_seconds: WORK_TTL / 1000, file_workspace_max_files: WORK_MAX_FILES, file_workspace_max_bytes: WORK_MAX_BYTES }, provider: p, model: p === 'gemini' ? GEMINI_MODEL : p === 'claude' ? CLAUDE_MODEL : null, models: p ? [p] : [], time: new Date().toISOString() });
+    return send(res, 200, { ok: true, service: 'saqr', auth: { configured: !!(SUPABASE_URL && SUPABASE_ANON_KEY), conversation_sync: !!(SUPABASE_URL && SUPABASE_ANON_KEY) }, agent: { planner: !!GEMINI_KEY, execution: false, file_workspace: true, file_workspace_ttl_seconds: WORK_TTL / 1000, file_workspace_max_files: WORK_MAX_FILES, file_workspace_max_bytes: WORK_MAX_BYTES }, provider: p, model: p === 'gemini' ? GEMINI_MODEL : p === 'claude' ? CLAUDE_MODEL : null, models: p ? [p] : [], time: new Date().toISOString() });
   }
   if (req.method === 'GET' && url.pathname === '/api/usage') return send(res, 200, { used: Math.min(hits.get(dayKey(getIp(req))) || 0, LIMIT), limit: LIMIT });
   if (req.method !== 'GET') return send(res, 405, { error: 'غير مسموح' });
