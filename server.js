@@ -174,7 +174,7 @@ async function accountRoute(req, res, url) {
     return send(res, 200, { ok: true, user: { id: user.id, email: user.email || null, created_at: user.created_at || null } });
   try {
     if (url.pathname === '/api/conversations' && req.method === 'GET') {
-      const rows = await supabaseRest(user, token, 'conversations', 'select=id,title,pinned,archived,created_at,updated_at&order=updated_at.desc&limit=100', 'GET');
+      const rows = await supabaseRest(user, token, 'conversations', 'select=id,title,pinned,archived,created_at,updated_at&user_id=eq.' + encodeURIComponent(user.id) + '&order=updated_at.desc&limit=100', 'GET');
       return send(res, 200, { ok: true, conversations: rows || [] });
     }
     if (url.pathname === '/api/conversations' && req.method === 'POST') {
@@ -185,13 +185,15 @@ async function accountRoute(req, res, url) {
     }
     const match = url.pathname.match(/^\/api\/conversations\/([0-9a-f-]{36})\/messages$/i);
     if (match && req.method === 'GET') {
-      const rows = await supabaseRest(user, token, 'messages', 'select=id,conversation_id,role,content,attachments,created_at&conversation_id=eq.' + match[1] + '&order=created_at.asc&limit=500', 'GET');
+      const rows = await supabaseRest(user, token, 'messages', 'select=id,conversation_id,role,content,attachments,created_at&conversation_id=eq.' + match[1] + '&user_id=eq.' + encodeURIComponent(user.id) + '&order=created_at.asc&limit=500', 'GET');
       return send(res, 200, { ok: true, messages: rows || [] });
     }
     if (match && req.method === 'POST') {
       let b; try { b = JSON.parse(await readBody(req)); } catch { return send(res, 400, { error: 'بيانات الرسالة غير صالحة' }); }
       if (!b || !['user','assistant'].includes(b.role) || typeof b.content !== 'string' || b.content.length > 20000)
         return send(res, 400, { error: 'بيانات الرسالة غير صالحة' });
+      const owns = await supabaseRest(user, token, 'conversations', 'select=id&id=eq.' + match[1] + '&user_id=eq.' + encodeURIComponent(user.id) + '&limit=1', 'GET');
+      if (!Array.isArray(owns) || !owns.length) return send(res, 404, { error: 'المحادثة غير موجودة' });
       const rows = await supabaseRest(user, token, 'messages', 'select=id,conversation_id,role,content,created_at', 'POST', {
         conversation_id: match[1], user_id: user.id, role: b.role, content: b.content, attachments: [],
       });
