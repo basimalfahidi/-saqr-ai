@@ -348,6 +348,38 @@ body{letter-spacing:0}
   #app::before{transition:none!important}
 }
 
+
+/* SAQR 3.0 — calmer, conversation-first home; original icon mask remains untouched */
+#log.empty{max-width:790px;gap:20px;padding-block:clamp(18px,6vh,68px)}
+.hero{gap:11px;margin-bottom:7px}
+.hero .mk{width:64px;height:64px;filter:none}
+.hero b{font-size:20px;letter-spacing:.2em}
+.home-tagline{font-size:13px;color:var(--mu);letter-spacing:0}
+#log.empty .r.b .bb{font-size:clamp(22px,3.4vw,28px);font-weight:700;letter-spacing:0;line-height:1.5}
+.home-hint{max-width:520px;margin:0 auto;color:var(--mu);font-size:14px;line-height:1.9;text-align:center}
+.home-prompts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;margin-top:12px}
+.home-prompt{min-height:58px;display:flex;align-items:center;justify-content:center;gap:9px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--sf);color:var(--tx);font-size:14px;font-weight:700;transition:background .18s,border-color .18s,transform .18s}
+.home-prompt:hover{background:var(--hv);border-color:color-mix(in srgb,var(--tx) 24%,var(--line))}
+.home-prompt-icon{width:30px;height:30px;border-radius:10px;background:var(--chip);display:grid;place-items:center;color:var(--tx);flex:none}
+#dock{max-width:850px;padding-inline:18px}
+#f{box-shadow:0 5px 24px rgba(0,0,0,.07);border-radius:24px}
+.drw{gap:8px;padding-inline:16px}
+.dh{padding:8px 6px 14px;border-bottom:1px solid var(--line);margin-bottom:5px}
+.bt .row:first-child{background:var(--chip);border:1px solid var(--line);font-weight:800;padding-block:13px}
+.sh{box-shadow:0 18px 60px rgba(0,0,0,.12)}
+#shb>.grid .dc{min-height:104px;border-radius:17px;background:var(--sf);gap:8px;padding:14px 10px}
+#shb>.grid .dc b{font-size:14px;line-height:1.5}
+#shb>.grid .dc small{font-size:11.5px;line-height:1.6}
+#shb>.si{margin:4px 0 8px}
+@media(max-width:650px){
+ .home-prompts{grid-template-columns:1fr;gap:8px;max-width:420px;margin-inline:auto}
+ .home-prompt{justify-content:flex-start;min-height:52px;padding-inline:14px}
+ .hero .mk{width:56px;height:56px}
+ #dock{padding-inline:11px}
+}
+@media(min-width:900px){#log.empty{padding-block:7vh}.home-prompts{max-width:620px;margin-inline:auto}}
+@media(prefers-reduced-motion:reduce){.home-prompt{transition:none}}
+
 </style>
 </head>
 <body>
@@ -664,13 +696,30 @@ function acts(col,m,i,last){const a=document.createElement("div");a.className="a
   if(last&&!busy&&!errMsg){const f=document.createElement("div");f.className="fu";["اشرح أكثر","اختصر","أعطني مثالاً"].forEach(x=>{const b=document.createElement("button");b.textContent=x;b.onclick=()=>go(x);f.appendChild(b)});col.appendChild(f)}}
 function uacts(col,i){const a=document.createElement("div");a.className="acts";actBtn(a,"edit","تعديل الرسالة",()=>startEdit(i));col.appendChild(a)}
 function startEdit(i){if(busy)return;editIdx=i;t.value=S.hist[i].content;grow();$("edtag").hidden=false;t.focus();setSend()}
-const CARDS=[["feather",0,"الكتابة والإبداع","اكتب أو حسّن نصاً بأسلوبك"],["doc",7,"الملفات والتلخيص","لخّص نصاً أو مستنداً"],["scan","img","فهم الصور","ارفع صورة واسأل عنها"],["code",2,"البرمجة والتطوير","اكتب كوداً أو أصلح خطأ"],["globe","search","البحث والمعرفة","ابحث عن معلومات ومصادر"],["layers","studio","استوديو صقر","اجمع أدواتك وأنجز مهامك"]];
-function greet(){const hr=document.createElement("div");hr.className="hero";hr.innerHTML='<i class="mk"></i><b>SAQR AI</b>';const tagline=document.createElement("small");tagline.className="home-tagline";tagline.textContent="ذكاء عملي بهوية صقر";hr.appendChild(tagline);$("log").appendChild(hr);const o=botRow("هلا والله! وش ودك تنجز اليوم؟",false,true);
-  const hint=document.createElement("p");hint.className="home-hint";hint.textContent="اكتب طلبك مباشرة أو اختر المجال اللي تبي تبدأ منه.";o.col.appendChild(hint);
-  const g=document.createElement("div");g.className="cards";
-  CARDS.forEach(([i,k,n,d])=>{const b=document.createElement("button");b.className="cd";b.type="button";b.innerHTML='<span class="ci">'+ic(i,22)+'</span><span><b></b><small></small></span>';b.querySelector("b").textContent=n;b.querySelector("small").textContent=d;
-    b.onclick=()=>{if(k==="img")$("fi").click();else if(k==="search")liveSearch();else if(k==="studio")toolsSheet();else pick(TOOLS[k])};g.appendChild(b)});
-  o.col.appendChild(g)}
+function greet(){
+  const hr=document.createElement("div");hr.className="hero";
+  hr.innerHTML='<i class="mk" aria-hidden="true"></i><b>SAQR AI</b>';
+  const tagline=document.createElement("small");tagline.className="home-tagline";
+  tagline.textContent="ذكاء يفهمك. وإنجاز يبدأ من سؤالك.";
+  hr.appendChild(tagline);$("log").appendChild(hr);
+  const o=botRow("هلا والله، وش ودك ننجز اليوم؟",false,true);
+  const hint=document.createElement("p");hint.className="home-hint";
+  hint.textContent="اسأل صقر مباشرة، واكتب طلبك بطريقتك. الأدوات المتخصصة تلقاها كلها داخل «أدوات صقر».";
+  o.col.appendChild(hint);
+  const g=document.createElement("div");g.className="home-prompts";
+  const prompts=[
+    ["pen-line","اكتب وصغ","ساعدني أكتب نصاً مرتباً وواضحاً."],
+    ["lightbulb","اشرح لي فكرة","اشرح لي موضوعاً بطريقة بسيطة مع أمثلة."],
+    ["scale","ساعدني أقرر","ساعدني أقارن الخيارات وأتخذ قراراً مناسباً."]
+  ];
+  prompts.forEach(([ico,label,prompt])=>{
+    const b=document.createElement("button");b.type="button";b.className="home-prompt";
+    b.innerHTML='<span class="home-prompt-icon">'+ic(ico,19)+'</span><span></span>';
+    b.querySelector("span:last-child").textContent=label;
+    b.onclick=()=>go(prompt);g.appendChild(b);
+  });
+  o.col.appendChild(g);
+}
 function render(pop){const log=$("log");log.textContent="";log.classList.toggle("empty",!S.hist.length&&!queued);
   if(!S.hist.length&&!queued)greet();
   S.hist.forEach((m,i)=>{
