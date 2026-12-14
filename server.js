@@ -46,7 +46,7 @@ function cors(req, res) {
   if (originOk(o)) {
     res.setHeader('Access-Control-Allow-Origin', o);
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Workspace-Token');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Workspace-Token');
     res.setHeader('Access-Control-Max-Age', '86400');
   }
 }
