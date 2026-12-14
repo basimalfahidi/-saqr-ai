@@ -202,7 +202,11 @@ const authClient=window.supabase&&window.supabase.createClient?window.supabase.c
 let authUser=null;
 if(authClient){
   authClient.auth.getUser().then(({data,error})=>{if(!error){authUser=data.user||null;if($("drw")&&$("drw").classList.contains("open"))drawer()}}).catch(()=>{});
-  authClient.auth.onAuthStateChange((_event,session)=>{authUser=session&&session.user||null;if($("drw")&&$("drw").classList.contains("open"))drawer()});
+  authClient.auth.onAuthStateChange((_event,session)=>{
+    authUser=session&&session.user||null;
+    if($("drw")&&$("drw").classList.contains("open"))drawer();
+    if(authUser) Promise.resolve().then(()=>syncCloud());
+  });
 }
 const IC={
 image:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>',
@@ -251,6 +255,57 @@ let S={hist:[],mode:"عام",tm:0,oasis:[],sid:null,streak:0,day:"",theme:"auto"
 try{const s=JSON.parse(localStorage.getItem("nakhla")||"null");if(s)S=Object.assign(S,s)}catch(e){}\nS.lang="ar";
 const $=id=>document.getElementById(id),t=$("t");
 const save=()=>{arch();if(sideFill)sideFill();try{localStorage.setItem("nakhla",JSON.stringify(S))}catch(e){}};
+
+let cloudSyncBusy=false,cloudSyncAgain=false;
+async function cloudRequest(path,method,body,token){
+  const r=await fetch(API_BASE+path,{method:method||'GET',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
+  let j={};try{j=await r.json()}catch{}
+  if(!r.ok)throw new Error(j.error||'تعذرت مزامنة المحادثات');
+  return j;
+}
+async function syncCloud(){
+  if(!authClient||!authUser)return;
+  if(cloudSyncBusy){cloudSyncAgain=true;return}
+  cloudSyncBusy=true;
+  try{
+    const {data}=await authClient.auth.getSession(),token=data&&data.session&&data.session.access_token;
+    if(!token)return;
+    const remote=await cloudRequest('/api/conversations','GET',undefined,token);
+    const rows=remote.conversations||[];
+    for(const row of rows){
+      let local=S.oasis.find(x=>x.remoteId===row.id);
+      const got=await cloudRequest('/api/conversations/'+row.id+'/messages','GET',undefined,token);
+      const messages=(got.messages||[]).map(m=>({role:m.role,content:m.content}));
+      if(!local){
+        local={id:Date.now()+Math.floor(Math.random()*100000),remoteId:row.id,title:row.title||'محادثة',hist:messages,ts:Date.parse(row.updated_at||row.created_at)||Date.now(),pin:!!row.pinned};
+        S.oasis.push(local);
+      }else if(messages.length>(local.hist||[]).length){
+        local.hist=messages;local.ts=Date.parse(row.updated_at||row.created_at)||local.ts;
+      }
+      local.remoteCount=messages.length;
+    }
+    for(const local of S.oasis){
+      if(!local.hist||!local.hist.length)continue;
+      if(!local.remoteId){
+        const made=await cloudRequest('/api/conversations','POST',{title:local.title||mkTitle(local.hist[0].content)},token);
+        if(!made.conversation||!made.conversation.id)continue;
+        local.remoteId=made.conversation.id;local.remoteCount=0;
+      }
+      const start=local.remoteCount||0;
+      for(let i=start;i<local.hist.length;i++){
+        const m=local.hist[i];
+        if(!m||!['user','assistant'].includes(m.role)||typeof m.content!=='string')continue;
+        await cloudRequest('/api/conversations/'+local.remoteId+'/messages','POST',{role:m.role,content:m.content},token);
+        local.remoteCount=i+1;
+      }
+    }
+    try{localStorage.setItem('nakhla',JSON.stringify(S))}catch(e){}
+    if($("drw")&&$("drw").classList.contains("open"))drawer();
+    toast("تمت مزامنة محادثاتك");
+  }catch(e){console.warn('SAQR cloud sync:',e.message);toast("تعذرت المزامنة الآن؛ محادثاتك المحلية محفوظة")}
+  finally{cloudSyncBusy=false;if(cloudSyncAgain){cloudSyncAgain=false;Promise.resolve().then(()=>syncCloud())}}
+}
+
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function md(s){const bl=[];s=esc(s).replace(/```([\w-]*)\n?([\s\S]*?)```/g,(m,l,c)=>{bl.push('<div class="cb"><div class="ch"><span>'+(l||'code')+'</span><button data-cp>نسخ</button></div><pre><code>'+c.replace(/\n$/,'')+'</code></pre></div>');return '\u0000'+(bl.length-1)+'\u0000'});
  s=s.replace(/((?:^\|.+\|[ \t]*\n?){2,})/gm,m=>{const r=m.trim().split("\n").filter(x=>!/^\|[\s:|-]+\|$/.test(x.trim()));if(r.length<1)return m;const cell=(x,tg)=>x.trim().replace(/^\||\|$/g,"").split("|").map(c=>"<"+tg+">"+c.trim()+"</"+tg+">").join("");return "<table><tr>"+cell(r[0],"th")+"</tr>"+r.slice(1).map(x=>"<tr>"+cell(x,"td")+"</tr>").join("")+"</table>"});
@@ -382,7 +437,7 @@ async function run(text,files){
     cancelAnimationFrame(rq);const c=e&&e.code;
     if(c==="stopped"){if(partial.trim())S.hist.push({role:"assistant",content:partial});toast("تم الإيقاف")}
     else errMsg=c==="rate_limited"?(e.message||"الطلبات كثيرة، جرّب بعد قليل"):c==="offline"?"تحقق من اتصالك بالإنترنت":c==="timeout"?"انتهت المهلة":"تعذّر الرد الآن"}
-  phase="idle";busy=false;save();setSend();render();
+  phase="idle";busy=false;save();if(authUser)Promise.resolve().then(()=>syncCloud());setSend();render();
   if(stage()>before)toast("صقرك كبر: "+ST[stage()][1]);
   const l=S.hist[S.hist.length-1];if(speakNext&&l&&l.role==="assistant")speak(l.content);speakNext=false;
   if(queued&&!errMsg){const q2=queued;queued=null;run(q2.text,q2.files)}}
