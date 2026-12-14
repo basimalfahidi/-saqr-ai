@@ -32,5 +32,10 @@ for (const designToken of ['SAQR 3.0 — visual refinement', '100dvh', 'env(safe
   if (!html.includes(designToken)) throw new Error('Missing SAQR 3.0 interface refinement: ' + designToken);
 }
 if (!html.includes('--bg:#fff') || !html.includes('--tx:#0a0a0a') || !html.includes(':root[data-theme="dark"]')) throw new Error('SAQR monochrome light/dark identity was changed');
+for (const homeFeature of ['الكتابة والإبداع', 'الملفات والتلخيص', 'فهم الصور', 'البرمجة والتطوير', 'البحث والمعرفة', 'استوديو صقر']) {
+  if (!html.includes(homeFeature)) throw new Error('Missing SAQR home category: ' + homeFeature);
+}
+if (!html.includes('else if(k==="studio")toolsSheet()') || !html.includes('else if(k==="search")liveSearch()')) throw new Error('Home category shortcuts are not connected');
+
 
 console.log('SAQR checks passed: syntax, protected API gates, Saudi guidance, unique Studio menu, CSS variables, CORS, and Studio features.');
