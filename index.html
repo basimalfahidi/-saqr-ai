@@ -198,10 +198,12 @@ const PREVIEW=false;
 const API_BASE='https://saqr-ai.onrender.com';
 const SUPABASE_URL='https://cgozcsyfwmiewhjgxnov.supabase.co';
 const SUPABASE_PUBLIC_KEY='sb_publishable_kG9dgta98EUXrjwxmUtqTg_qQRL_S-2';
-const authClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLIC_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const authClient=window.supabase&&window.supabase.createClient?window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLIC_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
 let authUser=null;
-authClient.auth.getUser().then(({data,error})=>{if(!error){authUser=data.user||null;if($("drw")&&$("drw").classList.contains("open"))drawer()}}).catch(()=>{});
-authClient.auth.onAuthStateChange((_event,session)=>{authUser=session&&session.user||null;if($("drw")&&$("drw").classList.contains("open"))drawer()});
+if(authClient){
+  authClient.auth.getUser().then(({data,error})=>{if(!error){authUser=data.user||null;if($("drw")&&$("drw").classList.contains("open"))drawer()}}).catch(()=>{});
+  authClient.auth.onAuthStateChange((_event,session)=>{authUser=session&&session.user||null;if($("drw")&&$("drw").classList.contains("open"))drawer()});
+}
 const IC={
 image:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>',
 mic:'<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v4"/>',
@@ -468,6 +470,7 @@ function loginSheet(){sheet("الحساب وتسجيل الدخول",b=>{
   const email=document.createElement("input");email.className="si";email.type="email";email.autocomplete="email";email.placeholder="البريد الإلكتروني";email.style.marginTop="10px";email.required=true;b.appendChild(email);
   const pass=document.createElement("input");pass.className="si";pass.type="password";pass.autocomplete="current-password";pass.placeholder="كلمة المرور (8 أحرف على الأقل)";pass.style.marginTop="10px";pass.required=true;b.appendChild(pass);
   const runAuth=async(mode)=>{
+    if(!authClient){toast("تعذّر تحميل خدمة الحسابات؛ حدّث الصفحة وحاول مرة ثانية.");return}
     const em=email.value.trim(),pw=pass.value;
     if(!em||!email.validity.valid){toast("اكتب بريداً إلكترونياً صحيحاً");return}
     if(pw.length<8){toast("كلمة المرور لازم تكون 8 أحرف على الأقل");return}
@@ -488,7 +491,7 @@ function loginSheet(){sheet("الحساب وتسجيل الدخول",b=>{
   const hint=document.createElement("p");hint.className="note";hint.textContent="قد يطلب منك تأكيد البريد. تسجيل Google وApple يحتاج تفعيل مزوّد الخدمة من إعدادات Supabase.";b.appendChild(hint);
 })}
 function authError(e){const m=String(e&&e.message||"");if(/Invalid login credentials/i.test(m))return"البريد أو كلمة المرور غير صحيحة.";if(/Email not confirmed/i.test(m))return"أكد بريدك الإلكتروني أولاً.";if(/already registered/i.test(m))return"هذا البريد مسجل مسبقاً؛ جرّب تسجيل الدخول.";if(/weak password/i.test(m))return"كلمة المرور ضعيفة؛ استخدم كلمة أقوى.";return m||"تعذّر إكمال العملية."}
-async function authOAuth(provider){try{const {error}=await authClient.auth.signInWithOAuth({provider,options:{redirectTo:location.origin}});if(error)throw error}catch(e){toast(authError(e))}}
+async function authOAuth(provider){if(!authClient){toast("تعذّر تحميل خدمة الحسابات؛ حدّث الصفحة وحاول مرة ثانية.");return}try{const {error}=await authClient.auth.signInWithOAuth({provider,options:{redirectTo:location.origin}});if(error)throw error}catch(e){toast(authError(e))}}
 function chatText(h){return (h||S.hist).map(m=>(m.role==="user"?"أنا":"صقر")+": "+m.content).join("\n\n")}
 function download(name,blob){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 const exportChat=h=>{if(!(h||S.hist).length){toast("ما فيه محادثة للتصدير");return}download("saqr-chat.txt",new Blob([chatText(h)],{type:"text/plain;charset=utf-8"}))};
