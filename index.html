@@ -12,14 +12,14 @@
 <link rel="apple-touch-icon" href="icon-180.webp">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#fff;--sf:#fff;--tx:#0a0a0a;--mu:#6f6f6f;--ac:#0a0a0a;--on:#fff;--line:#e6e6e6;--code:#f5f5f5;--chip:#f3f3f3;--hv:#f7f7f7;--glass:rgba(255,255,255,.74);--scrim:rgba(0,0,0,.34);--sh:0 1px 2px rgba(0,0,0,.04),0 10px 30px rgba(0,0,0,.07);--fs:16.5px;--logo:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27256%27%20height%3D%27256%27%20viewBox%3D%270%200%2064%2064%27%3E%3Cpath%20fill-rule%3D%27evenodd%27%20d%3D%27M40.5%203.5L39.3%203.2L38.2%203.1L37.0%203.0L35.9%203.0L34.8%203.1L33.7%203.2L32.6%203.4L31.5%203.6L30.4%203.9L29.4%204.3L28.3%204.7L27.3%205.2L26.3%205.7L25.3%206.2L24.3%206.8L23.4%207.5L22.5%208.2L21.5%208.9L20.6%209.7L19.8%2010.5L18.9%2011.3L18.1%2012.1L17.2%2013.0L16.5%2013.9L15.4%2014.5L14.4%2015.1L13.5%2015.7L12.6%2016.4L11.8%2017.2L11.0%2018.0L10.3%2018.9L9.6%2019.8L9.0%2020.7L8.4%2021.7L7.9%2022.8L7.4%2023.9L7.0%2025.0L6.7%2026.2L6.4%2027.4L6.2%2028.6L6.1%2029.9L6.0%2031.3L6.0%2032.7L6.1%2034.1L6.2%2035.5L6.4%2037.0L6.7%2038.5L7.0%2040.1L7.6%2039.1L8.3%2038.2L9.1%2037.3L10.1%2036.6L11.1%2035.9L12.1%2035.2L13.3%2034.7L14.5%2034.2L15.7%2033.8L17.0%2033.4L18.3%2033.0L19.6%2032.8L20.4%2034.1L21.1%2035.5L21.7%2037.0L22.3%2038.7L22.7%2040.5L23.1%2042.6L23.4%2044.8L23.5%2047.4L23.6%2050.3L23.4%2053.5L23.2%2057.0L22.7%2061.0L31.1%2053.7L39.5%2061.0L47.8%2053.7L56.2%2061.0L56.7%2058.9L57.1%2056.7L57.4%2054.6L57.7%2052.3L57.9%2050.1L58.0%2047.9L58.0%2045.6L58.0%2043.3L57.8%2041.1L57.6%2038.8L57.3%2036.6L57.0%2034.3L56.6%2032.1L56.1%2029.9L55.5%2027.8L54.8%2025.7L54.1%2023.6L53.3%2021.6L52.4%2019.6L51.4%2017.7L50.4%2015.9L49.3%2014.1L48.1%2012.4L46.8%2010.8L45.7%209.3L44.7%208.0L43.7%206.7L42.6%205.6L41.6%204.5L40.5%203.5ZM22.2%2026.0L30.1%2024.4L31.1%2025.3L32.1%2026.3L32.8%2027.5L33.5%2028.8L33.9%2030.2L34.2%2031.7L34.4%2033.4L34.5%2035.1L34.4%2036.9L34.3%2038.8L34.0%2040.7L33.6%2042.6L33.1%2044.6L32.5%2046.6L31.8%2048.6L31.1%2050.5L30.5%2048.6L29.9%2046.8L29.3%2045.0L28.8%2043.2L28.2%2041.6L27.6%2040.0L27.0%2038.4L26.5%2036.9L25.9%2035.4L25.3%2034.0L24.8%2032.6L24.3%2031.2L23.7%2029.9L23.2%2028.5L22.7%2027.2L22.2%2026.0ZM20.1%2021.8L26.9%2017.3L33.2%2020.7L27.4%2023.1Z%27%2F%3E%3C%2Fsvg%3E");
+:root{--bg:#fff;--sf:#fff;--tx:#0a0a0a;--mu:#6f6f6f;--ac:#0a0a0a;--on:#fff;--line:#e6e6e6;--code:#f5f5f5;--chip:#f3f3f3;--hv:#f7f7f7;--glass:rgba(255,255,255,.74);--scrim:rgba(0,0,0,.34);--sh:0 1px 2px rgba(0,0,0,.04),0 10px 30px rgba(0,0,0,.07);--fg:var(--tx);--muted:var(--mu);--fs:16.5px;--logo:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27256%27%20height%3D%27256%27%20viewBox%3D%270%200%2064%2064%27%3E%3Cpath%20fill-rule%3D%27evenodd%27%20d%3D%27M40.5%203.5L39.3%203.2L38.2%203.1L37.0%203.0L35.9%203.0L34.8%203.1L33.7%203.2L32.6%203.4L31.5%203.6L30.4%203.9L29.4%204.3L28.3%204.7L27.3%205.2L26.3%205.7L25.3%206.2L24.3%206.8L23.4%207.5L22.5%208.2L21.5%208.9L20.6%209.7L19.8%2010.5L18.9%2011.3L18.1%2012.1L17.2%2013.0L16.5%2013.9L15.4%2014.5L14.4%2015.1L13.5%2015.7L12.6%2016.4L11.8%2017.2L11.0%2018.0L10.3%2018.9L9.6%2019.8L9.0%2020.7L8.4%2021.7L7.9%2022.8L7.4%2023.9L7.0%2025.0L6.7%2026.2L6.4%2027.4L6.2%2028.6L6.1%2029.9L6.0%2031.3L6.0%2032.7L6.1%2034.1L6.2%2035.5L6.4%2037.0L6.7%2038.5L7.0%2040.1L7.6%2039.1L8.3%2038.2L9.1%2037.3L10.1%2036.6L11.1%2035.9L12.1%2035.2L13.3%2034.7L14.5%2034.2L15.7%2033.8L17.0%2033.4L18.3%2033.0L19.6%2032.8L20.4%2034.1L21.1%2035.5L21.7%2037.0L22.3%2038.7L22.7%2040.5L23.1%2042.6L23.4%2044.8L23.5%2047.4L23.6%2050.3L23.4%2053.5L23.2%2057.0L22.7%2061.0L31.1%2053.7L39.5%2061.0L47.8%2053.7L56.2%2061.0L56.7%2058.9L57.1%2056.7L57.4%2054.6L57.7%2052.3L57.9%2050.1L58.0%2047.9L58.0%2045.6L58.0%2043.3L57.8%2041.1L57.6%2038.8L57.3%2036.6L57.0%2034.3L56.6%2032.1L56.1%2029.9L55.5%2027.8L54.8%2025.7L54.1%2023.6L53.3%2021.6L52.4%2019.6L51.4%2017.7L50.4%2015.9L49.3%2014.1L48.1%2012.4L46.8%2010.8L45.7%209.3L44.7%208.0L43.7%206.7L42.6%205.6L41.6%204.5L40.5%203.5ZM22.2%2026.0L30.1%2024.4L31.1%2025.3L32.1%2026.3L32.8%2027.5L33.5%2028.8L33.9%2030.2L34.2%2031.7L34.4%2033.4L34.5%2035.1L34.4%2036.9L34.3%2038.8L34.0%2040.7L33.6%2042.6L33.1%2044.6L32.5%2046.6L31.8%2048.6L31.1%2050.5L30.5%2048.6L29.9%2046.8L29.3%2045.0L28.8%2043.2L28.2%2041.6L27.6%2040.0L27.0%2038.4L26.5%2036.9L25.9%2035.4L25.3%2034.0L24.8%2032.6L24.3%2031.2L23.7%2029.9L23.2%2028.5L22.7%2027.2L22.2%2026.0ZM20.1%2021.8L26.9%2017.3L33.2%2020.7L27.4%2023.1Z%27%2F%3E%3C%2Fsvg%3E");
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 :root[data-theme="dark"]{--bg:#000;--sf:#0d0d0d;--tx:#f5f5f5;--mu:#9b9b9b;--ac:#fff;--on:#000;--line:#262626;--code:#0a0a0a;--chip:#171717;--hv:#111;--glass:rgba(0,0,0,.72);--scrim:rgba(0,0,0,.62);--sh:0 1px 2px rgba(0,0,0,.5),0 10px 30px rgba(0,0,0,.55)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--tx);font-family:"Tajawal","Segoe UI",Tahoma,system-ui,sans-serif;display:flex;overflow:hidden;transition:background-color .3s,color .3s}
+body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;background:var(--bg);color:var(--tx);font-family:"Tajawal","Segoe UI",Tahoma,system-ui,sans-serif;display:flex;overflow:hidden;transition:background-color .3s,color .3s}
 #app{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;position:relative}
 button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 button{transition:transform .15s,background-color .2s,opacity .2s,border-color .2s}button:active{transform:scale(.95)}
@@ -573,7 +573,7 @@ function go(x){x=(x||"").trim();if(!x&&!pend.length)return;if(!x)x="حلّل ه�
   const asksForVisual=/(?:أبي|ابي|أبغى|ابغى|أريد|ودي|سو[ّي]|أنشئ|انشئ|اصنع|ارسم|صمّم|صمم|ولّد|ولد|ابتكر|توليد|سوي|جهّز|جهز|اعمل|سوّ|ابغاك)/i.test(x);
   const isVisualAnalysis=/(?:حلل|حلّل|اشرح|صف|اوصف|اقرأ|ترجم|استخرج|وش في|ماذا في|ما الذي في)/i.test(x);
   const wantsImage=hasVisualWord&&asksForVisual&&!isVisualAnalysis;
-  if(wantsImage&&!busy&&!pend.length){const imagePrompt=x.replace(/^(?:يا صقر[،,: ]*)?(?:من فضلك[،,: ]*)?(?:أنشئ|انشئ|اصنع|صمّم|صمم|ارسم|ولّد|ولد|سو[ّي]|ابتكر|توليد)\\s*(?:لي\\s*)?/i,"").trim();imageGen(imagePrompt||x);return}
+  if(wantsImage&&!busy&&!pend.length){const imagePrompt=x.replace(/^(?:يا صقر[،,: ]*)?(?:من فضلك[،,: ]*)?(?:أنشئ|انشئ|اصنع|صمّم|صمم|ارسم|ولّد|ولد|سو[ّي]|ابتكر|توليد)\s*(?:لي\s*)?/i,"").trim();imageGen(imagePrompt||x);return}
   if(busy){if(queued){toast("عندك رسالة بالانتظار");return}queued={text:x,files:pend.slice()};pend=[];drawPend();t.value="";grow();slashHide();setSend();render();return}
   const files=pend.slice();pend=[];drawPend();t.value="";grow();slashHide();
   if(editIdx!==null){S.hist=S.hist.slice(0,editIdx);editIdx=null;$("edtag").hidden=true}
@@ -690,10 +690,6 @@ function saqrStudioFocus(){
   });
 }
 
-function toolsSheet(){sheet("الأدوات والأوضاع",b=>{
-  const g=document.createElement("div");g.className="grid";
-  [["brain","وكيل صقر · تخطيط المهام","agent"],["folder","حفظ الملفات في مساحة عمل","workspace"],["clip","رفع صورة أو PDF","file"],["mic","محادثة صوتية","voice"],["compass","أدوات صقر","tpl"],["image","إنشاء الصور","image"],["globe","البحث المباشر","soon"],["doc","رفع ملفات Word","soon"],["layers","العروض والملفات","soon"]].forEach(([i,n,a])=>{const d=document.createElement("button");d.className="dc"+(a==="soon"?" soon":"");d.innerHTML=ic(i,26)+"<span></span>"+(a==="soon"?"<small>قريباً</small>":"");d.querySelector("span").textContent=n;d.onclick=()=>{if(a==="agent")runAgentPlan();else if(a==="workspace")saveAgentFiles();else if(a==="voice")voice();else if(a==="image")imageGen();else if(a==="file"){closeAll();$("fi").click()}else if(a==="tpl"){closeL($("ov"));setTimeout(discover,340)}else soon(n)};g.appendChild(d)});
-  b.appendChild(g);sec(b,"الوضع");b.appendChild(chipRow(pairs(MODES),S.mode,k=>{S.mode=k;save();mt()}))})}
 async function imageGen(promptText){
   const prompt=typeof promptText==="string"&&promptText.trim()?promptText.trim():window.prompt("وش الصورة اللي تبي صقر ينشئها؟");
   if(!prompt||!prompt.trim())return;
@@ -723,8 +719,8 @@ async function liveSearch(){
     let j={};try{j=await r.json()}catch{}
     if(!r.ok)throw new Error(j.error||"تعذّر البحث");
     S.hist.push({role:"user",content:"ابحث في الإنترنت عن: "+query.trim()});
-    let answer="## نتائج البحث المباشر\\n\\n"+j.answer;
-    if(j.sources&&j.sources.length)answer+="\\n\\n### المصادر\\n"+j.sources.map(x=>"- ["+x.title.replace(/[\\[\\]]/g,"")+"]("+x.url+")").join("\\n");
+    let answer="## نتائج البحث المباشر\n\n"+j.answer;
+    if(j.sources&&j.sources.length)answer+="\n\n### المصادر\n"+j.sources.map(x=>"- ["+x.title.replace(/[\\[\\]]/g,"")+"]("+x.url+")").join("\n");
     S.hist.push({role:"assistant",content:answer});save();render();
   }catch(e){toast(e.message||"تعذّر البحث المباشر")}
 }
@@ -1053,45 +1049,6 @@ function saqrStudioTracker(kind){
     const foot=document.createElement("p");foot.className="note";foot.style.marginTop="12px";foot.textContent="البيانات محلية على هذا الجهاز وليست مزامنة مع حسابك.";b.appendChild(foot);
   });
 }
-function toolsSheet(){
-  const items=[
-    ["calendar","مخطط اليوم","رتّب يومي حسب الأولويات والوقت المتاح، وابدأ بسؤالي عن التزاماتي."],
-    ["calendar-days","خطة أسبوعية","أنشئ لي خطة أسبوعية واقعية تشمل العمل والتعلم والراحة."],
-    ["target","تحديد الأهداف","ساعدني أحوّل هدفي إلى خطوات صغيرة قابلة للقياس مع مواعيد."],
-    ["book-open","مدرس خاص","علّمني الموضوع الذي أختاره تدريجياً، وتأكد من فهمي قبل الانتقال."],
-    ["clipboard-check","اختبار تفاعلي","ابدأ اختباراً تفاعلياً في موضوع أختاره، سؤالاً واحداً كل مرة مع تقييم إجابتي."],
-    ["briefcase-business","محاكاة مقابلة","مثّل دور مسؤول التوظيف، اسألني سؤالاً واحداً كل مرة ثم قيّم إجاباتي."],
-    ["languages","مدرب الإنجليزية","تحدث معي بالإنجليزية بمستوى مناسب وصحح أخطائي مع شرح عربي مختصر."],
-    ["file-user","مراجع السيرة الذاتية","ساعدني في مراجعة سيرتي الذاتية وتحسينها لتناسب الوظيفة المستهدفة."],
-    ["lightbulb","مختبر الأفكار","اقترح أفكاراً جديدة ثم قيّم جدواها وتكلفتها وخطوات تنفيذها."],
-    ["scale","مساعد اتخاذ القرار","ساعدني أقارن الخيارات بمعايير واضحة ومزايا وعيوب ومخاطر."],
-    ["users","محضر اجتماع","حوّل ملاحظاتي إلى محضر اجتماع وقرارات ومهام ومسؤوليات."],
-    ["pen-line","استوديو الكتابة","ساعدني أكتب أو أعيد صياغة نص بأسلوب واضح وطبيعي."],
-    ["code","مراجع الأكواد","راجع الكود الذي أرسله وابحث عن الأخطاء والثغرات واقترح إصلاحات."],
-    ["presentation","مخطط عرض تقديمي","جهّز هيكل عرض تقديمي احترافي مع عناوين ونقاط لكل شريحة."],
-    ["building-2","خطة مشروع","أنشئ خطة مشروع تشمل النطاق والموارد والجدول والمخاطر."],
-    ["message-circle","تدريب الحوار","مثّل معي موقفاً واقعياً مثل خدمة عميل أو تفاوض أو اعتذار."],
-    ["mic","مدرب الإلقاء","درّبني على إلقاء كلمة، وقيّم وضوحها وترتيبها وقوة تأثيرها."],
-    ["plane","مخطط رحلة","ساعدني أبني برنامج رحلة مبدئي حسب الوجهة والميزانية والمدة."]
-  ];
-  sheet("استوديو صقر · الأدوات",b=>{
-    const intro=document.createElement("p");intro.className="note";intro.textContent="أدوات جاهزة تستخدم ذكاء صقر الحالي. الربط بالخدمات الخارجية والدفع والتقويم والبنوك مؤجل إلى مرحلة مستقلة.";b.appendChild(intro);
-    sec(b,"التخطيط والإنتاجية");
-    const local=document.createElement("div");local.className="grid";
-    [["check-circle","متابعة العادات",()=>saqrStudioTracker("habits")],["clipboard-check","قائمة مهامي",()=>saqrStudioTasks()],["target","أهدافي",()=>saqrStudioTracker("goals")],["calculator","الحاسبة السريعة",()=>saqrStudioCalc()],["type","عداد الكلمات",()=>saqrStudioWordCount()],["wallet","متابعة المصروفات",()=>saqrStudioExpenses()],["key-round","مولّد كلمات المرور",()=>saqrStudioPassword()],["calculator","تحويل الوحدات",()=>saqrStudioConvert()],["calendar-days","التاريخ الهجري",()=>saqrStudioHijri()],["notebook-pen","ملاحظاتي",()=>saqrStudioNotes()],["timer","جلسة تركيز 25 دقيقة",()=>saqrStudioFocus()]].forEach(([ico,name,fn])=>{const d=document.createElement("button");d.className="dc";d.innerHTML=studioIc(ico,24)+"<b></b><small>يحفظ محلياً على جهازك</small>";d.querySelector("b").textContent=name;d.onclick=fn;local.appendChild(d)});b.appendChild(local);
-    sec(b,"مساعدات ذكية");
-    const grid=document.createElement("div");grid.className="grid";
-    items.forEach(([ico,name,promptText])=>{const d=document.createElement("button");d.className="dc";d.innerHTML=ic(ico,24)+"<b></b><small>ابدأ الآن مع صقر</small>";d.querySelector("b").textContent=name;d.onclick=()=>saqrStudioAsk(name,promptText);grid.appendChild(d)});b.appendChild(grid);
-    sec(b,"الأدوات المتاحة سابقاً");
-    const old=document.createElement("div");old.className="grid";
-    [["image","إنشاء الصور",()=>imageGen()],["globe","البحث المباشر",()=>liveSearch()],["mic","المحادثة الصوتية",()=>voice()],["clip","رفع الملفات",()=>{$("fi").click();closeAll()}],["brain","وكيل تخطيط المهام",()=>runAgentPlan()],["folder","مساحة الملفات",()=>saveAgentFiles()]].forEach(([ico,name,fn])=>{const d=document.createElement("button");d.className="dc";d.innerHTML=ic(ico,24)+"<b></b>";d.querySelector("b").textContent=name;d.onclick=fn;old.appendChild(d)});b.appendChild(old);
-    sec(b,"الوضع الحالي");b.appendChild(chipRow(pairs(MODES),S.mode,k=>{S.mode=k;save();mt()}));
-  });
-}
-
-
-/* SAQR 2.1: practical local tools */
-const SAQR_LOCAL={read(k,d){try{return JSON.parse(localStorage.getItem("saqr2_"+k))??d}catch{return d}},write(k,v){try{localStorage.setItem("saqr2_"+k,JSON.stringify(v));return true}catch(e){toast("مساحة التخزين ممتلئة؛ صدّر بياناتك");return false}}};
 function saqrProjects(){let a=SAQR_LOCAL.read("projects",[]);sheet("مشاريعي",b=>{let n=document.createElement("input"),d=document.createElement("textarea"),r=document.createElement("textarea");n.className=d.className=r.className="si";n.placeholder="اسم المشروع";d.placeholder="وصف المشروع والهدف";r.placeholder="تعليمات خاصة بصقر (اختياري)";d.rows=r.rows=2;b.append(n,d,r);btn(b,"إنشاء مشروع",()=>{if(!n.value.trim())return toast("اكتب اسم المشروع");a.unshift({id:Date.now().toString(36),name:n.value.trim().slice(0,80),desc:d.value.trim().slice(0,500),rules:r.value.trim().slice(0,1000)});SAQR_LOCAL.write("projects",a);closeAll();saqrProjects()},"fill");sec(b,"المشاريع المحفوظة");if(!a.length){let p=document.createElement("p");p.className="empty";p.textContent="ما عندك مشاريع للحين.";b.append(p)}a.forEach(x=>{let c=document.createElement("div");c.className="pl";let h=document.createElement("h4"),p=document.createElement("p");h.textContent=x.name;p.textContent=x.desc||"بدون وصف";c.append(h,p);btn(c,"ابدأ العمل",()=>{closeAll();t.value="أبي أشتغل على مشروع "+x.name+". "+x.desc+(x.rules?"\nتعليمات المشروع: "+x.rules:"")+"\nساعدني نكمل خطوة بخطوة.";grow();t.focus();setSend()});btn(c,"حذف",()=>{if(confirm("تحذف المشروع؟")){a=a.filter(y=>y.id!==x.id);SAQR_LOCAL.write("projects",a);closeAll();saqrProjects()}});b.append(c)})})}
 function saqrFlashcards(){let decks=SAQR_LOCAL.read("decks",[]);sheet("بطاقات المذاكرة",b=>{let n=document.createElement("input"),q=document.createElement("textarea"),a=document.createElement("textarea");n.className=q.className=a.className="si";n.placeholder="اسم المجموعة";q.placeholder="السؤال أو المصطلح";a.placeholder="الإجابة أو التعريف";q.rows=a.rows=2;b.append(n,q,a);btn(b,"إضافة بطاقة",()=>{if(!n.value.trim()||!q.value.trim()||!a.value.trim())return toast("أكمل المجموعة والسؤال والإجابة");let d=decks.find(x=>x.name===n.value.trim());if(!d){d={id:Date.now().toString(36),name:n.value.trim(),cards:[]};decks.push(d)}d.cards.push({q:q.value.trim(),a:a.value.trim()});SAQR_LOCAL.write("decks",decks);closeAll();saqrFlashcards()},"fill");sec(b,"مجموعاتك");decks.forEach(d=>{let c=document.createElement("div");c.className="pl";let h=document.createElement("h4"),p=document.createElement("p");h.textContent=d.name;p.textContent=d.cards.length+" بطاقة";c.append(h,p);btn(c,"ابدأ المراجعة",()=>{let list=d.cards.slice().sort(()=>Math.random()-.5),i=0;sheet("مراجعة "+d.name,bb=>{let count=document.createElement("p"),question=document.createElement("h3"),answer=document.createElement("p");answer.className="note";let show,next;show=btn(bb,"إظهار الإجابة",()=>{answer.textContent=list[i].a;show.disabled=true;next.hidden=false});next=btn(bb,"التالي",()=>{i++;if(i===list.length){closeAll();toast("أحسنت! خلصت البطاقات");return}draw()});function draw(){count.textContent="بطاقة "+(i+1)+" من "+list.length;question.textContent=list[i].q;answer.textContent="";show.disabled=false;next.hidden=true}bb.append(count,question,answer);draw()})});btn(c,"حذف المجموعة",()=>{if(confirm("تحذف المجموعة؟")){decks=decks.filter(x=>x.id!==d.id);SAQR_LOCAL.write("decks",decks);closeAll();saqrFlashcards()}});b.append(c)});if(!decks.length){let p=document.createElement("p");p.className="empty";p.textContent="أضف أول بطاقة عشان تبدأ.";b.append(p)}})}
 function saqrDocStudio(){sheet("محرر المستندات",b=>{let n=document.createElement("input"),t2=document.createElement("textarea"),preview=document.createElement("pre");n.className=t2.className="si";n.value="مستند صقر";t2.rows=12;t2.style.minHeight="240px";t2.placeholder="اكتب نصك هنا…";preview.className="cb";preview.style.cssText="padding:12px;white-space:pre-wrap;";preview.hidden=true;b.append(n,t2);btn(b,"معاينة",()=>{preview.hidden=!preview.hidden;preview.textContent=t2.value});b.append(preview);btn(b,"تنزيل Markdown",()=>download((n.value.trim()||"saqr-document")+".md",new Blob([t2.value],{type:"text/markdown;charset=utf-8"})),"fill");btn(b,"تنزيل TXT",()=>download((n.value.trim()||"saqr-document")+".txt",new Blob([t2.value],{type:"text/plain;charset=utf-8"})))});}
