@@ -1096,6 +1096,9 @@ function toolsSheet(){
   const runCommand=()=>{const value=commandInput.value.trim();if(!value){commandInput.focus();return}saqrStudioRunCommand(value)};
   commandButton.onclick=runCommand;commandInput.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();runCommand()}});
   commandRow.append(commandInput,commandButton);command.append(commandTitle,commandRow);b.appendChild(command);
+  const toolSearch=document.createElement("input");toolSearch.className="si";toolSearch.type="search";toolSearch.placeholder="ابحث عن أداة داخل الاستوديو…";toolSearch.setAttribute("aria-label","ابحث عن أداة داخل الاستوديو");toolSearch.style.marginTop="10px";
+  toolSearch.addEventListener("input",()=>{const q=toolSearch.value.trim().toLocaleLowerCase("ar");b.querySelectorAll(".dc").forEach(card=>{card.hidden=!!q&&!card.textContent.toLocaleLowerCase("ar").includes(q)});});
+  b.appendChild(toolSearch);
   sec(b,"المشاريع والتعلّم والإنشاء");
   const fresh=document.createElement("div");fresh.className="grid";
   [["folder","مشاريعي","مساحات مستقلة لكل مشروع",saqrProjects],["book","بطاقات المذاكرة","أسئلة وأجوبة واختبارات",saqrFlashcards],["file-text","محرر المستندات","كتابة وتصدير Markdown وTXT",saqrDocStudio],["braces","مختبر JSON وCSV","تنسيق البيانات والتحقق منها",saqrDataLab],["pen-line","مساعد الكتابة السعودي","صياغة وتدقيق النصوص",saqrWritingHelper]].forEach(([ico,name,desc,fn])=>{const d=document.createElement("button");d.className="dc";d.innerHTML=saqrIcon(ico,24)+"<b></b><small></small>";d.querySelector("b").textContent=name;d.querySelector("small").textContent=desc;d.onclick=fn;fresh.appendChild(d)});b.appendChild(fresh);
