@@ -380,6 +380,39 @@ body{letter-spacing:0}
 @media(min-width:900px){#log.empty{padding-block:7vh}.home-prompts{max-width:620px;margin-inline:auto}}
 @media(prefers-reduced-motion:reduce){.home-prompt{transition:none}}
 
+
+/* SAQR 3.0 — complete workspace shell */
+@media(min-width:900px){
+  body{display:flex;flex-direction:row;direction:rtl;background:var(--bg)}
+  #dro{position:relative;inset:auto;z-index:2;opacity:1!important;backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--bg);width:292px;min-width:292px;height:100dvh;display:flex!important;border-inline-start:1px solid var(--line);transition:width .22s,min-width .22s}
+  #dro .drw{width:100%;min-width:0;height:100dvh;transform:none!important;border:0;border-inline-start:0;padding:24px 17px 18px}
+  #dro .dh{padding:8px 7px 20px}
+  #dro .dh .ib{display:none}
+  #dro .row{min-height:46px}
+  #dro .bt{margin-top:auto;padding-top:12px}
+  #app{min-width:0;flex:1;height:100dvh}
+  #top{padding:12px 22px;border-bottom:1px solid var(--line);background:var(--bg)}
+  #top .ttl{justify-content:flex-start}
+  #scroll{padding:26px 34px 24px}
+  #log{max-width:850px;gap:24px}
+  #dock{width:min(100%,900px);margin-inline:auto;padding:0 26px 14px}
+  #f{border-radius:25px;min-height:66px}
+  #f textarea{padding-block:18px}
+  body.saqr-side-collapsed #dro{width:0;min-width:0;border:0;overflow:hidden}
+}
+@media(max-width:899px){
+  #dro{z-index:30}
+  #dro .drw{box-shadow:0 15px 55px rgba(0,0,0,.13)}
+}
+#top{flex:none}
+#dock{flex:none}
+#f{border:1px solid var(--line);background:var(--sf);box-shadow:0 8px 32px rgba(0,0,0,.055)}
+#f:focus-within{border-color:color-mix(in srgb,var(--tx) 38%,var(--line));box-shadow:0 10px 36px rgba(0,0,0,.075)}
+.hero .mk{width:70px;height:70px}
+.home-tagline{font-size:13px;color:var(--mu)}
+.home-hint{max-width:570px}
+@media(max-width:650px){#dock{padding-inline:10px 10px}#f{border-radius:22px}}
+
 </style>
 </head>
 <body>
@@ -1026,7 +1059,42 @@ function exportBackup(){
 function exportChatWord(h){
   const messages=h||S.hist;if(!messages.length){toast("ما فيه محادثة للتصدير");return}
   const body=messages.map(m=>'<section><h2>'+(m.role==="user"?"أنا":"صقر")+'</h2><p>'+htmlEscape(m.content).replace(/\n/g,"<br>")+'</p></section>').join("");
-  const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>محادثة صقر</title><style>body{font-family:Arial,Tahoma,sans-serif;direction:rtl;line-height:1.9;margin:36px;color:#111}h1{border-bottom:2px solid #111;padding-bottom:12px}section{margin:24px 0;padding:16px;border:1px solid #ddd;border-radius:10px}h2{font-size:18px}p{white-space:normal}</style></head><body><h1>محادثة SAQR AI</h1>'+body+'</body></html>';
+  const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>محادثة صقر</title><style>body{font-family:Arial,Tahoma,sans-serif;direction:rtl;line-height:1.9;margin:36px;color:#111}h1{border-bottom:2px solid #111;padding-bottom:12px}section{margin:24px 0;padding:16px;border:1px solid #ddd;border-radius:10px}h2{font-size:18px}p{white-space:normal}</style></head><body><h1>محادثة SAQR AI</h1>'+body+'
+<script>
+/* Desktop persistent right rail; mobile keeps the existing slide-in menu. */
+(function(){
+  const init=()=>{
+    const rail=document.getElementById("dro");
+    if(!rail||typeof drawer!=="function")return;
+    if(window.matchMedia("(min-width:900px)").matches){
+      rail.hidden=false;
+      drawer();
+      rail.classList.add("open");
+    }
+    const menu=document.getElementById("menu");
+    if(menu&&!menu.dataset.saqrBound){
+      menu.dataset.saqrBound="1";
+      menu.addEventListener("click",function(){
+        if(window.matchMedia("(min-width:900px)").matches){
+          document.body.classList.toggle("saqr-side-collapsed");
+        }
+      },true);
+    }
+    window.addEventListener("resize",()=>{
+      if(window.matchMedia("(min-width:900px)").matches){
+        rail.hidden=false;
+        if(!rail.classList.contains("open")){drawer();rail.classList.add("open")}
+      }else{
+        rail.hidden=true;
+        rail.classList.remove("open");
+      }
+    });
+  };
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
+})();
+</script>
+
+</body></html>';
   download("saqr-chat.doc",new Blob(["\ufeff",html],{type:"application/msword;charset=utf-8"}))
 }
 function exportChatPdf(h){
