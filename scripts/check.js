@@ -14,7 +14,8 @@ for (const route of ['chat', 'liveSearchRoute', 'imageGenerationRoute', 'agentPl
   if (!pattern.test(server)) throw new Error('Missing authentication gate: ' + route);
 }
 if (!html.includes('async function apiAuthHeaders')) throw new Error('Missing Supabase session header helper');
-for (const feature of ['saqrStudioTracker', 'saqrStudioNotes', 'saqrStudioFocus']) {
+if (!html.includes('const dial=()=>SAUDI')) throw new Error('Saudi dialect policy is missing');
+for (const feature of ['saqrStudioTracker', 'saqrStudioTasks', 'saqrStudioNotes', 'saqrStudioFocus', 'saqrStudioCalc', 'saqrStudioWordCount', 'saqrStudioExpenses', 'saqrStudioPassword', 'exportSlides']) {
   if (!html.includes('function ' + feature + '(')) throw new Error('Missing SAQR Studio feature: ' + feature);
 }
 if (!pkg.engines || !pkg.engines.node) throw new Error('Node engine is not declared');
