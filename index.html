@@ -224,13 +224,13 @@ if(authClient){
   authClient.auth.onAuthStateChange((_event,session)=>{
     authUser=session&&session.user||null;
     if($("drw")&&$("drw").classList.contains("open"))drawer();
-    if(authUser) Promise.resolve().then(()=>syncCloud());
+    if(authUser) Promise.resolve().then(()=>{syncCloud();loadCloudMemory()});
   });
   authClient.auth.getSession().then(({data,error})=>{
     if(!error){
       authUser=data&&data.session&&data.session.user||null;
       if($("drw")&&$("drw").classList.contains("open"))drawer();
-      if(authUser) Promise.resolve().then(()=>syncCloud());
+      if(authUser) Promise.resolve().then(()=>{syncCloud();loadCloudMemory()});
     }
   }).catch(()=>{});
 }
@@ -299,6 +299,27 @@ async function cloudRequest(path,method,body,token){
   let j={};try{j=await r.json()}catch{}
   if(!r.ok)throw new Error(j.error||'تعذرت مزامنة المحادثات');
   return j;
+}
+let cloudMemoryLoadedFor=null;
+async function loadCloudMemory(){
+  if(!authClient||!authUser||cloudMemoryLoadedFor===authUser.id)return;
+  const uid=authUser.id;
+  try{
+    const {data,error}=await authClient.auth.getUser();
+    if(error||!data.user||data.user.id!==uid)return;
+    const meta=data.user.user_metadata||{};
+    if(Array.isArray(meta.saqr_memory))S.mem=meta.saqr_memory.filter(x=>typeof x==="string"&&x.trim()).slice(0,12).map((t,i)=>({id:Date.now()+i,t:t.slice(0,140)}));
+    if(typeof meta.saqr_memory_enabled==="boolean")S.memOn=meta.saqr_memory_enabled;
+    cloudMemoryLoadedFor=uid;
+    try{localStorage.setItem("nakhla",JSON.stringify(S))}catch(e){}
+  }catch(e){console.warn("SAQR cloud memory load:",e.message)}
+}
+async function saveCloudMemory(){
+  if(!authClient||!authUser)return;
+  try{
+    const {error}=await authClient.auth.updateUser({data:{saqr_memory:S.mem.map(x=>String(x.t).slice(0,140)).slice(0,12),saqr_memory_enabled:S.memOn!==false}});
+    if(error)throw error;
+  }catch(e){console.warn("SAQR cloud memory save:",e.message);toast("تعذّر حفظ الذاكرة على الحساب؛ محفوظة على الجهاز")}
 }
 async function syncCloud(){
   if(!authClient||!authUser)return;
@@ -661,13 +682,13 @@ function chatOpts(c,after){sheet("خيارات المحادثة",b=>{
 function settings(){sheet("الإعدادات",b=>{
   sec(b,"المظهر");b.appendChild(chipRow([["auto","تلقائي"],["light","فاتح"],["dark","داكن"]],S.theme,k=>{S.theme=k;save();theme()}));
   sec(b,"حجم الخط");b.appendChild(chipRow([["s","صغير"],["m","متوسط"],["l","كبير"]],S.fs,k=>{S.fs=k;save();theme()}));
-  sec(b,"لهجة صقر");const ln=document.createElement("p");ln.className="note";ln.style.marginTop="8px";ln.textContent="صقر يتحدث باللهجة السعودية فقط، في المحادثة والردود الصوتية. ويمكنه تقديم ترجمة باللغة التي تطلبها.";b.appendChild(ln);sec(b,"ذاكرة صقر");const mp=document.createElement("p");mp.className="note";mp.textContent="اكتب ما تبغى صقر يتذكره عنك، مثل: أحب الردود المختصرة. تنحفظ على جهازك فقط، فلا تكتب معلومات حساسة.";b.appendChild(mp);
-  b.appendChild(chipRow([["on","مفعّلة"],["off","موقوفة"]],S.memOn?"on":"off",k=>{S.memOn=k==="on";save()}));
+  sec(b,"لهجة صقر");const ln=document.createElement("p");ln.className="note";ln.style.marginTop="8px";ln.textContent="صقر يتحدث باللهجة السعودية فقط، في المحادثة والردود الصوتية. ويمكنه تقديم ترجمة باللغة التي تطلبها.";b.appendChild(ln);sec(b,"ذاكرة صقر");const mp=document.createElement("p");mp.className="note";mp.textContent=authUser?"ملاحظاتك محفوظة مع حسابك وتنتقل معك بين أجهزتك. لا تضف كلمات مرور أو معلومات شديدة الحساسية.":"اكتب ما تبغى صقر يتذكره عنك، مثل: أحب الردود المختصرة. تنحفظ على جهازك فقط، فلا تكتب معلومات حساسة.";b.appendChild(mp);
+  b.appendChild(chipRow([["on","مفعّلة"],["off","موقوفة"]],S.memOn?"on":"off",k=>{S.memOn=k==="on";save();saveCloudMemory()}));
   const list=document.createElement("div");list.style.marginTop="10px";b.appendChild(list);
-  const fill=()=>{list.textContent="";S.mem.forEach(n=>{const r=document.createElement("div");r.className="mem";const s=document.createElement("span");s.textContent=n.t;const x=document.createElement("button");x.innerHTML=ic("trash",18);x.onclick=()=>{S.mem=S.mem.filter(z=>z.id!==n.id);save();fill()};r.append(s,x);list.appendChild(r)})};fill();
+  const fill=()=>{list.textContent="";S.mem.forEach(n=>{const r=document.createElement("div");r.className="mem";const s=document.createElement("span");s.textContent=n.t;const x=document.createElement("button");x.innerHTML=ic("trash",18);x.onclick=()=>{S.mem=S.mem.filter(z=>z.id!==n.id);save();saveCloudMemory();fill()};r.append(s,x);list.appendChild(r)})};fill();
   const w=document.createElement("div");w.className="in";const inp=document.createElement("input");inp.className="si";inp.placeholder="أضف ملاحظة";inp.maxLength=140;const add=document.createElement("button");add.textContent="إضافة";
-  add.onclick=()=>{const v=inp.value.trim();if(!v)return;if(S.mem.length>=12){toast("الحد الأقصى 12 ملاحظة");return}S.mem.push({id:Date.now(),t:v});inp.value="";save();fill()};w.append(inp,add);b.appendChild(w);
-  sec(b,"الحساب والاستخدام");const p=document.createElement("p");p.className="note";p.textContent="ضيف · تسجيل الدخول والمزامنة بين الأجهزة قريباً.\nمرحلة صقرك: "+ST[stage()][1]+" · الريش: "+S.tm+(S.streak>1?" · أيام متتالية: "+S.streak:"");b.appendChild(p);
+  add.onclick=()=>{const v=inp.value.trim();if(!v)return;if(S.mem.length>=12){toast("الحد الأقصى 12 ملاحظة");return}S.mem.push({id:Date.now(),t:v});inp.value="";save();saveCloudMemory();fill()};w.append(inp,add);b.appendChild(w);
+  sec(b,"الحساب والاستخدام");const p=document.createElement("p");p.className="note";p.textContent=(authUser?"حسابك مسجل · الذاكرة والمحادثات تتزامن":"ضيف · سجّل الدخول لمزامنة بياناتك بين الأجهزة")+".\nمرحلة صقرك: "+ST[stage()][1]+" · الريش: "+S.tm+(S.streak>1?" · أيام متتالية: "+S.streak:"");b.appendChild(p);
   if(!PREVIEW)fetch(API_BASE+"/api/usage").then(r=>r.json()).then(u=>{p.textContent+="\nاستخدامك اليوم: "+u.used+" من "+u.limit+" رسالة"}).catch(()=>{});
   if(installEv)btn(b,"تثبيت التطبيق على جهازك",async()=>{installEv.prompt();installEv=null;closeAll()});
   else{const n=document.createElement("p");n.className="note";n.style.marginTop="8px";n.textContent="لتثبيت التطبيق: من متصفحك اختر «إضافة إلى الشاشة الرئيسية».";b.appendChild(n)}
