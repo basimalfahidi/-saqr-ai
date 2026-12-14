@@ -376,10 +376,17 @@ function md(s){const bl=[];s=esc(s).replace(/```([\w-]*)\n?([\s\S]*?)```/g,(m,l,
  s=s.replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/^#{1,3} +(.+)$/gm,'<h4>$1</h4>').replace(/^[-*] +/gm,'• ');
  return s.replace(/\u0000(\d+)\u0000/g,(m,i)=>bl[+i]).replace(/(<\/(?:div|table|h4)>)\n/g,'$1')}
 const ctls=new Set();
+async function apiAuthHeaders(extra={}){
+  if(!authClient)throw new Error('خدمة تسجيل الدخول غير متاحة الآن');
+  const {data,error}=await authClient.auth.getSession();
+  const token=data&&data.session&&data.session.access_token;
+  if(error||!token)throw new Error('سجّل دخولك إلى صقر أولاً لاستخدام هذه الميزة');
+  return Object.assign({},extra,{authorization:'Bearer '+token});
+}
 async function SHIM(msgs,onDelta){
   const c=new AbortController(),tm=setTimeout(()=>c.abort(),120000);ctls.add(c);let r;
   try{
-    try{r=await fetch(API_BASE+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},signal:c.signal,body:JSON.stringify({messages:msgs,stream:!!onDelta})})}
+    try{r=await fetch(API_BASE+'/api/chat',{method:'POST',headers:await apiAuthHeaders({'Content-Type':'application/json'}),signal:c.signal,body:JSON.stringify({messages:msgs,stream:!!onDelta})})}
     catch(e){throw{code:stopped?'stopped':e&&e.name==='AbortError'?'timeout':'offline'}}
     if(!r.ok){let j={};try{j=await r.json()}catch(e){}throw{code:r.status===429?'rate_limited':'error',message:j.error}}
     if(!(r.headers.get('content-type')||'').includes('event-stream')){
@@ -550,7 +557,7 @@ async function saveAgentFiles(){
   if(!pend.length){toast("ارفع صورة أو PDF أول");return}
   closeAll();toast("جاري حفظ ملفاتك في مساحة عمل مؤقتة…");
   try{
-    const cr=await fetch(API_BASE+"/api/agent/workspaces",{method:"POST"});let w={};try{w=await cr.json()}catch(e){}
+    const cr=await fetch(API_BASE+"/api/agent/workspaces",{method:"POST",headers:await apiAuthHeaders()});let w={};try{w=await cr.json()}catch(e){}
     if(!cr.ok)throw new Error(w.error||"تعذّر إنشاء مساحة العمل");
     const headers={"Content-Type":"application/json","x-workspace-token":w.workspace_token};const links=[];
     for(const f of pend){const r=await fetch(API_BASE+"/api/agent/workspaces/"+w.workspace_id+"/files",{method:"POST",headers,body:JSON.stringify({name:f.n,mime:f.m,type:f.m,data:f.data})});let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||"تعذّر حفظ أحد الملفات");links.push("- [تنزيل "+f.n+"]("+API_BASE+"/api/agent/workspaces/"+w.workspace_id+"/download/"+encodeURIComponent(f.n)+"?token="+w.workspace_token+")")}
@@ -562,7 +569,7 @@ async function runAgentPlan(){
   const files=pend.map(f=>({name:f.n,mime:f.m,data:f.data}));
   closeAll();toast("صقر يجهّز خطة المهمة…");
   try{
-    const r=await fetch(API_BASE+"/api/agent/plan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({task:task.trim(),files})});
+    const r=await fetch(API_BASE+"/api/agent/plan",{method:"POST",headers:await apiAuthHeaders({"Content-Type":"application/json"}),body:JSON.stringify({task:task.trim(),files})});
     let j={};try{j=await r.json()}catch(e){}
     if(!r.ok)throw new Error(j.error||"تعذّر إعداد الخطة");
     S.hist.push({role:"user",content:"[مهمة الوكيل] "+task.trim()});
@@ -579,7 +586,7 @@ async function imageGen(promptText){
   if(!prompt||!prompt.trim())return;
   closeAll();toast("صقر يرسم صورتك… قد يأخذ وقتاً");
   try{
-    const r=await fetch(API_BASE+"/api/images/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:prompt.trim(),aspect_ratio:"1:1"})});
+    const r=await fetch(API_BASE+"/api/images/generate",{method:"POST",headers:await apiAuthHeaders({"Content-Type":"application/json"}),body:JSON.stringify({prompt:prompt.trim(),aspect_ratio:"1:1"})});
     let j={};try{j=await r.json()}catch(e){}
     if(!r.ok)throw new Error(j.error||"تعذّر إنشاء الصورة");
     const mime=j.image&&j.image.mime_type||"image/png";
@@ -599,7 +606,7 @@ async function liveSearch(){
   const query=prompt("وش تبي تبحث عنه في الإنترنت؟");if(!query||!query.trim())return;
   closeAll();toast("صقر يبحث في الإنترنت الآن…");
   try{
-    const r=await fetch(API_BASE+"/api/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:query.trim()})});
+    const r=await fetch(API_BASE+"/api/search",{method:"POST",headers:await apiAuthHeaders({"Content-Type":"application/json"}),body:JSON.stringify({query:query.trim()})});
     let j={};try{j=await r.json()}catch{}
     if(!r.ok)throw new Error(j.error||"تعذّر البحث");
     S.hist.push({role:"user",content:"ابحث في الإنترنت عن: "+query.trim()});
