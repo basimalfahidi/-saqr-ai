@@ -160,6 +160,8 @@ body.sb-off #dro{width:0}
 #ov.open .sh{transform:none;opacity:1}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.profile-hero{display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px 14px 18px;border:1px solid var(--line);border-radius:22px;background:var(--chip);margin-bottom:16px}.profile-photo{width:104px;height:104px;border-radius:50%;border:3px solid var(--bg);box-shadow:0 5px 24px rgba(0,0,0,.14);background:var(--tx);display:grid;place-items:center;overflow:hidden;position:relative}.profile-photo img{width:100%;height:100%;object-fit:cover}.profile-photo .mk{background:var(--on);width:42px;height:42px}.profile-name{font-size:21px;font-weight:800}.profile-email{font-size:12px;color:var(--mu);direction:ltr}.profile-fields{display:grid;gap:7px;margin:14px 0}.profile-fields label{font-size:12px;color:var(--mu);font-weight:700}.profile-fields input{width:100%;border:1px solid var(--line);border-radius:13px;background:var(--bg);padding:12px 13px;outline:none}.profile-action{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:13px;padding:11px 14px;font-weight:700}.profile-action.primary{background:var(--tx);color:var(--on);border-color:var(--tx)}.profile-meta{display:flex;justify-content:space-between;gap:10px;color:var(--mu);font-size:12px;padding:10px 2px;border-bottom:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -524,6 +526,29 @@ function plansSheet(){sheet("الباقات",b=>{
   const box=document.createElement("div");box.className="plans";box.style.marginTop="12px";
   const draw=()=>{box.textContent="";[["Free","باقتك الحالية","مجانية بحد يومي للرسائل، وتشمل الدردشة والصور وPDF وأدوات صقر الشغالة.",true],["Plus","قريبًا","تفاصيل الباقة والسعر ("+per+") تُعلن قبل الإطلاق.",false],["Pro","قريبًا","تفاصيل الباقة والسعر ("+per+") تُعلن قبل الإطلاق.",false]].forEach(([n,tg,ds,cur])=>{const c=document.createElement("div");c.className="pl"+(cur?" cur":"");const h=document.createElement("h4");h.textContent=n;const s=document.createElement("small");s.textContent=tg;h.appendChild(s);const pp=document.createElement("p");pp.textContent=ds;c.append(h,pp);if(!cur){const x=document.createElement("button");x.className="btn";x.disabled=true;x.textContent="الاشتراك غير متاح بعد";c.appendChild(x)}box.appendChild(c)})};
   b.appendChild(chipRow([["شهري","شهري"],["سنوي","سنوي"]],per,k=>{per=k;draw()}));b.appendChild(box);draw()})}
+
+async function profileSheet(){
+  if(!authClient){toast("خدمة الحسابات غير متاحة");return}
+  const {data,error}=await authClient.auth.getUser();if(error||!data.user){toast("سجّل الدخول أولاً");loginSheet();return}
+  const user=data.user,meta=user.user_metadata||{};
+  sheet("الملف الشخصي",b=>{
+    const hero=document.createElement("div");hero.className="profile-hero";
+    const photo=document.createElement("div");photo.className="profile-photo";
+    const fallback=document.createElement("i");fallback.className="mk";photo.appendChild(fallback);
+    const current=meta.avatar_url;
+    if(current){const img=document.createElement("img");img.src=current;img.alt="الصورة الشخصية";photo.textContent="";photo.appendChild(img)}
+    const title=document.createElement("div");title.className="profile-name";title.textContent=meta.display_name||user.email?.split("@")[0]||"مستخدم صقر";
+    const emailText=document.createElement("div");emailText.className="profile-email";emailText.textContent=user.email||"";
+    const upload=document.createElement("input");upload.type="file";upload.accept="image/png,image/jpeg,image/webp";upload.hidden=true;
+    const change=document.createElement("button");change.className="profile-action";change.textContent="تغيير الصورة الشخصية";change.onclick=()=>upload.click();
+    upload.onchange=async()=>{const file=upload.files&&upload.files[0];if(!file)return;if(!/^image\\/(png|jpeg|webp)$/.test(file.type)||file.size>3*1024*1024){toast("اختر صورة PNG أو JPG أو WebP بحجم أقل من 3MB");return}change.disabled=true;change.textContent="جارٍ رفع الصورة…";try{const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";const path=user.id+"/avatar."+ext;const {error:upErr}=await authClient.storage.from("avatars").upload(path,file,{upsert:true,contentType:file.type,cacheControl:"3600"});if(upErr)throw upErr;const {data:pub}=authClient.storage.from("avatars").getPublicUrl(path);const url=pub.publicUrl+"?v="+Date.now();const {error:metaErr}=await authClient.auth.updateUser({data:{...meta,avatar_url:url}});if(metaErr)throw metaErr;photo.textContent="";const img=document.createElement("img");img.src=url;img.alt="الصورة الشخصية";photo.appendChild(img);toast("تم تحديث صورتك الشخصية")}catch(e){toast("تعذّر رفع الصورة: "+(e.message||"تحقق من إعدادات مساحة الصور"))}finally{change.disabled=false;change.textContent="تغيير الصورة الشخصية";upload.value=""}};
+    hero.append(photo,title,emailText,change,upload);b.appendChild(hero);
+    const fields=document.createElement("div");fields.className="profile-fields";const lab=document.createElement("label");lab.textContent="الاسم الظاهر";const name=document.createElement("input");name.value=meta.display_name||"";name.maxLength=50;name.placeholder="اكتب اسمك";fields.append(lab,name);b.appendChild(fields);
+    const saveName=document.createElement("button");saveName.className="profile-action primary";saveName.textContent="حفظ التعديلات";saveName.onclick=async()=>{const v=name.value.trim();if(!v){toast("اكتب اسمًا صحيحًا");return}saveName.disabled=true;try{const {error:e}=await authClient.auth.updateUser({data:{...meta,display_name:v}});if(e)throw e;title.textContent=v;toast("تم حفظ اسمك")}catch(e){toast(e.message||"تعذّر حفظ الاسم")}finally{saveName.disabled=false}};b.appendChild(saveName);
+    const info=document.createElement("div");info.className="profile-meta";const created=document.createElement("span");created.textContent="تاريخ إنشاء الحساب";const date=document.createElement("b");date.textContent=new Date(user.created_at).toLocaleDateString("ar-SA");info.append(created,date);b.appendChild(info);
+    const hint=document.createElement("p");hint.className="note";hint.textContent="صورتك واسمك مرتبطان بحسابك، ويمكنك استخدامهما عند تسجيل الدخول من أجهزتك.";b.appendChild(hint);
+  });
+}
 function loginSheet(){sheet("الحساب وتسجيل الدخول",b=>{
   const note=document.createElement("p");note.className="note";note.textContent=authUser?"حسابك مربوط بصقر. تقدر تسجل خروجك من هنا.":"أنشئ حساباً أو سجّل دخولك بالبريد. حسابك يحفظ هويتك، ومزامنة المحادثات تُفعّل في المرحلة التالية.";b.appendChild(note);
   if(authUser){
@@ -610,7 +635,7 @@ function drawer(keep){const d=$("drw");d.textContent="";
   const inp=document.createElement("input");inp.className="si";inp.placeholder="ابحث في المحادثات";inp.value=sideQ;
   const list=document.createElement("div");list.className="cl";
   const bt=document.createElement("div");bt.className="bt";
-  bt.append(mkRow("compass","أدوات صقر",via(discover)),mkRow("star","المفضلة",via(favs)),mkRow("info","عن صقر",via(about)),mkRow("sliders","الإعدادات",via(settings)),mkRow("user",authUser?(authUser.email||"حسابي"):"ضيف · تسجيل الدخول",via(loginSheet)));
+  bt.append(mkRow("compass","أدوات صقر",via(discover)),mkRow("star","المفضلة",via(favs)),...(authUser?[mkRow("user-round","الملف الشخصي",via(profileSheet))]:[]),mkRow("info","عن صقر",via(about)),mkRow("sliders","الإعدادات",via(settings)),mkRow("user",authUser?(authUser.email||"حسابي"):"ضيف · تسجيل الدخول",via(loginSheet)));
   d.append(h,mkRow("edit","محادثة جديدة",newChat,null,"pri"),inp,list,bt);
   const fill=()=>{const f=inp.value;list.textContent="";const it=S.oasis.filter(c=>!f||c.title.includes(f)||c.hist.some(m=>m.content.includes(f))).sort((a,b)=>(b.pin?1:0)-(a.pin?1:0)||b.ts-a.ts);
     if(!it.length){const e=document.createElement("p");e.className="empty";e.textContent=S.oasis.length?"ما لقيت نتائج":"ما عندك محادثات بعد";list.appendChild(e);return}
