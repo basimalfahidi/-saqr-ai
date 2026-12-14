@@ -190,7 +190,7 @@ body.sb-off #dro{width:0}
   <p class="fine">SAQR AI قد يخطئ. تحقق من المعلومات المهمة.</p>
 </div>
 </div>
-<input type="file" id="fi" accept="image/*,application/pdf" multiple hidden>
+<input type="file" id="fi" accept="image/*,application/pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden>
 <div class="ovl" id="ov" hidden><div class="sh" id="shb"></div></div>
 <div id="toast"></div>
 
@@ -471,8 +471,9 @@ function voice(){
 const b64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]);r.onerror=no;r.readAsDataURL(f)});
 async function shrink(f){const url=URL.createObjectURL(f);try{const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);let q=.82,d=c.toDataURL("image/jpeg",q);while(d.length>2.2e6&&q>.4){q-=.14;d=c.toDataURL("image/jpeg",q)}return{n:f.name||"صورة",m:"image/jpeg",data:d.split(",")[1],thumb:d}}finally{URL.revokeObjectURL(url)}}
 async function addFiles(list){if(PREVIEW){toast("رفع الملفات يعمل في النسخة الحقيقية");return}
+  const wordMime="application/vnd.openxmlformats-officedocument.wordprocessingml.document";
   for(const f of list){if(pend.length>=3){toast("الحد الأقصى 3 ملفات");break}
-    try{if(f.type.startsWith("image/"))pend.push(await shrink(f));else if(f.type==="application/pdf"){if(f.size>4e6){toast("ملف PDF أكبر من 4MB");continue}pend.push({n:f.name,m:"application/pdf",data:await b64(f)})}else toast("المدعوم: الصور وPDF")}catch(e){toast("تعذّر قراءة الملف")}}
+    try{if(f.type.startsWith("image/"))pend.push(await shrink(f));else if(f.type==="application/pdf"){if(f.size>4e6){toast("ملف PDF أكبر من 4MB");continue}pend.push({n:f.name,m:"application/pdf",data:await b64(f)})}else if(f.type===wordMime||/\.docx$/i.test(f.name)){if(f.size>4e6){toast("ملف Word أكبر من 4MB");continue}pend.push({n:f.name,m:wordMime,data:await b64(f)})}else toast("المدعوم: الصور وPDF وWord بصيغة DOCX")}catch(e){toast("تعذّر قراءة الملف")}}
   drawPend();t.focus()}
 function drawPend(){const p=$("pend");p.textContent="";p.hidden=!pend.length;pend.forEach((f,i)=>{const c=document.createElement("div");c.className="pc";if(f.thumb){const im=document.createElement("img");im.src=f.thumb;c.appendChild(im)}const s=document.createElement("span");s.textContent=f.n;const x=document.createElement("button");x.innerHTML=ic("x",14);x.onclick=()=>{pend.splice(i,1);drawPend();setSend()};c.append(s,x);p.appendChild(c)});setSend()}
 // ---- أوامر /
