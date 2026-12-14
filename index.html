@@ -858,6 +858,29 @@ layout();theme();render();if(!PREVIEW)warm();
 
 const studioIc=(name,size)=>ic(IC[name]?name:"compass",size);
 
+
+function saqrStudioPassword(){
+  sheet("مولّد كلمات المرور",b=>{
+    const length=document.createElement("input");length.type="number";length.min="8";length.max="64";length.value="20";length.style.cssText="width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);font:inherit;margin:8px 0";
+    const opts=[["lower","أحرف صغيرة",true],["upper","أحرف كبيرة",true],["digits","أرقام",true],["symbols","رموز",true]];
+    const checks=opts.map(([id,label,checked])=>{const l=document.createElement("label");l.style.cssText="display:flex;gap:8px;align-items:center;padding:6px 0";const c=document.createElement("input");c.type="checkbox";c.checked=checked;c.id="pw-"+id;l.append(c,document.createTextNode(label));b.appendChild(l);return [id,c]});
+    const output=document.createElement("input");output.readOnly=true;output.autocomplete="off";output.style.cssText="width:100%;padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);font:inherit;margin:12px 0";
+    const generate=()=>{const n=Number(length.value);if(!Number.isInteger(n)||n<8||n>64){toast("اختر طولاً بين 8 و64");return}
+      const sets={lower:"abcdefghijkmnopqrstuvwxyz",upper:"ABCDEFGHJKLMNPQRSTUVWXYZ",digits:"23456789",symbols:"!@#$%^&*()-_=+[]{}?"};
+      const active=opts.filter(([id])=>checks.find(x=>x[0]===id)[1].checked).map(([id])=>sets[id]);if(!active.length){toast("اختر نوعاً واحداً على الأقل");return}
+      if(!window.crypto||!crypto.getRandomValues){toast("مولّد آمن غير متاح في هذا المتصفح");return}
+      const chars=active.join(""),bytes=new Uint32Array(n);crypto.getRandomValues(bytes);
+      const result=Array.from(bytes,x=>chars[x%chars.length]);
+      active.forEach((set,i)=>{const index=bytes[i]%n;result[index]=set[bytes[i+active.length]%set.length]});
+      for(let i=result.length-1;i>0;i--){const j=bytes[i]% (i+1);[result[i],result[j]]=[result[j],result[i]]}
+      output.value=result.join("");
+    };
+    const generateButton=btn(b,"إنشاء كلمة مرور",generate,"fill");b.insertBefore(length,b.firstChild);b.append(output);
+    btn(b,"نسخ",()=>GenUIcopy(output.value));
+    const hint=document.createElement("p");hint.className="note";hint.textContent="يُنشأ محلياً في جهازك ولا يُرسل إلى صقر أو يُحفظ. احفظه في مدير كلمات مرور موثوق.";b.appendChild(hint);generate();
+  });
+}
+
 function saqrStudioWordCount(){
   sheet("عداد النصوص",b=>{
     const area=document.createElement("textarea");area.rows=8;area.placeholder="الصق النص هنا…";area.style.cssText="width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);font:inherit;resize:vertical";
@@ -964,7 +987,7 @@ function toolsSheet(){
     const intro=document.createElement("p");intro.className="note";intro.textContent="أدوات جاهزة تستخدم ذكاء صقر الحالي. الربط بالخدمات الخارجية والدفع والتقويم والبنوك مؤجل إلى مرحلة مستقلة.";b.appendChild(intro);
     sec(b,"التخطيط والإنتاجية");
     const local=document.createElement("div");local.className="grid";
-    [["check-circle","متابعة العادات",()=>saqrStudioTracker("habits")],["target","أهدافي",()=>saqrStudioTracker("goals")],["calculator","الحاسبة السريعة",()=>saqrStudioCalc()],["type","عداد الكلمات",()=>saqrStudioWordCount()],["wallet","متابعة المصروفات",()=>saqrStudioExpenses()],["notebook-pen","ملاحظاتي",()=>saqrStudioNotes()],["timer","جلسة تركيز 25 دقيقة",()=>saqrStudioFocus()]].forEach(([ico,name,fn])=>{const d=document.createElement("button");d.className="dc";d.innerHTML=studioIc(ico,24)+"<b></b><small>يحفظ محلياً على جهازك</small>";d.querySelector("b").textContent=name;d.onclick=fn;local.appendChild(d)});b.appendChild(local);
+    [["check-circle","متابعة العادات",()=>saqrStudioTracker("habits")],["target","أهدافي",()=>saqrStudioTracker("goals")],["calculator","الحاسبة السريعة",()=>saqrStudioCalc()],["type","عداد الكلمات",()=>saqrStudioWordCount()],["wallet","متابعة المصروفات",()=>saqrStudioExpenses()],["key-round","مولّد كلمات المرور",()=>saqrStudioPassword()],["notebook-pen","ملاحظاتي",()=>saqrStudioNotes()],["timer","جلسة تركيز 25 دقيقة",()=>saqrStudioFocus()]].forEach(([ico,name,fn])=>{const d=document.createElement("button");d.className="dc";d.innerHTML=studioIc(ico,24)+"<b></b><small>يحفظ محلياً على جهازك</small>";d.querySelector("b").textContent=name;d.onclick=fn;local.appendChild(d)});b.appendChild(local);
     sec(b,"مساعدات ذكية");
     const grid=document.createElement("div");grid.className="grid";
     items.forEach(([ico,name,promptText])=>{const d=document.createElement("button");d.className="dc";d.innerHTML=ic(ico,24)+"<b></b><small>ابدأ الآن مع صقر</small>";d.querySelector("b").textContent=name;d.onclick=()=>saqrStudioAsk(name,promptText);grid.appendChild(d)});b.appendChild(grid);
