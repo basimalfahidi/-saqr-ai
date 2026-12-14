@@ -387,7 +387,7 @@ http.createServer(async (req, res) => {
   cors(req, res);
   const url = new URL(req.url, 'http://x');
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
-  if (url.pathname === '/api/account/me' || url.pathname === '/api/conversations' || /^\\/api\\/conversations\\/[0-9a-f-]{36}\\/messages$/i.test(url.pathname)) return accountRoute(req, res, url);
+  if (url.pathname === '/api/account/me' || url.pathname === '/api/conversations' || /^\/api\/conversations\/[0-9a-f-]{36}\/messages$/i.test(url.pathname)) return accountRoute(req, res, url);
   if (req.method === 'POST' && url.pathname === '/api/chat') return chat(req, res);
   if (req.method === 'POST' && url.pathname === '/api/agent/plan') return agentPlan(req, res);
   if (req.method === 'POST' && url.pathname === '/api/agent/workspaces') return workspaceCreate(req, res);
