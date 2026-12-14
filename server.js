@@ -394,7 +394,7 @@ http.createServer(async (req, res) => {
   if (url.pathname.startsWith('/api/agent/workspaces/')) return workspaceRoute(req, res, url);
   if (req.method === 'GET' && url.pathname === '/api/health') {
     const p = provider();
-    return send(res, 200, { ok: true, service: 'saqr', agent: { planner: !!GEMINI_KEY, execution: false, file_workspace: true, file_workspace_ttl_seconds: WORK_TTL / 1000, file_workspace_max_files: WORK_MAX_FILES, file_workspace_max_bytes: WORK_MAX_BYTES }, provider: p, model: p === 'gemini' ? GEMINI_MODEL : p === 'claude' ? CLAUDE_MODEL : null, models: p ? [p] : [], time: new Date().toISOString() });
+    return send(res, 200, { ok: true, service: 'saqr', auth: { configured: !!(SUPABASE_URL && SUPABASE_ANON_KEY), conversation_sync: !!(SUPABASE_URL && SUPABASE_ANON_KEY) }, agent: { planner: !!GEMINI_KEY, execution: false, file_workspace: true, file_workspace_ttl_seconds: WORK_TTL / 1000, file_workspace_max_files: WORK_MAX_FILES, file_workspace_max_bytes: WORK_MAX_BYTES }, provider: p, model: p === 'gemini' ? GEMINI_MODEL : p === 'claude' ? CLAUDE_MODEL : null, models: p ? [p] : [], time: new Date().toISOString() });
   }
   if (req.method === 'GET' && url.pathname === '/api/usage') return send(res, 200, { used: Math.min(hits.get(dayKey(getIp(req))) || 0, LIMIT), limit: LIMIT });
   if (req.method !== 'GET') return send(res, 405, { error: 'غير مسموح' });
