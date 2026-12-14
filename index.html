@@ -855,6 +855,30 @@ if(mq.addEventListener)mq.addEventListener("change",layout);else mq.addListener(
 layout();theme();render();if(!PREVIEW)warm();
 
 /* SAQR Studio: أدوات عملية تعمل محلياً أو عبر المحادثة الحالية */
+
+const studioIc=(name,size)=>ic(IC[name]?name:"compass",size);
+function saqrStudioCalc(){
+  const calculate=input=>{
+    const t=input.replace(/\s+/g,"");let i=0;
+    function expr(){let v=term();while(t[i]==="+"||t[i]==="-"){const op=t[i++],n=term();v=op==="+"?v+n:v-n}return v}
+    function term(){let v=factor();while(t[i]==="*"||t[i]==="/"){const op=t[i++],n=factor();if(op==="/"&&n===0)throw Error("لا يمكن القسمة على صفر");v=op==="*"?v*n:v/n}return v}
+    function factor(){if(t[i]==="+"){i++;return factor()}if(t[i]==="-"){i++;return -factor()}if(t[i]==="("){i++;const v=expr();if(t[i++]!==")")throw Error("تأكد من الأقواس");return v}
+      const m=t.slice(i).match(/^(?:\d+(?:\.\d*)?|\.\d+)/);if(!m)throw Error("اكتب عملية حسابية صحيحة");i+=m[0].length;return Number(m[0])}
+    if(!t||!/^[\d+\-*/().]+$/.test(t))throw Error("مسموح بالأرقام والعمليات + − × ÷ والأقواس فقط");
+    const value=expr();if(i!==t.length||!Number.isFinite(value))throw Error("راجع صيغة العملية");return value;
+  };
+  sheet("الحاسبة السريعة",b=>{
+    const input=document.createElement("input");input.inputMode="decimal";input.placeholder="مثال: (250 × 3) غير مدعوم؛ استخدم 250*3";input.value="";input.style.cssText="width:100%;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);font:inherit;margin:8px 0";
+    const result=document.createElement("div");result.style.cssText="font-size:26px;font-weight:700;padding:18px 4px;overflow-wrap:anywhere";result.textContent="النتيجة تظهر هنا";
+    const run=()=>{try{const v=calculate(input.value);result.textContent=new Intl.NumberFormat("en-US",{maximumFractionDigits:10}).format(v)}catch(e){result.textContent=e.message}};
+    const row=document.createElement("div");row.style.cssText="display:flex;gap:8px;flex-wrap:wrap";
+    ["+","−","×","÷","(",")","."].forEach(op=>{const bt=document.createElement("button");bt.className="btn";bt.textContent=op;bt.onclick=()=>{input.value+=({"−":"-","×":"*","÷":"/"}[op]||op);input.focus()};row.appendChild(bt)});
+    const go=btn(b,"احسب",run,"fill");b.append(input,row,result,go);
+    input.onkeydown=e=>{if(e.key==="Enter")run()};
+    const hint=document.createElement("p");hint.className="note";hint.textContent="يدعم الجمع والطرح والضرب والقسمة والأقواس. مثال: (250*3)+15";b.appendChild(hint);
+  });
+}
+
 function saqrStudioAsk(title, promptText){
   closeAll();
   S.mode="عام";save();mt();
@@ -907,7 +931,7 @@ function toolsSheet(){
     const intro=document.createElement("p");intro.className="note";intro.textContent="أدوات جاهزة تستخدم ذكاء صقر الحالي. الربط بالخدمات الخارجية والدفع والتقويم والبنوك مؤجل إلى مرحلة مستقلة.";b.appendChild(intro);
     sec(b,"التخطيط والإنتاجية");
     const local=document.createElement("div");local.className="grid";
-    [["check-circle","متابعة العادات",()=>saqrStudioTracker("habits")],["target","أهدافي",()=>saqrStudioTracker("goals")],["notebook-pen","ملاحظاتي",()=>saqrStudioNotes()],["timer","جلسة تركيز 25 دقيقة",()=>saqrStudioFocus()]].forEach(([ico,name,fn])=>{const d=document.createElement("button");d.className="dc";d.innerHTML=ic(ico,24)+"<b></b><small>يحفظ محلياً على جهازك</small>";d.querySelector("b").textContent=name;d.onclick=fn;local.appendChild(d)});b.appendChild(local);
+    [["check-circle","متابعة العادات",()=>saqrStudioTracker("habits")],["target","أهدافي",()=>saqrStudioTracker("goals")],["calculator","الحاسبة السريعة",()=>saqrStudioCalc()],["notebook-pen","ملاحظاتي",()=>saqrStudioNotes()],["timer","جلسة تركيز 25 دقيقة",()=>saqrStudioFocus()]].forEach(([ico,name,fn])=>{const d=document.createElement("button");d.className="dc";d.innerHTML=studioIc(ico,24)+"<b></b><small>يحفظ محلياً على جهازك</small>";d.querySelector("b").textContent=name;d.onclick=fn;local.appendChild(d)});b.appendChild(local);
     sec(b,"مساعدات ذكية");
     const grid=document.createElement("div");grid.className="grid";
     items.forEach(([ico,name,promptText])=>{const d=document.createElement("button");d.className="dc";d.innerHTML=ic(ico,24)+"<b></b><small>ابدأ الآن مع صقر</small>";d.querySelector("b").textContent=name;d.onclick=()=>saqrStudioAsk(name,promptText);grid.appendChild(d)});b.appendChild(grid);
