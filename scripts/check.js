@@ -17,7 +17,8 @@ if (!html.includes('toolSearch.addEventListener')) throw new Error('Missing Stud
 const studioStart = html.indexOf('function toolsSheet(){');
 const studioEnd = html.indexOf('function ', studioStart + 20);
 const studioSource = html.slice(studioStart, studioEnd > studioStart ? studioEnd : html.length);
-const toolEntries = [...studioSource.matchAll(/^  \["/gm)];
+const toolBlock = studioSource.match(/const tools=\[([\s\S]*?)\n \];/);
+const toolEntries = toolBlock ? [...toolBlock[1].matchAll(/^  \["/gm)] : [];
 if (toolEntries.length !== 15) throw new Error('Expected exactly 15 essential SAQR tools, found ' + toolEntries.length);
 if (!studioSource.includes('المحادثة هي الأساس') || !studioSource.includes('اسأل صقر مباشرة')) throw new Error('Direct general chat guidance is missing');
 if (!html.includes('function saqrStudioRunCommand')) throw new Error('Missing Studio command dispatcher');
