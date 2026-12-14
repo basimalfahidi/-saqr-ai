@@ -1,29 +1,27 @@
 // خادم صقر (Render). بدون مكتبات، يحتاج Node 18 أو أحدث.
-// الواجهة على GitHub Pages تتصل بهذا الخادم عبر POST /api/chat
-// المزوّد الافتراضي: Google Gemini (مستوى مجاني). لا يُستخدم OpenAI إطلاقاً.
+// الواجهة على GitHub Pages تتصل بهذا الخادم. المزوّد الافتراضي: Google Gemini (مستوى مجاني).
+// يدعم: رد متدفق (SSE)، صور وPDF، عدّاد الاستخدام. لا يُستخدم OpenAI إطلاقاً.
 const http = require('http'), fs = require('fs'), path = require('path');
 
 const PORT = process.env.PORT || 3000;
 const LIMIT = +process.env.DAILY_LIMIT || 40;
 const SELF = (process.env.SELF_URL || 'https://saqr-ai.onrender.com').replace(/\/$/, '');
-// اختياري: أصول مسموحة مفصولة بفواصل، مثل https://username.github.io
 const ALLOWED = (process.env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim().replace(/\/$/, '')).filter(Boolean);
 
 const GEMINI_KEY = process.env.GEMINI_API_KEY;
-// نموذج مجاني (مستقر) حسب صفحة أسعار Gemini API. للتغيير: متغير GEMINI_MODEL في Render
-// مثال لنموذج أذكى ومجاني أيضاً: gemini-3.5-flash
+// نموذج مجاني ومتعدد الوسائط (نص وصور وPDF) حسب صفحة Google. للتغيير: متغير GEMINI_MODEL
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
-// احتياطي اختياري فقط إذا لم يوجد مفتاح Gemini
-const CLAUDE_KEY = process.env.ANTHROPIC_API_KEY;
+const CLAUDE_KEY = process.env.ANTHROPIC_API_KEY;          // احتياطي اختياري فقط
 const CLAUDE_MODEL = process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5';
 
-// ملفات الواجهة في جذر المشروع. نخدم هذه الملفات فقط حتى لا ينكشف server.js أو غيره.
+const MAX_BODY = 9e6;           // حجم الطلب الأقصى (بايت)
+const MAX_FILE_CHARS = 6.5e6;   // مجموع base64 للمرفقات (تقريباً 4.8MB فعلية)
+const FILE_TYPES = { 'image/jpeg': b => b[0] === 0xFF && b[1] === 0xD8, 'image/png': b => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47,
+  'image/webp': b => b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46, 'application/pdf': b => b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46 };
+
 const ROOT = __dirname;
-const STATIC = {
-  '/': 'index.html', '/index.html': 'index.html',
-  '/manifest.webmanifest': 'manifest.webmanifest', '/icon.svg': 'icon.svg', '/sw.js': 'sw.js',
-};
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml' };
+const STATIC = { '/': 'index.html', '/index.html': 'index.html', '/manifest.webmanifest': 'manifest.webmanifest', '/icon.svg': 'icon.svg', '/sw.js': 'sw.js', '/icon-180.png': 'icon-180.png', '/icon-512.png': 'icon-512.png' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 
 function originOk(o) {
   if (!o) return false;
@@ -43,105 +41,152 @@ function cors(req, res) {
 }
 
 const hits = new Map();
+const dayKey = ip => ip + '|' + new Date().toISOString().slice(0, 10);
 function limited(ip) {
-  const day = new Date().toISOString().slice(0, 10), k = ip + '|' + day;
-  const n = (hits.get(k) || 0) + 1;
+  const k = dayKey(ip), n = (hits.get(k) || 0) + 1;
   hits.set(k, n);
-  if (hits.size > 5000) for (const x of hits.keys()) if (!x.endsWith(day)) hits.delete(x);
+  if (hits.size > 5000) { const day = new Date().toISOString().slice(0, 10); for (const x of hits.keys()) if (!x.endsWith(day)) hits.delete(x); }
   return n > LIMIT;
 }
+const getIp = req => (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
 
-// دمج الرسائل المتتالية بنفس الدور، وضمان البداية برسالة مستخدم
+// دمج الرسائل المتتالية بنفس الدور، وضمان البداية برسالة مستخدم. المرفقات تبقى للرسالة الأخيرة فقط.
 function normalize(msgs) {
   const out = [];
   for (const m of msgs) {
     const last = out[out.length - 1];
-    if (last && last.role === m.role) last.content += '\n\n' + m.content;
-    else out.push({ role: m.role, content: m.content });
+    if (last && last.role === m.role) { last.content += '\n\n' + m.content; if (m.files) last.files = m.files; }
+    else out.push({ role: m.role, content: m.content, files: m.files });
   }
   while (out.length && out[0].role !== 'user') out.shift();
   return out;
 }
 
-class UpstreamError extends Error {
-  constructor(msg, status) { super(msg); this.status = status; }
-}
+class UpstreamError extends Error { constructor(msg, status) { super(msg); this.status = status; } }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-async function callGemini(msgs) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
-  const body = JSON.stringify({ contents: msgs.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })) });
+function geminiBody(msgs) {
+  return JSON.stringify({ contents: msgs.map(m => ({
+    role: m.role === 'assistant' ? 'model' : 'user',
+    parts: [{ text: m.content || ' ' }].concat((m.files || []).map(f => ({ inline_data: { mime_type: f.mime, data: f.data } }))),
+  })) });
+}
+const gUrl = m => `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:${m}`;
+const gHeaders = () => ({ 'content-type': 'application/json', 'x-goog-api-key': GEMINI_KEY });
+const textOf = j => ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(p => p.text || '').join('');
+
+async function geminiFetch(endpoint, msgs, signal) {
+  const body = geminiBody(msgs);
   for (let attempt = 0; ; attempt++) {
-    const r = await fetch(url, {
-      method: 'POST', signal: AbortSignal.timeout(60000),
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': GEMINI_KEY }, body,
-    });
-    let j = {};
-    try { j = await r.json(); } catch {}
-    if (r.ok) {
-      const parts = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts;
-      const text = (parts || []).map(p => p.text || '').join('').trim();
-      if (!text) throw new UpstreamError('gemini: empty response' + (j.promptFeedback && j.promptFeedback.blockReason ? ' (' + j.promptFeedback.blockReason + ')' : ''), 502);
-      return text;
-    }
-    // إعادة محاولة واحدة عند ضغط مؤقت على الخدمة
+    const r = await fetch(gUrl(endpoint), { method: 'POST', signal, headers: gHeaders(), body });
+    if (r.ok) return r;
+    let j = {}; try { j = await r.json(); } catch {}
     if ((r.status === 503 || r.status === 500) && attempt === 0) { await sleep(1500); continue; }
     throw new UpstreamError('gemini ' + r.status + ': ' + (j.error && j.error.message), r.status);
   }
 }
-
+async function callGemini(msgs) {
+  const r = await geminiFetch('generateContent', msgs, AbortSignal.timeout(60000));
+  const j = await r.json(), text = textOf(j).trim();
+  if (!text) throw new UpstreamError('gemini: empty' + (j.promptFeedback && j.promptFeedback.blockReason ? ' (' + j.promptFeedback.blockReason + ')' : ''), 502);
+  return text;
+}
 async function callClaude(msgs) {
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST', signal: AbortSignal.timeout(60000),
     headers: { 'content-type': 'application/json', 'x-api-key': CLAUDE_KEY, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model: CLAUDE_MODEL, max_tokens: 1024, messages: msgs }),
+    body: JSON.stringify({ model: CLAUDE_MODEL, max_tokens: 1024, messages: msgs.map(m => ({ role: m.role, content: m.content })) }),
   });
-  let j = {};
-  try { j = await r.json(); } catch {}
+  let j = {}; try { j = await r.json(); } catch {}
   if (!r.ok) throw new UpstreamError('claude ' + r.status + ': ' + (j.error && j.error.message), r.status);
   const text = (j.content || []).map(b => b.text || '').join('').trim();
-  if (!text) throw new UpstreamError('claude: empty response', 502);
+  if (!text) throw new UpstreamError('claude: empty', 502);
   return text;
 }
+const provider = () => GEMINI_KEY ? 'gemini' : CLAUDE_KEY ? 'claude' : null;
 
-function provider() { return GEMINI_KEY ? 'gemini' : CLAUDE_KEY ? 'claude' : null; }
-
-function send(res, code, obj) {
-  res.writeHead(code, { 'content-type': 'application/json; charset=utf-8' });
-  res.end(JSON.stringify(obj));
-}
-
+function send(res, code, obj) { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(obj)); }
 function readBody(req) {
   return new Promise((ok, no) => {
-    let s = '';
-    req.on('data', c => { s += c; if (s.length > 100000) { no(new Error('big')); req.destroy(); } });
-    req.on('end', () => ok(s));
-    req.on('error', no);
+    let s = '', n = 0;
+    let big = false;
+    req.on('data', c => { n += c.length; if (big) return; if (n > MAX_BODY) { big = true; s = ''; no(new Error('big')); return; } s += c; });
+    req.on('end', () => { if (!big) ok(s); }); req.on('error', no);
   });
+}
+
+function validate(b) {
+  if (!b || !Array.isArray(b.messages) || !b.messages.length || b.messages.length > 20) return 'رسائل غير صالحة';
+  let chars = 0, nfiles = 0;
+  for (let i = 0; i < b.messages.length; i++) {
+    const m = b.messages[i];
+    if (!m || (m.role !== 'user' && m.role !== 'assistant') || typeof m.content !== 'string' || m.content.length > 8000) return 'رسائل غير صالحة';
+    if (m.files !== undefined) {
+      if (m.role !== 'user' || i !== b.messages.length - 1 || !Array.isArray(m.files) || m.files.length > 3) return 'مرفقات غير صالحة';
+      for (const f of m.files) {
+        if (!f || !FILE_TYPES[f.mime] || typeof f.data !== 'string' || !/^[A-Za-z0-9+/=]+$/.test(f.data)) return 'نوع الملف غير مدعوم';
+        chars += f.data.length; nfiles++;
+        if (chars > MAX_FILE_CHARS) return 'big';
+        if (!FILE_TYPES[f.mime](Buffer.from(f.data.slice(0, 24), 'base64'))) return 'الملف لا يطابق نوعه';
+      }
+    }
+  }
+  return null;
 }
 
 async function chat(req, res) {
   if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
-  const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  const ip = getIp(req);
   if (limited(ip)) return send(res, 429, { error: 'وصلت الحد اليومي. ارجع بكرة 🦅' });
   let b;
-  try { b = JSON.parse(await readBody(req)); } catch { return send(res, 400, { error: 'طلب غير صالح' }); }
-  const ok = b && Array.isArray(b.messages) && b.messages.length > 0 && b.messages.length <= 20 &&
-    b.messages.every(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.length <= 8000);
-  if (!ok) return send(res, 400, { error: 'رسائل غير صالحة' });
+  try { b = JSON.parse(await readBody(req)); } catch (e) { res.setHeader('connection', 'close'); return send(res, e.message === 'big' ? 413 : 400, { error: e.message === 'big' ? 'الطلب كبير جداً' : 'طلب غير صالح' }); }
+  const bad = validate(b);
+  if (bad) return send(res, bad === 'big' ? 413 : 400, { error: bad === 'big' ? 'المرفقات كبيرة جداً' : bad });
   const p = provider();
   if (!p) return send(res, 503, { error: 'ما فيه مفتاح GEMINI_API_KEY مضبوط على الخادم' });
   const msgs = normalize(b.messages);
   if (!msgs.length) return send(res, 400, { error: 'رسائل غير صالحة' });
-  // حقل model القادم من الواجهة يُتجاهل: Gemini هو المزوّد دائماً
+  if (p === 'claude' && msgs.some(m => m.files)) return send(res, 400, { error: 'المرفقات تحتاج Gemini' });
   try {
-    const text = p === 'gemini' ? await callGemini(msgs) : await callClaude(msgs);
-    send(res, 200, { text, model: p === 'gemini' ? GEMINI_MODEL : CLAUDE_MODEL });
+    if (b.stream) return await streamChat(p, msgs, req, res);
+    send(res, 200, { text: p === 'gemini' ? await callGemini(msgs) : await callClaude(msgs), model: p === 'gemini' ? GEMINI_MODEL : CLAUDE_MODEL });
   } catch (e) {
     console.error(e.message);
+    if (res.headersSent) return;
     if (e.status === 429) return send(res, 429, { error: 'وصلنا حد الاستخدام المجاني من Gemini. جرّب بعد قليل.' });
     send(res, 502, { error: 'تعذّر الرد من النموذج' });
   }
+}
+
+const sse = (res, o) => res.write('data: ' + JSON.stringify(o) + '\n\n');
+async function streamChat(p, msgs, req, res) {
+  const head = { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache, no-transform', 'x-accel-buffering': 'no' };
+  if (p === 'claude') { const t = await callClaude(msgs); res.writeHead(200, head); sse(res, { t }); sse(res, { done: true }); return res.end(); }
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 90000);
+  res.on('close', () => { if (!res.writableEnded) ctl.abort(); });
+  try {
+    const r = await geminiFetch('streamGenerateContent?alt=sse', msgs, ctl.signal);   // أخطاء ما قبل البث تُعالج في chat()
+    res.writeHead(200, head);
+    const rd = r.body.getReader(), dec = new TextDecoder();
+    let buf = '', any = false;
+    try {
+      for (;;) {
+        const { done, value } = await rd.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i;
+        while ((i = buf.indexOf('\n')) >= 0) {
+          const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+          if (!line.startsWith('data:')) continue;
+          let j; try { j = JSON.parse(line.slice(5)); } catch { continue; }
+          const tx = textOf(j);
+          if (tx) { any = true; sse(res, { t: tx }); }
+        }
+      }
+      sse(res, any ? { done: true } : { error: 'empty' });
+    } catch (e) { console.error('stream: ' + e.message); sse(res, { error: 'interrupted' }); }
+    res.end();
+  } finally { clearTimeout(tm); }
 }
 
 http.createServer(async (req, res) => {
@@ -153,6 +198,7 @@ http.createServer(async (req, res) => {
     const p = provider();
     return send(res, 200, { ok: true, service: 'saqr', provider: p, model: p === 'gemini' ? GEMINI_MODEL : p === 'claude' ? CLAUDE_MODEL : null, models: p ? [p] : [], time: new Date().toISOString() });
   }
+  if (req.method === 'GET' && url.pathname === '/api/usage') return send(res, 200, { used: Math.min(hits.get(dayKey(getIp(req))) || 0, LIMIT), limit: LIMIT });
   if (req.method !== 'GET') return send(res, 405, { error: 'غير مسموح' });
   const name = STATIC[url.pathname];
   if (!name) return send(res, 404, { error: 'غير موجود' });
