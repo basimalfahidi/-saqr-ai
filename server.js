@@ -386,13 +386,12 @@ async function imageGenerationRoute(req, res) {
   const model = process.env.GEMINI_IMAGE_MODEL || 'gemini-3.1-flash-image';
   const ratio = ['1:1', '16:9', '9:16', '4:3', '3:4'].includes(b.aspect_ratio) ? b.aspect_ratio : '1:1';
   try {
-    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
       method: 'POST', signal: AbortSignal.timeout(150000),
       headers: { 'content-type': 'application/json', 'x-goog-api-key': GEMINI_KEY },
       body: JSON.stringify({
-        model,
-        input: [{ type: 'text', text: 'Create one polished image from this description. Do not return instructions instead of an image. Description: ' + prompt }],
-        response_format: { type: 'image', mime_type: 'image/png', aspect_ratio: ratio, image_size: '1K' }
+        contents: [{ role: 'user', parts: [{ text: 'Generate one polished image from this description. Return an image, not instructions. Description: ' + prompt }] }],
+        generationConfig: { responseModalities: ['TEXT', 'IMAGE'], imageConfig: { aspectRatio: ratio, imageSize: '1K' } }
       })
     });
     let j = {}; try { j = await r.json(); } catch {}
@@ -400,22 +399,16 @@ async function imageGenerationRoute(req, res) {
       const detail = j.error && j.error.message;
       console.error('image generation upstream:', r.status, detail || 'unknown');
       const status = r.status === 429 ? 429 : r.status === 403 ? 503 : 502;
-      return send(res, status, { error: r.status === 429 ? 'وصلنا حد إنشاء الصور. جرّب بعد قليل.' : r.status === 403 ? 'خدمة إنشاء الصور غير مفعّلة لمفتاح Gemini الحالي أو تحتاج إعداد فوترة.' : 'تعذّر إنشاء الصورة الآن.' });
+      return send(res, status, { error: r.status === 429 ? 'وصلنا حد إنشاء الصور. جرّب بعد قليل.' : r.status === 403 ? 'خدمة إنشاء الصور غير مفعّلة لمفتاح Gemini الحالي أو تحتاج إعداد فوترة أو صلاحية.' : 'تعذّر إنشاء الصورة الآن. تأكد من تفعيل نموذج الصور في Google AI Studio.' });
     }
-    let image = j.output_image || null;
-    if (!image && Array.isArray(j.steps)) {
-      for (const step of j.steps) {
-        const parts = step && step.content;
-        if (Array.isArray(parts)) {
-          image = parts.find(x => x && x.type === 'image' && typeof x.data === 'string');
-          if (image) break;
-        }
-      }
-    }
-    if (!image || typeof image.data !== 'string' || !/^[A-Za-z0-9+/=]+$/.test(image.data) || image.data.length > 10 * 1024 * 1024)
+    const parts = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts || [];
+    const imagePart = parts.find(x => x && (x.inlineData || x.inline_data) && typeof ((x.inlineData || x.inline_data).data) === 'string');
+    const data = imagePart && (imagePart.inlineData || imagePart.inline_data);
+    if (!data || !/^[A-Za-z0-9+/=]+$/.test(data.data) || data.data.length > 10 * 1024 * 1024)
       return send(res, 502, { error: 'ما وصلتنا صورة صالحة من النموذج. جرّب وصفاً آخر.' });
-    const mime = ['image/png', 'image/jpeg', 'image/webp'].includes(image.mime_type) ? image.mime_type : 'image/png';
-    return send(res, 200, { ok: true, model, image: { data: image.data, mime_type: mime }, text: typeof j.output_text === 'string' ? j.output_text : '' });
+    const mime = ['image/png', 'image/jpeg', 'image/webp'].includes(data.mimeType || data.mime_type) ? (data.mimeType || data.mime_type) : 'image/png';
+    const textPart = parts.find(x => typeof x.text === 'string');
+    return send(res, 200, { ok: true, model, image: { data: data.data, mime_type: mime }, text: textPart ? textPart.text : '' });
   } catch (e) {
     console.error('image generation:', e.message);
     return send(res, e.name === 'TimeoutError' || e.name === 'AbortError' ? 504 : 502, { error: 'انتهت مهلة إنشاء الصورة أو تعذّر الاتصال. جرّب مرة ثانية.' });
