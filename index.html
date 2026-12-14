@@ -162,6 +162,40 @@ body.sb-off #dro{width:0}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 .profile-hero{display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px 14px 18px;border:1px solid var(--line);border-radius:22px;background:var(--chip);margin-bottom:16px}.profile-photo{width:104px;height:104px;border-radius:50%;border:3px solid var(--bg);box-shadow:0 5px 24px rgba(0,0,0,.14);background:var(--tx);display:grid;place-items:center;overflow:hidden;position:relative}.profile-photo img{width:100%;height:100%;object-fit:cover}.profile-photo .mk{background:var(--on);width:42px;height:42px}.profile-name{font-size:21px;font-weight:800}.profile-email{font-size:12px;color:var(--mu);direction:ltr}.profile-fields{display:grid;gap:7px;margin:14px 0}.profile-fields label{font-size:12px;color:var(--mu);font-weight:700}.profile-fields input{width:100%;border:1px solid var(--line);border-radius:13px;background:var(--bg);padding:12px 13px;outline:none}.profile-action{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:13px;padding:11px 14px;font-weight:700}.profile-action.primary{background:var(--tx);color:var(--on);border-color:var(--tx)}.profile-meta{display:flex;justify-content:space-between;gap:10px;color:var(--mu);font-size:12px;padding:10px 2px;border-bottom:1px solid var(--line)}
+
+/* SAQR_LAYOUT_REFRESH_V1: wider, calmer and more readable chat */
+#scroll{padding:12px clamp(12px,3.2vw,30px) 24px}
+#log{max-width:1040px;gap:24px}
+#dock{max-width:1040px;padding-inline:clamp(12px,3.2vw,30px)}
+.r{gap:12px}
+.r.u{width:100%;justify-content:flex-start}
+.r.u .col{width:fit-content;max-width:min(94%,920px)}
+.r.u .bb{display:inline-block;max-width:100%;font-size:17px;line-height:1.8;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;padding:11px 18px}
+.bb{font-size:17px;line-height:1.9;overflow-wrap:anywhere}
+#f{gap:5px;padding:7px;border-radius:28px;min-height:62px}
+#f .ib{width:46px;height:46px}
+#t{font-size:17px;line-height:1.55;min-height:44px;padding:10px 8px}
+.ib{width:44px;height:44px}
+.ib svg,.acts svg,.dc svg,.row svg,.ci2 svg,.cd svg{width:20px;height:20px;max-width:20px;max-height:20px;stroke-width:1.9}
+.acts button{width:38px;height:36px}
+.dc{min-height:100px;border-radius:18px}
+@media(max-width:599px){
+ #scroll{padding:10px 12px 18px}
+ #log{gap:22px}
+ .r.u .col{max-width:94%;width:fit-content}
+ .r.u .bb{font-size:17px;padding:11px 16px}
+ .bb{font-size:17px}
+ #dock{padding:0 10px 10px}
+ #f{min-height:60px}
+ #f .ib{width:42px;height:42px}
+ #t{font-size:17px}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .dc{min-height:96px;padding:12px 8px}
+}
+@media(min-width:900px){
+ #log{max-width:1080px}
+ #dock{max-width:1080px}
+}
 </style>
 </head>
 <body>
@@ -415,7 +449,7 @@ async function SHIM(msgs,onDelta){
 
 const askText=m=>SHIM(m).then(r=>r.text);
 const memText=()=>S.memOn&&S.mem.length?"\nملاحظات المستخدم (استخدمها لتخصيص الرد دون ذكرها إلا عند الحاجة): "+S.mem.map(m=>m.t).join("؛ "):"";
-const sysP=p=>(p||MODES[S.mode])+" "+dial()+memText();
+const SAQR_INTELLIGENCE="قبل صياغة كل إجابة، افهم المقصود والسياق والهدف، واربط السؤال بما قاله المستخدم سابقاً في المحادثة دون تكرار أو افتراض. استنتج تفضيلات التواصل والاهتمامات فقط من أدلة واضحة ومتكررة أو مما صرّح به المستخدم؛ لا تخمّن العمر أو المنطقة أو القبيلة أو المعتقد أو أي سمة حساسة، ولا تعرض الاستنتاج كحقيقة. خصّص مستوى التفصيل والنبرة والأمثلة وفق ما ظهر من تفضيلاته، وتذكّر التعليمات والقيود التي ذكرها في السياق المتاح. تحقّق من الحسابات والأسماء والتواريخ والحقائق قبل الجزم، واستخدم البحث أو الأدوات المتاحة عندما تتطلب المعلومة حداثة أو مصدراً؛ إذا لم تتوفر أداة أو معلومة فقل ذلك بوضوح ولا تختلق. افصل بين الحقيقة والرأي والتقدير، واذكر درجة عدم اليقين عند الحاجة. راجع الإجابة سريعاً قبل إرسالها: هل أجابت الطلب مباشرة؟ هل فيها تناقض أو معلومة غير مسندة؟ هل توجد خطوة عملية مفيدة؟ كن مبدعاً في الحلول مع المحافظة على الواقعية والأمان. لا تكشف سلسلة التفكير الداخلية؛ قدّم النتيجة وأسباباً موجزة عند فائدتها. ابدأ بالجواب، واختصر في البسيط، وتوسّع في المعقد، واسأل سؤالاً واحداً فقط إذا كان نقص المعلومات يمنع إجابة صحيحة.";\nconst sysP=p=>(p||MODES[S.mode])+" "+dial()+" "+SAQR_INTELLIGENCE+memText();
 function ctx(sys,files){let h=S.hist.slice(-16).map(m=>({role:m.role,content:m.content}));while(h.length&&h[0].role!=="user")h.shift();if(h.length)h[0]={role:"user",content:"[تعليمات: "+sys+"]\n\n"+h[0].content};
   if(h.length&&h[h.length-1].role==="user")h[h.length-1]=Object.assign({},h[h.length-1],{content:h[h.length-1].content+"\n\n(التزم باللهجة السعودية الطبيعية في الرد، ولا تغيّر اللهجة إلا عند تقديم نص مترجم طلبه المستخدم)"});
   if(files&&files.length&&h.length&&h[h.length-1].role==="user")h[h.length-1].files=files.map(f=>({mime:f.m,data:f.data}));return h}
