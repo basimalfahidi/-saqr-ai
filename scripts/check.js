@@ -18,9 +18,9 @@ if (!html.includes('const dial=()=>SAUDI')) throw new Error('Saudi dialect polic
 for (const feature of ['saqrStudioTracker', 'saqrStudioTasks', 'saqrStudioNotes', 'saqrStudioFocus', 'saqrStudioCalc', 'saqrStudioWordCount', 'saqrStudioExpenses', 'saqrStudioPassword', 'saqrStudioConvert', 'saqrStudioHijri', 'exportSlides', 'saqrProjects', 'saqrFlashcards', 'saqrDocStudio', 'saqrDataLab', 'saqrWritingHelper']) {
   if (!html.includes('function ' + feature + '(')) throw new Error('Missing SAQR Studio feature: ' + feature);
 }
-if ((html.match(/function toolsSheet\\s*\\(/g) || []).length !== 1) throw new Error('Expected exactly one active toolsSheet declaration');
-const usedVars = [...html.matchAll(/var\\(--([a-zA-Z0-9_-]+)\\)/g)].map(x => x[1]);
-const declaredVars = new Set([...html.matchAll(/--([a-zA-Z0-9_-]+)\\s*:/g)].map(x => x[1]));
+if ((html.match(/function toolsSheet\s*\(/g) || []).length !== 1) throw new Error('Expected exactly one active toolsSheet declaration');
+const usedVars = [...html.matchAll(/var\(--([a-zA-Z0-9_-]+)\)/g)].map(x => x[1]);
+const declaredVars = new Set([...html.matchAll(/--([a-zA-Z0-9_-]+)\s*:/g)].map(x => x[1]));
 for (const name of new Set(usedVars)) if (!declaredVars.has(name)) throw new Error('Undefined CSS variable: --' + name);
 if (!server.includes('Content-Type, Authorization, X-Workspace-Token')) throw new Error('CORS does not allow authenticated browser requests');
 if (!pkg.engines || !pkg.engines.node) throw new Error('Node engine is not declared');
