@@ -599,6 +599,30 @@ async function runAgentPlan(){
   }catch(e){toast(e.message||"تعذّر الاتصال بصقر")}
 }
 
+
+function saqrStudioTasks(){
+  const key="saqr_tasks_v1";let tasks=[];try{tasks=JSON.parse(localStorage.getItem(key)||"[]");if(!Array.isArray(tasks))tasks=[]}catch(e){}
+  const persist=()=>{try{localStorage.setItem(key,JSON.stringify(tasks))}catch(e){toast("تعذّر حفظ المهام")}};
+  sheet("قائمة مهامي",b=>{
+    const name=document.createElement("input");name.placeholder="وش المهمة اللي تبي تنجزها؟";name.maxLength=120;name.style.cssText="width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);font:inherit;margin:8px 0";
+    const due=document.createElement("input");due.type="date";due.style.cssText=name.style.cssText;
+    const priority=document.createElement("select");priority.style.cssText=name.style.cssText;[["normal","عادية"],["high","مهمة"],["urgent","عاجلة"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;priority.appendChild(o)});
+    const list=document.createElement("div");const summary=document.createElement("p");summary.className="note";
+    const add=btn(b,"إضافة مهمة",()=>{const text=name.value.trim();if(!text){toast("اكتب المهمة أولاً");return}if(tasks.length>=100){toast("وصلت الحد الأقصى 100 مهمة");return}tasks.push({id:Date.now()+Math.random(),text,due:due.value,priority:priority.value,done:false});name.value="";due.value="";priority.value="normal";persist();draw()});
+    b.append(name,due,priority,add,summary,list);
+    const draw=()=>{tasks.sort((a,z)=>Number(a.done)-Number(z.done)||(a.due||"9999").localeCompare(z.due||"9999"));summary.textContent=tasks.filter(x=>!x.done).length+" مهمة متبقية · "+tasks.filter(x=>x.done).length+" مكتملة";list.textContent="";
+      if(!tasks.length){const p=document.createElement("p");p.className="note";p.textContent="قائمتك فاضية. أضف أول مهمة.";list.appendChild(p)}
+      tasks.forEach((t,i)=>{const row=document.createElement("div");row.style.cssText="display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)";
+        const check=document.createElement("input");check.type="checkbox";check.checked=!!t.done;check.onchange=()=>{t.done=check.checked;persist();draw()};
+        const text=document.createElement("span");text.style.cssText="flex:1;overflow-wrap:anywhere;"+(t.done?"text-decoration:line-through;opacity:.55":"");text.textContent=t.text+(t.due?" · "+t.due:"");
+        const tag=document.createElement("small");tag.textContent=t.priority==="urgent"?"عاجلة":t.priority==="high"?"مهمة":"عادية";tag.style.color=t.priority==="urgent"?"#d55":"var(--muted)";
+        const del=document.createElement("button");del.className="btn";del.textContent="حذف";del.onclick=()=>{tasks=tasks.filter(x=>x.id!==t.id);persist();draw()};
+        row.append(check,text,tag,del);list.appendChild(row)})};
+    name.onkeydown=e=>{if(e.key==="Enter")add.click()};draw();
+    const hint=document.createElement("p");hint.className="note";hint.textContent="المهام محفوظة على هذا الجهاز فقط.";b.appendChild(hint);
+  });
+}
+
 function saqrStudioNotes(){
   const key="saqr_notes_v1";let notes=[];try{notes=JSON.parse(localStorage.getItem(key)||"[]");if(!Array.isArray(notes))notes=[]}catch(e){}
   const persist=()=>{try{localStorage.setItem(key,JSON.stringify(notes))}catch(e){toast("تعذّر حفظ الملاحظات")}};
@@ -987,7 +1011,7 @@ function toolsSheet(){
     const intro=document.createElement("p");intro.className="note";intro.textContent="أدوات جاهزة تستخدم ذكاء صقر الحالي. الربط بالخدمات الخارجية والدفع والتقويم والبنوك مؤجل إلى مرحلة مستقلة.";b.appendChild(intro);
     sec(b,"التخطيط والإنتاجية");
     const local=document.createElement("div");local.className="grid";
-    [["check-circle","متابعة العادات",()=>saqrStudioTracker("habits")],["target","أهدافي",()=>saqrStudioTracker("goals")],["calculator","الحاسبة السريعة",()=>saqrStudioCalc()],["type","عداد الكلمات",()=>saqrStudioWordCount()],["wallet","متابعة المصروفات",()=>saqrStudioExpenses()],["key-round","مولّد كلمات المرور",()=>saqrStudioPassword()],["notebook-pen","ملاحظاتي",()=>saqrStudioNotes()],["timer","جلسة تركيز 25 دقيقة",()=>saqrStudioFocus()]].forEach(([ico,name,fn])=>{const d=document.createElement("button");d.className="dc";d.innerHTML=studioIc(ico,24)+"<b></b><small>يحفظ محلياً على جهازك</small>";d.querySelector("b").textContent=name;d.onclick=fn;local.appendChild(d)});b.appendChild(local);
+    [["check-circle","متابعة العادات",()=>saqrStudioTracker("habits")],["clipboard-check","قائمة مهامي",()=>saqrStudioTasks()],["target","أهدافي",()=>saqrStudioTracker("goals")],["calculator","الحاسبة السريعة",()=>saqrStudioCalc()],["type","عداد الكلمات",()=>saqrStudioWordCount()],["wallet","متابعة المصروفات",()=>saqrStudioExpenses()],["key-round","مولّد كلمات المرور",()=>saqrStudioPassword()],["notebook-pen","ملاحظاتي",()=>saqrStudioNotes()],["timer","جلسة تركيز 25 دقيقة",()=>saqrStudioFocus()]].forEach(([ico,name,fn])=>{const d=document.createElement("button");d.className="dc";d.innerHTML=studioIc(ico,24)+"<b></b><small>يحفظ محلياً على جهازك</small>";d.querySelector("b").textContent=name;d.onclick=fn;local.appendChild(d)});b.appendChild(local);
     sec(b,"مساعدات ذكية");
     const grid=document.createElement("div");grid.className="grid";
     items.forEach(([ico,name,promptText])=>{const d=document.createElement("button");d.className="dc";d.innerHTML=ic(ico,24)+"<b></b><small>ابدأ الآن مع صقر</small>";d.querySelector("b").textContent=name;d.onclick=()=>saqrStudioAsk(name,promptText);grid.appendChild(d)});b.appendChild(grid);
