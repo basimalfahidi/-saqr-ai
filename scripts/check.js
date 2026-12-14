@@ -34,7 +34,7 @@ const declaredVars = new Set([...html.matchAll(/--([a-zA-Z0-9_-]+)\s*:/g)].map(x
 for (const name of new Set(usedVars)) if (!declaredVars.has(name)) throw new Error('Undefined CSS variable: --' + name);
 if (!server.includes('Content-Type, Authorization, X-Workspace-Token')) throw new Error('CORS does not allow authenticated browser requests');
 if (!pkg.engines || !pkg.engines.node) throw new Error('Node engine is not declared');
-if (!html.includes('استوديو صقر') || !html.includes('التنميط المناطقي')) throw new Error('Missing Studio navigation or Saudi cultural guidance');
+if (!html.includes('أدوات صقر') || !html.includes('const dial=')) throw new Error('Missing unified Tools navigation or Saudi dialect guidance');
 for (const designToken of ['SAQR 3.0 — visual refinement', '100dvh', 'env(safe-area-inset-top', 'env(safe-area-inset-bottom', 'prefers-reduced-motion:reduce', 'fonts.googleapis.com']) {
   if (!html.includes(designToken)) throw new Error('Missing SAQR 3.0 interface refinement: ' + designToken);
 }
