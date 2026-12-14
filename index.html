@@ -600,11 +600,10 @@ function saqrStudioFocus(){
   let remaining=25*60,active=false,interval=null;
   sheet("جلسة تركيز",b=>{
     const label=document.createElement("div");label.style.cssText="font-size:48px;font-weight:700;text-align:center;padding:24px;font-variant-numeric:tabular-nums";label.textContent="25:00";
-    const status=document.createElement("p");status.className="note";status.style.textAlign="center";status.textContent="جلسة تركيز · 25 دقيقة";
+    const status=document.createElement("p");status.className="note";status.style.textAlign="center";status.textContent="جلسة تركيز · 25 دقيقة";b.append(label,status);
     const draw=()=>{label.textContent=String(Math.floor(remaining/60)).padStart(2,"0")+":"+String(remaining%60).padStart(2,"0")};
-    const start=btn(b,"ابدأ",()=>{if(active)return;active=true;start.textContent="إيقاف مؤقت";status.textContent="ركز على مهمة واحدة، وخذ استراحة عند الانتهاء.";interval=setInterval(()=>{if(remaining>0){remaining--;draw()}else{clearInterval(interval);interval=null;active=false;start.textContent="ابدأ من جديد";status.textContent="انتهت الجلسة! أحسنت، خذ استراحة قصيرة.";try{new AudioContext().resume()}catch(e){} }},1000)});
+    const start=btn(b,"ابدأ",()=>{if(active)return;if(remaining<=0)remaining=25*60;active=true;start.textContent="إيقاف مؤقت";status.textContent="ركز على مهمة واحدة، وخذ استراحة عند الانتهاء.";interval=setInterval(()=>{if(remaining>0){remaining--;draw()}else{clearInterval(interval);interval=null;active=false;start.textContent="ابدأ جلسة جديدة";status.textContent="انتهت الجلسة! أحسنت، خذ استراحة قصيرة.";try{navigator.vibrate&&navigator.vibrate([180,80,180])}catch(e){}toast("انتهت جلسة التركيز")}},1000)});
     btn(b,"إعادة ضبط 25 دقيقة",()=>{if(interval)clearInterval(interval);interval=null;remaining=25*60;active=false;draw();start.textContent="ابدأ";status.textContent="جاهز لجلسة تركيز جديدة."});
-    b.append(label,status);
     const pause=btn(b,"إيقاف مؤقت",()=>{if(interval)clearInterval(interval);interval=null;active=false;start.textContent="استئناف";status.textContent="الجلسة متوقفة مؤقتاً."});
     pause.style.marginTop="8px";
     const note=document.createElement("p");note.className="note";note.textContent="المؤقت يعمل داخل التطبيق على هذا الجهاز. لا يرسل تنبيهاً إذا أُغلق التطبيق.";b.appendChild(note);
