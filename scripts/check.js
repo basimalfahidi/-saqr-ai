@@ -19,5 +19,5 @@ for (const feature of ['saqrStudioTracker', 'saqrStudioTasks', 'saqrStudioNotes'
   if (!html.includes('function ' + feature + '(')) throw new Error('Missing SAQR Studio feature: ' + feature);
 }
 if (!pkg.engines || !pkg.engines.node) throw new Error('Node engine is not declared');
-if (!html.includes('استوديو صقر') || !html.includes('تجنّب الصور النمطية')) throw new Error('Missing Studio navigation or Saudi cultural guidance');
+if (!html.includes('استوديو صقر') || !html.includes('التنميط المناطقي')) throw new Error('Missing Studio navigation or Saudi cultural guidance');
 console.log('SAQR checks passed: syntax, protected API gates, Saudi guidance, and Studio features.');
