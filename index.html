@@ -259,7 +259,7 @@ const MODES={"عام":"أنت مساعد ذكي ودود وقوي. أجب بوض
 const PERS=[{n:"الحكيم",s:"أنت الحكيم: رأيك متزن وعميق مبني على الخبرة."},{n:"الناقد",s:"أنت الناقد: تبيّن المخاطر والعيوب وما قد يغفله السائل، بأدب."},{n:"المبدع",s:"أنت المبدع: تقترح أفكاراً وحلولاً جديدة غير تقليدية."}];
 const ST=[[0,"بيضة"],[5,"فرخ"],[15,"صقر"],[40,"صقر قناص"],[100,"صقر ملكي"]];
 const TOOLS=[['feather','كاتب القصائد والخواطر','شعر','اكتب لي قصيدة عن ','/قصيدة','أبيات راقية عن أي موضوع'],['doc','كاتب المقالات','مقالات','اكتب مقالاً عن ','/مقال','مقالات منظمة بمقدمة وخاتمة'],['code','المبرمج ومصحح الأكواد','برمجة','','/كود','كود نظيف وشرح مختصر'],['globe','المترجم','ترجمة','ترجم إلى الإنجليزية: ','/ترجم','ترجمة طبيعية ودقيقة'],['compass','المساعد الدراسي','دراسة','اشرح لي ببساطة: ','/درس','شرح الدروس خطوة بخطوة'],['user','مساعد السيرة الذاتية','سيرة','ساعدني أكتب سيرتي الذاتية. خبرتي: ','/سيرة','سيرة ذاتية احترافية'],['layers','أفكار ومشاريع','أفكار','أعطني أفكار مشاريع في مجال ','/أفكار','أفكار عملية وخطوات البداية'],['doc','ملخص النصوص','تلخيص','لخص هذا النص:\n','/لخص','تلخيص واضح للنصوص الطويلة'],['star','تهاني ودعوات وتعازي','مناسبات','اكتب لي تهنئة بمناسبة ','/تهنئة','للأعياد والأفراح والمناسبات'],['edit','خطابات رسمية','خطاب','اكتب خطاباً رسمياً بخصوص ','/خطاب','طلبات واعتذارات وشكاوى'],['user','مقابلة وظيفية تجريبية','مقابلة','أبغى أتدرب لمقابلة وظيفة ','/مقابلة','أسئلة وتقييم لإجاباتك'],['globe','مدرب الإنجليزي','إنجليزي','Hello! Let us practice English. ','/إنجليزي','حوار وتصحيح وشرح بالعربي'],['scan','اختبرني','اختبار','اختبرني في: ','/اختبرني','أسئلة وبطاقات مراجعة'],['mic','ملاحظات صوتية','ملاحظات','','/ملاحظات','حوّل كلامك لملاحظات ومهام'],['feather','تشكيل وتدقيق','تشكيل','شكّل وصحح: ','/تشكيل','تشكيل النص وتصحيحه'],['layers','المجلس','المجلس','أبغى رأيك في: ','/مجلس','ثلاث آراء وخلاصة']];
-const SOON=['إنشاء الصور','رفع ملفات Word','إنشاء العروض التقديمية','إنشاء الملفات'];
+const SOON=['إنشاء الصور','إنشاء العروض التقديمية','إنشاء الملفات'];
 let S={hist:[],mode:"عام",tm:0,oasis:[],sid:null,streak:0,day:"",theme:"auto",fs:"m",mem:[],memOn:true,lang:"ar"},busy=false,phase="idle",stopped=false,rec=null,speakNext=false,revT=null,revDone=null,queued=null,editIdx=null,errMsg=null,pend=[],lastFiles=[],rq=0,warmed=false,warmShown=false,installEv=null;
 try{const s=JSON.parse(localStorage.getItem("nakhla")||"null");if(s)S=Object.assign(S,s)}catch(e){}
 S.lang="ar";
@@ -531,7 +531,7 @@ async function liveSearch(){
 }
 function discover(){sheet("أدوات صقر",b=>{
   sec(b,"تعمل الآن");const g=document.createElement("div");g.className="grid";
-  [["brain","المحادثة الذكية","اسأل وسولف واكتب",()=>{closeAll();t.focus()}],["globe","البحث المباشر","ابحث في الإنترنت مع المصادر",()=>liveSearch()],["mic","المحادثة الصوتية","تكلّم ويرد عليك صوتياً",()=>{closeAll();voice()}],["scan","تحليل الصور","ارفع صورة وأقرأ لك ما فيها",()=>{closeAll();$("fi").click()}],["clip","ملفات PDF","لخّص وحلّل ملف PDF",()=>{closeAll();$("fi").click()}]].forEach(([i,n,s,f])=>{const d=document.createElement("button");d.className="dc";d.innerHTML=ic(i,26)+"<b></b><small></small>";d.querySelector("b").textContent=n;d.querySelector("small").textContent=s;d.onclick=f;g.appendChild(d)});
+  [["brain","المحادثة الذكية","اسأل وسولف واكتب",()=>{closeAll();t.focus()}],["globe","البحث المباشر","ابحث في الإنترنت مع المصادر",()=>liveSearch()],["mic","المحادثة الصوتية","تكلّم ويرد عليك صوتياً",()=>{closeAll();voice()}],["scan","تحليل الصور","ارفع صورة وأقرأ لك ما فيها",()=>{closeAll();$("fi").click()}],["clip","ملفات PDF وWord","لخّص وحلّل ملفات PDF وWord",()=>{closeAll();$("fi").click()}]].forEach(([i,n,s,f])=>{const d=document.createElement("button");d.className="dc";d.innerHTML=ic(i,26)+"<b></b><small></small>";d.querySelector("b").textContent=n;d.querySelector("small").textContent=s;d.onclick=f;g.appendChild(d)});
   TOOLS.forEach(x=>{const d=document.createElement("button");d.className="dc";d.innerHTML=ic(x[0],26)+"<b></b><small></small>";d.querySelector("b").textContent=x[1];d.querySelector("small").textContent=x[5];d.onclick=()=>pick(x);g.appendChild(d)});
   b.appendChild(g);sec(b,"قريبًا");const g2=document.createElement("div");g2.className="grid";
   SOON.forEach(x=>{const d=document.createElement("div");d.className="dc soon";d.innerHTML="<span></span><small>غير مربوط بخدمة بعد</small>";d.firstChild.textContent=x;g2.appendChild(d)});b.appendChild(g2)})}
@@ -596,7 +596,11 @@ function authError(e){const m=String(e&&e.message||"");if(/Invalid login credent
 async function authOAuth(provider){if(!authClient){toast("تعذّر تحميل خدمة الحسابات؛ حدّث الصفحة وحاول مرة ثانية.");return}try{const {error}=await authClient.auth.signInWithOAuth({provider,options:{redirectTo:location.origin}});if(error)throw error}catch(e){toast(authError(e))}}
 function chatText(h){return (h||S.hist).map(m=>(m.role==="user"?"أنا":"صقر")+": "+m.content).join("\n\n")}
 function download(name,blob){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
-const exportChat=h=>{if(!(h||S.hist).length){toast("ما فيه محادثة للتصدير");return}download("saqr-chat.txt",new Blob([chatText(h)],{type:"text/plain;charset=utf-8"}))};
+const exportChat=(h,format="txt")=>{const messages=h||S.hist;if(!messages.length){toast("ما فيه محادثة للتصدير");return}
+  if(format==="json"){download("saqr-chat.json",new Blob([JSON.stringify(messages.map(m=>({role:m.role,content:m.content})),null,2)],{type:"application/json;charset=utf-8"}));return}
+  if(format==="md"){const md=messages.map(m=>"## "+(m.role==="user"?"أنا":"صقر")+"\n\n"+m.content).join("\n\n---\n\n");download("saqr-chat.md",new Blob(["# محادثة صقر\n\n"+md],{type:"text/markdown;charset=utf-8"}));return}
+  download("saqr-chat.txt",new Blob([chatText(messages)],{type:"text/plain;charset=utf-8"}))
+};
 async function makeCard(text){
   try{await document.fonts.load("500 44px Tajawal")}catch(e){}
   const W=1080,pad=84,fs=44,lh=78,m=document.createElement("canvas").getContext("2d");m.font="500 "+fs+"px Tajawal, sans-serif";m.direction="rtl";
@@ -615,7 +619,9 @@ async function shareCard(text){try{const b=await makeCard(text),f=new File([b],"
 function shareSheet(m){sheet("مشاركة",b=>{
   btn(b,"مشاركة النص",async()=>{closeAll();try{if(navigator.share)await navigator.share({text:m.content});else{await navigator.clipboard.writeText(m.content);toast("تم نسخ النص")}}catch(e){}});
   btn(b,"حفظ كبطاقة صورة",()=>{closeAll();shareCard(m.content)});
-  btn(b,"تصدير المحادثة كملف نصي",()=>{closeAll();exportChat()})})}
+  btn(b,"تصدير المحادثة كملف نصي",()=>{closeAll();exportChat()});
+  btn(b,"تصدير بصيغة Markdown",()=>{closeAll();exportChat(S.hist,"md")});
+  btn(b,"تصدير نسخة JSON",()=>{closeAll();exportChat(S.hist,"json")})})}
 function favs(){sheet("المفضلة",b=>{const it=[];S.oasis.forEach(c=>c.hist.forEach(m=>{if(m.fav)it.push([c,m])}));
   if(!it.length){const p=document.createElement("p");p.className="empty";p.textContent="ما عندك ردود مفضلة بعد.\nاضغط على النجمة تحت أي رد.";b.appendChild(p);return}
   it.forEach(([c,m])=>{const r=document.createElement("button");r.className="row";r.innerHTML=ic("star",20)+"<span></span>";r.querySelector("span").textContent=m.content.slice(0,90);r.onclick=()=>{if(busy)return;save();S.hist=c.hist;S.sid=c.id;render();closeAll()};b.appendChild(r)})})}
