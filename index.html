@@ -506,7 +506,7 @@ async function run(text,files){
   const l=S.hist[S.hist.length-1];if(speakNext&&l&&l.role==="assistant")speak(l.content);speakNext=false;
   if(queued&&!errMsg){const q2=queued;queued=null;run(q2.text,q2.files)}}
 function go(x){x=(x||"").trim();if(!x&&!pend.length)return;if(!x)x="حلّل هذا الملف ولخّص أهم ما فيه";
-  const wantsImage=/(?:أنشئ|انشئ|اصنع|صمّم|صمم|ارسم|ولّد|ولد|سو[ّي]|ابتكر|توليد)\\s*(?:لي\\s*)?(?:صورة|صور|تصميم)|(?:صورة|صور)\\s*(?:من|لـ|عن|تُظهر|تظهر)/i.test(x);
+  const wantsImage=/(?:أنشئ|انشئ|اصنع|صمّم|صمم|ارسم|ولّد|ولد|سو[ّي]|ابتكر|توليد)\s*(?:لي\s*)?(?:صورة|صور|تصميم)|(?:ابي|أبي|ابغى|أبغى|ودي|أريد)\s*(?:منك\s*)?(?:صورة|تصميم)|(?:صورة|صور|تصميم)\s*(?:من|لـ|عن|تُظهر|تظهر)/i.test(x);
   if(wantsImage&&!busy&&!pend.length){const imagePrompt=x.replace(/^(?:يا صقر[،,: ]*)?(?:من فضلك[،,: ]*)?(?:أنشئ|انشئ|اصنع|صمّم|صمم|ارسم|ولّد|ولد|سو[ّي]|ابتكر|توليد)\\s*(?:لي\\s*)?/i,"").trim();imageGen(imagePrompt||x);return}
   if(busy){if(queued){toast("عندك رسالة بالانتظار");return}queued={text:x,files:pend.slice()};pend=[];drawPend();t.value="";grow();slashHide();setSend();render();return}
   const files=pend.slice();pend=[];drawPend();t.value="";grow();slashHide();
