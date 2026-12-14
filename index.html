@@ -551,8 +551,7 @@ function loginSheet(){sheet("الحساب وتسجيل الدخول",b=>{
   btn(b,"إنشاء حساب جديد",()=>runAuth("signup"));
   const sep=document.createElement("div");sep.className="sep";sep.textContent="أو";b.appendChild(sep);
   btn(b,"المتابعة عبر Google",()=>authOAuth("google"));
-  btn(b,"المتابعة عبر Apple",()=>authOAuth("apple"));
-  const hint=document.createElement("p");hint.className="note";hint.textContent="قد يطلب منك تأكيد البريد. تسجيل Google وApple يحتاج تفعيل مزوّد الخدمة من إعدادات Supabase.";b.appendChild(hint);
+  const hint=document.createElement("p");hint.className="note";hint.textContent="يمكنك الدخول باستخدام Google أو البريد الإلكتروني وكلمة المرور.";b.appendChild(hint);
 })}
 function authError(e){const m=String(e&&e.message||"");if(/Invalid login credentials/i.test(m))return"البريد أو كلمة المرور غير صحيحة.";if(/Email not confirmed/i.test(m))return"أكد بريدك الإلكتروني أولاً.";if(/already registered/i.test(m))return"هذا البريد مسجل مسبقاً؛ جرّب تسجيل الدخول.";if(/weak password/i.test(m))return"كلمة المرور ضعيفة؛ استخدم كلمة أقوى.";return m||"تعذّر إكمال العملية."}
 async function authOAuth(provider){if(!authClient){toast("تعذّر تحميل خدمة الحسابات؛ حدّث الصفحة وحاول مرة ثانية.");return}try{const {error}=await authClient.auth.signInWithOAuth({provider,options:{redirectTo:location.origin}});if(error)throw error}catch(e){toast(authError(e))}}
@@ -611,7 +610,7 @@ function drawer(keep){const d=$("drw");d.textContent="";
   const inp=document.createElement("input");inp.className="si";inp.placeholder="ابحث في المحادثات";inp.value=sideQ;
   const list=document.createElement("div");list.className="cl";
   const bt=document.createElement("div");bt.className="bt";
-  bt.append(mkRow("compass","أدوات صقر",via(discover)),mkRow("star","المفضلة",via(favs)),mkRow("layers","الباقات",via(plansSheet),"قريبًا"),mkRow("info","عن صقر",via(about)),mkRow("sliders","الإعدادات",via(settings)),mkRow("user",authUser?(authUser.email||"حسابي"):"ضيف · تسجيل الدخول",via(loginSheet)));
+  bt.append(mkRow("compass","أدوات صقر",via(discover)),mkRow("star","المفضلة",via(favs)),mkRow("info","عن صقر",via(about)),mkRow("sliders","الإعدادات",via(settings)),mkRow("user",authUser?(authUser.email||"حسابي"):"ضيف · تسجيل الدخول",via(loginSheet)));
   d.append(h,mkRow("edit","محادثة جديدة",newChat,null,"pri"),inp,list,bt);
   const fill=()=>{const f=inp.value;list.textContent="";const it=S.oasis.filter(c=>!f||c.title.includes(f)||c.hist.some(m=>m.content.includes(f))).sort((a,b)=>(b.pin?1:0)-(a.pin?1:0)||b.ts-a.ts);
     if(!it.length){const e=document.createElement("p");e.className="empty";e.textContent=S.oasis.length?"ما لقيت نتائج":"ما عندك محادثات بعد";list.appendChild(e);return}
