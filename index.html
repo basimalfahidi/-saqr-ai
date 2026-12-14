@@ -300,6 +300,7 @@ async function syncCloud(){
       }
     }
     try{localStorage.setItem('nakhla',JSON.stringify(S))}catch(e){}
+    if(sideFill)sideFill();
     if($("drw")&&$("drw").classList.contains("open"))drawer();
     toast("تمت مزامنة محادثاتك");
   }catch(e){console.warn('SAQR cloud sync:',e.message);toast("تعذرت المزامنة الآن؛ محادثاتك المحلية محفوظة")}
