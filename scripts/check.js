@@ -13,6 +13,8 @@ for (const route of ['chat', 'liveSearchRoute', 'imageGenerationRoute', 'agentPl
   const pattern = new RegExp('async function ' + route + '\\(req, res\\)\\s*\\{\\s*const auth = await requireApiUser\\(req, res\\);\\s*if \\(!auth\\) return;');
   if (!pattern.test(server)) throw new Error('Missing authentication gate: ' + route);
 }
+if (!html.includes('function saqrStudioRunCommand')) throw new Error('Missing Studio command dispatcher');
+if (!html.includes('async function liveSearch(queryText)')) throw new Error('Live search cannot accept a Studio command');
 if (!html.includes('async function apiAuthHeaders')) throw new Error('Missing Supabase session header helper');
 if (!html.includes('const dial=()=>SAUDI')) throw new Error('Saudi dialect policy is missing');
 for (const feature of ['saqrStudioTracker', 'saqrStudioTasks', 'saqrStudioNotes', 'saqrStudioFocus', 'saqrStudioCalc', 'saqrStudioWordCount', 'saqrStudioExpenses', 'saqrStudioPassword', 'saqrStudioConvert', 'saqrStudioHijri', 'exportSlides', 'saqrProjects', 'saqrFlashcards', 'saqrDocStudio', 'saqrDataLab', 'saqrWritingHelper']) {
