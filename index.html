@@ -446,11 +446,32 @@ function delStat(o){if(o.stat){o.stat.remove();o.stat=null}o.bb.hidden=false}
 function cards(arr){const box=document.createElement("div");box.className="council";return[box,arr.map(p=>{const c=document.createElement("div");c.className="card";const b=document.createElement("b");b.textContent=p.n;const s=document.createElement("div");s.textContent=p.t||"";c.append(b,s);box.appendChild(c);return s})]}
 function speak(x){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(x).replace(/[`*#|]/g,""));u.lang="ar-SA";speechSynthesis.speak(u)}catch(e){}}
 function actBtn(a,i,l,f,on){const b=document.createElement("button");b.innerHTML=ic(i,18);b.setAttribute("aria-label",l);b.title=l;if(on)b.className="on";b.onclick=()=>f(b);a.appendChild(b);return b}
+
+function exportSlides(raw){
+  const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  let source=String(raw||"").replace(/\r/g,"").trim();
+  let chunks=source.split(/(?=^#{1,3}\s+)/m).filter(x=>x.trim());
+  if(chunks.length<2)chunks=source.split(/\n\s*\n/).filter(x=>x.trim());
+  if(!chunks.length)chunks=[source||"عرض صقر"];
+  chunks=chunks.slice(0,30);
+  const slides=chunks.map((part,i)=>{
+    const lines=part.trim().split("\n"),first=lines.shift()||("الشريحة "+(i+1));
+    const heading=first.replace(/^#{1,3}\s*/,"").replace(/^\*\*|\*\*$/g,"");
+    const body=[first.startsWith("#")?"":first,...lines].filter(Boolean).join("\n");
+    const paragraphs=body.split(/\n/).map(line=>"<p>"+esc(line.replace(/^[-*]\s+/,"• "))+"</p>").join("");
+    return '<section class="slide"><div class="count">'+(i+1)+' / '+chunks.length+'</div><h1>'+esc(heading)+'</h1><div class="body">'+paragraphs+'</div><footer>SAQR AI</footer></section>';
+  }).join("");
+  const html='<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>عرض من صقر</title><style>*{box-sizing:border-box}body{margin:0;background:#111;color:#111;font-family:Arial,Tahoma,sans-serif}.slide{display:none;width:min(100vw,1200px);min-height:min(70vw,675px);aspect-ratio:16/9;margin:3vh auto;padding:7%;background:#fff;position:relative;overflow:auto}.slide.active{display:block}.count{color:#777;font-size:14px}h1{font-size:clamp(26px,4vw,48px);margin:5% 0 3%;border-bottom:2px solid #ddd;padding-bottom:3%}.body{font-size:clamp(17px,2vw,26px);line-height:1.7}.body p{margin:0 0 1em;white-space:pre-wrap}footer{position:absolute;bottom:3%;left:7%;color:#888;font-size:13px}.controls{position:fixed;bottom:14px;left:0;right:0;display:flex;justify-content:center;gap:12px}.controls button{background:#fff;color:#111;border:0;border-radius:22px;padding:12px 22px;font-size:16px}@media(max-width:700px){.slide{width:94vw;min-height:68vh;aspect-ratio:auto;margin:2vh auto;padding:8%}.controls{bottom:8px}}</style><main>'+slides+'</main><div class="controls"><button id="prev">السابق</button><button id="next">التالي</button></div><script>const all=[...document.querySelectorAll(".slide")];let n=0;function show(i){n=(i+all.length)%all.length;all.forEach((x,k)=>x.classList.toggle("active",k===n))}document.getElementById("prev").onclick=()=>show(n-1);document.getElementById("next").onclick=()=>show(n+1);document.addEventListener("keydown",e=>{if(e.key==="ArrowRight")show(n-1);if(e.key==="ArrowLeft"||e.key===" ")show(n+1)});show(0);</script></html>';
+  download("saqr-presentation.html",new Blob([html],{type:"text/html;charset=utf-8"}));
+  toast("جهزت عرض الشرائح بصيغة HTML");
+}
+
 function acts(col,m,i,last){const a=document.createElement("div");a.className="acts";
   actBtn(a,"copy","نسخ",async b=>{try{await navigator.clipboard.writeText(m.content);b.innerHTML=ic("check",18);setTimeout(()=>b.innerHTML=ic("copy",18),1400)}catch(e){toast("تعذّر النسخ")}});
   if("speechSynthesis" in window)actBtn(a,"vol","استماع",()=>speak(m.content));
   const st=actBtn(a,"star","حفظ في المفضلة",b=>{m.fav=!m.fav;b.classList.toggle("on",!!m.fav);save();toast(m.fav?"انحفظ في المفضلة":"أُزيل من المفضلة")},m.fav);
   actBtn(a,"share","مشاركة",()=>shareSheet(m));
+  actBtn(a,"download","تنزيل كعرض شرائح",()=>exportSlides(m.content));
   if(last)actBtn(a,"refresh","إعادة توليد",()=>{if(busy)return;S.hist.pop();run(null)});
   col.appendChild(a);
   if(last&&!busy&&!errMsg){const f=document.createElement("div");f.className="fu";["اشرح أكثر","اختصر","أعطني مثالاً"].forEach(x=>{const b=document.createElement("button");b.textContent=x;b.onclick=()=>go(x);f.appendChild(b)});col.appendChild(f)}}
