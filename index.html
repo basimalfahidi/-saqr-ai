@@ -883,6 +883,37 @@ layout();theme();render();if(!PREVIEW)warm();
 const studioIc=(name,size)=>ic(IC[name]?name:"compass",size);
 
 
+
+function saqrStudioConvert(){
+  const groups={
+    "الطول":[["متر","m",1],["كيلومتر","km",1000],["سنتيمتر","cm",.01],["ملليمتر","mm",.001],["قدم","ft",.3048],["بوصة","in",.0254]],
+    "الوزن":[["كيلوجرام","kg",1],["جرام","g",.001],["رطل","lb",.45359237]],
+    "الحجم":[["لتر","L",1],["ملليلتر","mL",.001],["متر مكعب","m³",1000]],
+    "السرعة":[["متر/ثانية","m/s",1],["كم/ساعة","km/h",1/3.6],["ميل/ساعة","mph",.44704]]
+  };
+  sheet("محول الوحدات",b=>{
+    const kind=document.createElement("select"),from=document.createElement("select"),to=document.createElement("select"),value=document.createElement("input");
+    [kind,from,to].forEach(x=>x.style.cssText="width:100%;padding:11px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);font:inherit;margin:6px 0");
+    value.type="number";value.inputMode="decimal";value.value="1";value.style.cssText=from.style.cssText;
+    Object.keys(groups).forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=k;kind.appendChild(o)});
+    const result=document.createElement("h3");result.style.cssText="font-size:24px;overflow-wrap:anywhere;margin:16px 0";
+    const fill=()=>{const list=groups[kind.value];[from,to].forEach(sel=>{const old=sel.value;sel.textContent="";list.forEach(x=>{const o=document.createElement("option");o.value=x[1];o.textContent=x[0];sel.appendChild(o)});if(list.some(x=>x[1]===old))sel.value=old});if(from.value===to.value&&list.length>1)to.selectedIndex=1;calc()};
+    const calc=()=>{const list=groups[kind.value],a=list.find(x=>x[1]===from.value),z=list.find(x=>x[1]===to.value),n=Number(value.value);if(!a||!z||!Number.isFinite(n)){result.textContent="أدخل قيمة صحيحة";return}result.textContent=(n*a[2]/z[2]).toLocaleString("en-US",{maximumFractionDigits:8})+" "+z[1]};
+    kind.onchange=fill;from.onchange=calc;to.onchange=calc;value.oninput=calc;
+    b.append(kind,value,from,to,result);fill();
+    const hint=document.createElement("p");hint.className="note";hint.textContent="محولات الطول والوزن والحجم والسرعة تعمل محلياً دون اتصال.";b.appendChild(hint);
+  });
+}
+function saqrStudioHijri(){
+  sheet("التاريخ الهجري والميلادي",b=>{
+    const input=document.createElement("input");input.type="date";input.value=new Date().toISOString().slice(0,10);input.style.cssText="width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);font:inherit;margin:10px 0";
+    const g=document.createElement("h3"),h=document.createElement("h3");g.style.margin="14px 0";h.style.margin="14px 0";
+    const show=()=>{if(!input.value)return;const d=new Date(input.value+"T12:00:00");g.textContent="الميلادي: "+new Intl.DateTimeFormat("ar-SA",{dateStyle:"full"}).format(d);try{h.textContent="الهجري (أم القرى): "+new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura",{dateStyle:"full"}).format(d)}catch(e){h.textContent="التقويم الهجري غير مدعوم في هذا المتصفح"}};
+    input.onchange=show;b.append(input,g,h);show();
+    const hint=document.createElement("p");hint.className="note";hint.textContent="يعتمد عرض التاريخ الهجري على تقويم أم القرى المتاح في المتصفح.";b.appendChild(hint);
+  });
+}
+
 function saqrStudioPassword(){
   sheet("مولّد كلمات المرور",b=>{
     const length=document.createElement("input");length.type="number";length.min="8";length.max="64";length.value="20";length.style.cssText="width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);font:inherit;margin:8px 0";
@@ -1012,7 +1043,7 @@ function toolsSheet(){
     const intro=document.createElement("p");intro.className="note";intro.textContent="أدوات جاهزة تستخدم ذكاء صقر الحالي. الربط بالخدمات الخارجية والدفع والتقويم والبنوك مؤجل إلى مرحلة مستقلة.";b.appendChild(intro);
     sec(b,"التخطيط والإنتاجية");
     const local=document.createElement("div");local.className="grid";
-    [["check-circle","متابعة العادات",()=>saqrStudioTracker("habits")],["clipboard-check","قائمة مهامي",()=>saqrStudioTasks()],["target","أهدافي",()=>saqrStudioTracker("goals")],["calculator","الحاسبة السريعة",()=>saqrStudioCalc()],["type","عداد الكلمات",()=>saqrStudioWordCount()],["wallet","متابعة المصروفات",()=>saqrStudioExpenses()],["key-round","مولّد كلمات المرور",()=>saqrStudioPassword()],["notebook-pen","ملاحظاتي",()=>saqrStudioNotes()],["timer","جلسة تركيز 25 دقيقة",()=>saqrStudioFocus()]].forEach(([ico,name,fn])=>{const d=document.createElement("button");d.className="dc";d.innerHTML=studioIc(ico,24)+"<b></b><small>يحفظ محلياً على جهازك</small>";d.querySelector("b").textContent=name;d.onclick=fn;local.appendChild(d)});b.appendChild(local);
+    [["check-circle","متابعة العادات",()=>saqrStudioTracker("habits")],["clipboard-check","قائمة مهامي",()=>saqrStudioTasks()],["target","أهدافي",()=>saqrStudioTracker("goals")],["calculator","الحاسبة السريعة",()=>saqrStudioCalc()],["type","عداد الكلمات",()=>saqrStudioWordCount()],["wallet","متابعة المصروفات",()=>saqrStudioExpenses()],["key-round","مولّد كلمات المرور",()=>saqrStudioPassword()],["calculator","تحويل الوحدات",()=>saqrStudioConvert()],["calendar-days","التاريخ الهجري",()=>saqrStudioHijri()],["notebook-pen","ملاحظاتي",()=>saqrStudioNotes()],["timer","جلسة تركيز 25 دقيقة",()=>saqrStudioFocus()]].forEach(([ico,name,fn])=>{const d=document.createElement("button");d.className="dc";d.innerHTML=studioIc(ico,24)+"<b></b><small>يحفظ محلياً على جهازك</small>";d.querySelector("b").textContent=name;d.onclick=fn;local.appendChild(d)});b.appendChild(local);
     sec(b,"مساعدات ذكية");
     const grid=document.createElement("div");grid.className="grid";
     items.forEach(([ico,name,promptText])=>{const d=document.createElement("button");d.className="dc";d.innerHTML=ic(ico,24)+"<b></b><small>ابدأ الآن مع صقر</small>";d.querySelector("b").textContent=name;d.onclick=()=>saqrStudioAsk(name,promptText);grid.appendChild(d)});b.appendChild(grid);
