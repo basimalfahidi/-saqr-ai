@@ -857,6 +857,39 @@ layout();theme();render();if(!PREVIEW)warm();
 /* SAQR Studio: أدوات عملية تعمل محلياً أو عبر المحادثة الحالية */
 
 const studioIc=(name,size)=>ic(IC[name]?name:"compass",size);
+
+function saqrStudioWordCount(){
+  sheet("عداد النصوص",b=>{
+    const area=document.createElement("textarea");area.rows=8;area.placeholder="الصق النص هنا…";area.style.cssText="width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);font:inherit;resize:vertical";
+    const stats=document.createElement("div");stats.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px";
+    const values=["0","0","0","0"],labels=["الكلمات","الأحرف مع المسافات","الأحرف بدون مسافات","الجمل"];
+    labels.forEach((label,i)=>{const card=document.createElement("div");card.style.cssText="padding:12px;border:1px solid var(--line);border-radius:12px";const val=document.createElement("b");val.style.cssText="display:block;font-size:24px";val.textContent=values[i];const small=document.createElement("small");small.textContent=label;card.append(val,small);stats.appendChild(card)});
+    const update=()=>{const t=area.value.trim();const words=t?t.split(/\s+/u).length:0;const chars=area.value.length;const compact=area.value.replace(/\s/g,"").length;const sentences=(t.match(/[.!؟?]+(?=\s|$)/g)||[]).length|| (t?1:0);[words,chars,compact,sentences].forEach((n,i)=>stats.children[i].querySelector("b").textContent=n.toLocaleString("ar-SA"))};
+    area.addEventListener("input",update);b.append(area,stats);
+    btn(b,"نسخ الإحصاءات",()=>{const t=labels.map((x,i)=>x+": "+stats.children[i].querySelector("b").textContent).join("\n");GenUIcopy(t)}); 
+  });
+}
+function saqrStudioExpenses(){
+  const key="saqr_expenses_v1";let entries=[];try{entries=JSON.parse(localStorage.getItem(key)||"[]");if(!Array.isArray(entries))entries=[]}catch(e){}
+  const save=()=>{try{localStorage.setItem(key,JSON.stringify(entries))}catch(e){toast("تعذّر حفظ البيانات")}};
+  sheet("متابعة المصروفات",b=>{
+    const amount=document.createElement("input");amount.type="number";amount.inputMode="decimal";amount.min="0.01";amount.step="0.01";amount.placeholder="المبلغ بالريال";amount.style.cssText="width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);font:inherit;margin:8px 0";
+    const category=document.createElement("select");category.style.cssText=amount.style.cssText;["طعام","مواصلات","سكن","فواتير","تسوق","تعليم","ترفيه","أخرى"].forEach(x=>{const o=document.createElement("option");o.value=x;o.textContent=x;category.appendChild(o)});
+    const note=document.createElement("input");note.placeholder="وصف اختياري";note.maxLength=100;note.style.cssText=amount.style.cssText;
+    const list=document.createElement("div");const total=document.createElement("h3");total.style.marginTop="18px";
+    const add=btn(b,"إضافة مصروف",()=>{const n=Number(amount.value);if(!Number.isFinite(n)||n<=0||n>100000000){toast("أدخل مبلغاً صحيحاً");return}entries.unshift({id:Date.now()+Math.random(),amount:Math.round(n*100)/100,category:category.value,note:note.value.trim(),date:new Date().toISOString()});entries=entries.slice(0,500);save();amount.value="";note.value="";draw()});
+    b.append(amount,category,note,add,total,list);
+    const draw=()=>{const sum=entries.reduce((a,x)=>a+x.amount,0);total.textContent="الإجمالي المسجّل: "+sum.toLocaleString("en-US",{style:"currency",currency:"SAR"});list.textContent="";
+      if(!entries.length){const p=document.createElement("p");p.className="note";p.textContent="ما أضفت مصروفات حتى الآن.";list.appendChild(p)}
+      entries.forEach((x,i)=>{const row=document.createElement("div");row.style.cssText="display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)";
+        const text=document.createElement("span");text.style.flex="1";text.textContent=x.category+(x.note?" · "+x.note:"")+" · "+new Date(x.date).toLocaleDateString("ar-SA");
+        const price=document.createElement("b");price.textContent=x.amount.toLocaleString("en-US",{maximumFractionDigits:2})+" ر.س";
+        const del=document.createElement("button");del.className="btn";del.textContent="حذف";del.onclick=()=>{entries.splice(i,1);save();draw()};row.append(text,price,del);list.appendChild(row)})};
+    draw();const hint=document.createElement("p");hint.className="note";hint.textContent="سجل محلي على هذا الجهاز فقط، وليس مرتبطاً بحساب بنكي ولا يقدم استشارات مالية.";b.appendChild(hint);
+  });
+}
+function GenUIcopy(value){navigator.clipboard?.writeText(value).then(()=>toast("تم النسخ")).catch(()=>toast("تعذّر النسخ"))}
+
 function saqrStudioCalc(){
   const calculate=input=>{
     const t=input.replace(/\s+/g,"");let i=0;
@@ -931,7 +964,7 @@ function toolsSheet(){
     const intro=document.createElement("p");intro.className="note";intro.textContent="أدوات جاهزة تستخدم ذكاء صقر الحالي. الربط بالخدمات الخارجية والدفع والتقويم والبنوك مؤجل إلى مرحلة مستقلة.";b.appendChild(intro);
     sec(b,"التخطيط والإنتاجية");
     const local=document.createElement("div");local.className="grid";
-    [["check-circle","متابعة العادات",()=>saqrStudioTracker("habits")],["target","أهدافي",()=>saqrStudioTracker("goals")],["calculator","الحاسبة السريعة",()=>saqrStudioCalc()],["notebook-pen","ملاحظاتي",()=>saqrStudioNotes()],["timer","جلسة تركيز 25 دقيقة",()=>saqrStudioFocus()]].forEach(([ico,name,fn])=>{const d=document.createElement("button");d.className="dc";d.innerHTML=studioIc(ico,24)+"<b></b><small>يحفظ محلياً على جهازك</small>";d.querySelector("b").textContent=name;d.onclick=fn;local.appendChild(d)});b.appendChild(local);
+    [["check-circle","متابعة العادات",()=>saqrStudioTracker("habits")],["target","أهدافي",()=>saqrStudioTracker("goals")],["calculator","الحاسبة السريعة",()=>saqrStudioCalc()],["type","عداد الكلمات",()=>saqrStudioWordCount()],["wallet","متابعة المصروفات",()=>saqrStudioExpenses()],["notebook-pen","ملاحظاتي",()=>saqrStudioNotes()],["timer","جلسة تركيز 25 دقيقة",()=>saqrStudioFocus()]].forEach(([ico,name,fn])=>{const d=document.createElement("button");d.className="dc";d.innerHTML=studioIc(ico,24)+"<b></b><small>يحفظ محلياً على جهازك</small>";d.querySelector("b").textContent=name;d.onclick=fn;local.appendChild(d)});b.appendChild(local);
     sec(b,"مساعدات ذكية");
     const grid=document.createElement("div");grid.className="grid";
     items.forEach(([ico,name,promptText])=>{const d=document.createElement("button");d.className="dc";d.innerHTML=ic(ico,24)+"<b></b><small>ابدأ الآن مع صقر</small>";d.querySelector("b").textContent=name;d.onclick=()=>saqrStudioAsk(name,promptText);grid.appendChild(d)});b.appendChild(grid);
