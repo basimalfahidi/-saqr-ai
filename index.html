@@ -277,7 +277,7 @@ const MODES={"عام":"أنت مساعد ذكي ودود وقوي. أجب بوض
 const PERS=[{n:"الحكيم",s:"أنت الحكيم: رأيك متزن وعميق مبني على الخبرة."},{n:"الناقد",s:"أنت الناقد: تبيّن المخاطر والعيوب وما قد يغفله السائل، بأدب."},{n:"المبدع",s:"أنت المبدع: تقترح أفكاراً وحلولاً جديدة غير تقليدية."}];
 const ST=[[0,"بيضة"],[5,"فرخ"],[15,"صقر"],[40,"صقر قناص"],[100,"صقر ملكي"]];
 const TOOLS=[['feather','كاتب القصائد والخواطر','شعر','اكتب لي قصيدة عن ','/قصيدة','أبيات راقية عن أي موضوع'],['doc','كاتب المقالات','مقالات','اكتب مقالاً عن ','/مقال','مقالات منظمة بمقدمة وخاتمة'],['code','المبرمج ومصحح الأكواد','برمجة','','/كود','كود نظيف وشرح مختصر'],['globe','المترجم','ترجمة','ترجم إلى الإنجليزية: ','/ترجم','ترجمة طبيعية ودقيقة'],['compass','المساعد الدراسي','دراسة','اشرح لي ببساطة: ','/درس','شرح الدروس خطوة بخطوة'],['user','مساعد السيرة الذاتية','سيرة','ساعدني أكتب سيرتي الذاتية. خبرتي: ','/سيرة','سيرة ذاتية احترافية'],['layers','أفكار ومشاريع','أفكار','أعطني أفكار مشاريع في مجال ','/أفكار','أفكار عملية وخطوات البداية'],['doc','ملخص النصوص','تلخيص','لخص هذا النص:\n','/لخص','تلخيص واضح للنصوص الطويلة'],['star','تهاني ودعوات وتعازي','مناسبات','اكتب لي تهنئة بمناسبة ','/تهنئة','للأعياد والأفراح والمناسبات'],['edit','خطابات رسمية','خطاب','اكتب خطاباً رسمياً بخصوص ','/خطاب','طلبات واعتذارات وشكاوى'],['user','مقابلة وظيفية تجريبية','مقابلة','أبغى أتدرب لمقابلة وظيفة ','/مقابلة','أسئلة وتقييم لإجاباتك'],['globe','مدرب الإنجليزي','إنجليزي','Hello! Let us practice English. ','/إنجليزي','حوار وتصحيح وشرح بالعربي'],['scan','اختبرني','اختبار','اختبرني في: ','/اختبرني','أسئلة وبطاقات مراجعة'],['mic','ملاحظات صوتية','ملاحظات','','/ملاحظات','حوّل كلامك لملاحظات ومهام'],['feather','تشكيل وتدقيق','تشكيل','شكّل وصحح: ','/تشكيل','تشكيل النص وتصحيحه'],['layers','المجلس','المجلس','أبغى رأيك في: ','/مجلس','ثلاث آراء وخلاصة']];
-const SOON=['إنشاء الصور','إنشاء العروض التقديمية','إنشاء الملفات'];
+const SOON=['إنشاء العروض التقديمية','إنشاء الملفات'];
 let S={hist:[],mode:"عام",tm:0,oasis:[],sid:null,streak:0,day:"",theme:"auto",fs:"m",mem:[],memOn:true,lang:"ar"},busy=false,phase="idle",stopped=false,rec=null,speakNext=false,revT=null,revDone=null,queued=null,editIdx=null,errMsg=null,pend=[],lastFiles=[],rq=0,warmed=false,warmShown=false,installEv=null;
 try{const s=JSON.parse(localStorage.getItem("nakhla")||"null");if(s&&typeof s==="object")S=Object.assign(S,s)}catch(e){console.warn("SAQR: تعذّر تحميل البيانات المحفوظة",e)}
 // ترحيل آمن لبيانات الإصدارات السابقة.
@@ -563,8 +563,29 @@ async function runAgentPlan(){
 }
 function toolsSheet(){sheet("الأدوات والأوضاع",b=>{
   const g=document.createElement("div");g.className="grid";
-  [["brain","وكيل صقر · تخطيط المهام","agent"],["folder","حفظ الملفات في مساحة عمل","workspace"],["clip","رفع صورة أو PDF","file"],["mic","محادثة صوتية","voice"],["compass","أدوات صقر","tpl"],["image","إنشاء الصور","soon"],["globe","البحث المباشر","soon"],["doc","رفع ملفات Word","soon"],["layers","العروض والملفات","soon"]].forEach(([i,n,a])=>{const d=document.createElement("button");d.className="dc"+(a==="soon"?" soon":"");d.innerHTML=ic(i,26)+"<span></span>"+(a==="soon"?"<small>قريباً</small>":"");d.querySelector("span").textContent=n;d.onclick=()=>{if(a==="agent")runAgentPlan();else if(a==="workspace")saveAgentFiles();else if(a==="voice")voice();else if(a==="file"){closeAll();$("fi").click()}else if(a==="tpl"){closeL($("ov"));setTimeout(discover,340)}else soon(n)};g.appendChild(d)});
+  [["brain","وكيل صقر · تخطيط المهام","agent"],["folder","حفظ الملفات في مساحة عمل","workspace"],["clip","رفع صورة أو PDF","file"],["mic","محادثة صوتية","voice"],["compass","أدوات صقر","tpl"],["image","إنشاء الصور","image"],["globe","البحث المباشر","soon"],["doc","رفع ملفات Word","soon"],["layers","العروض والملفات","soon"]].forEach(([i,n,a])=>{const d=document.createElement("button");d.className="dc"+(a==="soon"?" soon":"");d.innerHTML=ic(i,26)+"<span></span>"+(a==="soon"?"<small>قريباً</small>":"");d.querySelector("span").textContent=n;d.onclick=()=>{if(a==="agent")runAgentPlan();else if(a==="workspace")saveAgentFiles();else if(a==="voice")voice();else if(a==="image")imageGen();else if(a==="file"){closeAll();$("fi").click()}else if(a==="tpl"){closeL($("ov"));setTimeout(discover,340)}else soon(n)};g.appendChild(d)});
   b.appendChild(g);sec(b,"الوضع");b.appendChild(chipRow(pairs(MODES),S.mode,k=>{S.mode=k;save();mt()}))})}
+async function imageGen(){
+  const prompt=window.prompt("وش الصورة اللي تبي صقر ينشئها؟");
+  if(!prompt||!prompt.trim())return;
+  closeAll();toast("صقر يرسم صورتك… قد يأخذ وقتاً");
+  try{
+    const r=await fetch(API_BASE+"/api/images/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:prompt.trim(),aspect_ratio:"1:1"})});
+    let j={};try{j=await r.json()}catch(e){}
+    if(!r.ok)throw new Error(j.error||"تعذّر إنشاء الصورة");
+    const mime=j.image&&j.image.mime_type||"image/png";
+    const bytes=Uint8Array.from(atob(j.image.data),x=>x.charCodeAt(0));
+    const blob=new Blob([bytes],{type:mime}),url=URL.createObjectURL(blob);
+    sheet("صورتك من صقر",b=>{
+      const img=document.createElement("img");img.src=url;img.alt="صورة أنشأها صقر";img.style.cssText="display:block;width:100%;max-height:58vh;object-fit:contain;border-radius:16px;background:var(--chip);";
+      b.appendChild(img);
+      btn(b,"تنزيل الصورة",()=>download("saqr-image."+({"image/jpeg":"jpg","image/webp":"webp","image/png":"png"}[mime]||"png"),blob),"fill");
+      btn(b,"إنشاء صورة ثانية",()=>{closeAll();setTimeout(imageGen,350)});
+      btn(b,"إغلاق",()=>closeAll());
+    });
+    setTimeout(()=>URL.revokeObjectURL(url),300000);
+  }catch(e){toast(e.message||"تعذّر إنشاء الصورة")}
+}
 async function liveSearch(){
   const query=prompt("وش تبي تبحث عنه في الإنترنت؟");if(!query||!query.trim())return;
   closeAll();toast("صقر يبحث في الإنترنت الآن…");
@@ -580,7 +601,7 @@ async function liveSearch(){
 }
 function discover(){sheet("أدوات صقر",b=>{
   sec(b,"تعمل الآن");const g=document.createElement("div");g.className="grid";
-  [["brain","المحادثة الذكية","اسأل وسولف واكتب",()=>{closeAll();t.focus()}],["globe","البحث المباشر","ابحث في الإنترنت مع المصادر",()=>liveSearch()],["mic","المحادثة الصوتية","تكلّم ويرد عليك صوتياً",()=>{closeAll();voice()}],["scan","تحليل الصور","ارفع صورة وأقرأ لك ما فيها",()=>{closeAll();$("fi").click()}],["clip","ملفات PDF وWord","لخّص وحلّل ملفات PDF وWord",()=>{closeAll();$("fi").click()}]].forEach(([i,n,s,f])=>{const d=document.createElement("button");d.className="dc";d.innerHTML=ic(i,26)+"<b></b><small></small>";d.querySelector("b").textContent=n;d.querySelector("small").textContent=s;d.onclick=f;g.appendChild(d)});
+  [["brain","المحادثة الذكية","اسأل وسولف واكتب",()=>{closeAll();t.focus()}],["globe","البحث المباشر","ابحث في الإنترنت مع المصادر",()=>liveSearch()],["mic","المحادثة الصوتية","تكلّم ويرد عليك صوتياً",()=>{closeAll();voice()}],["image","إنشاء الصور","أنشئ صورة من وصفك",()=>imageGen()],["scan","تحليل الصور","ارفع صورة وأقرأ لك ما فيها",()=>{closeAll();$("fi").click()}],["clip","ملفات PDF وWord","لخّص وحلّل ملفات PDF وWord",()=>{closeAll();$("fi").click()}]].forEach(([i,n,s,f])=>{const d=document.createElement("button");d.className="dc";d.innerHTML=ic(i,26)+"<b></b><small></small>";d.querySelector("b").textContent=n;d.querySelector("small").textContent=s;d.onclick=f;g.appendChild(d)});
   TOOLS.forEach(x=>{const d=document.createElement("button");d.className="dc";d.innerHTML=ic(x[0],26)+"<b></b><small></small>";d.querySelector("b").textContent=x[1];d.querySelector("small").textContent=x[5];d.onclick=()=>pick(x);g.appendChild(d)});
   b.appendChild(g);sec(b,"قريبًا");const g2=document.createElement("div");g2.className="grid";
   SOON.forEach(x=>{const d=document.createElement("div");d.className="dc soon";d.innerHTML="<span></span><small>غير مربوط بخدمة بعد</small>";d.firstChild.textContent=x;g2.appendChild(d)});b.appendChild(g2)})}
