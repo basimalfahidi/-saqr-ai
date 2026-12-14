@@ -711,8 +711,8 @@ async function imageGen(promptText){
     setTimeout(()=>URL.revokeObjectURL(url),300000);
   }catch(e){toast(e.message||"تعذّر إنشاء الصورة")}
 }
-async function liveSearch(){
-  const query=prompt("وش تبي تبحث عنه في الإنترنت؟");if(!query||!query.trim())return;
+async function liveSearch(queryText){
+  const query=typeof queryText==="string"&&queryText.trim()?queryText.trim():prompt("وش تبي تبحث عنه في الإنترنت؟");if(!query||!query.trim())return;
   closeAll();toast("صقر يبحث في الإنترنت الآن…");
   try{
     const r=await fetch(API_BASE+"/api/search",{method:"POST",headers:await apiAuthHeaders({"Content-Type":"application/json"}),body:JSON.stringify({query:query.trim()})});
@@ -1056,6 +1056,15 @@ function saqrDataLab(){sheet("مختبر JSON وCSV",b=>{let m=document.createEl
 function saqrWritingHelper(){sheet("مساعد الكتابة السعودي",b=>{let m=document.createElement("select"),ta=document.createElement("textarea");m.className=ta.className="si";[["تحسين","حسّن النص مع الحفاظ على المعنى وبأسلوب سعودي طبيعي."],["رسمي","حوّل النص إلى خطاب رسمي سعودي مرتب."],["اختصار","اختصر النص مع الحفاظ على أهم المعلومات."],["تدقيق","دقّق النص لغوياً وإملائياً."],["رسالة","اكتب رسالة طبيعية مناسبة للموقف دون تكلف."]].forEach(([n,v])=>{let o=document.createElement("option");o.textContent=n;o.value=v;m.append(o)});ta.rows=7;ta.placeholder="اكتب النص أو الموقف";b.append(m,ta);btn(b,"جهّز الطلب لصقر",()=>{if(!ta.value.trim())return toast("اكتب النص أولاً");closeAll();t.value=m.value+"\n\n"+ta.value.trim();grow();t.focus();setSend()},"fill")})}
 
 const saqrIcon=(name,size)=>IC[name]?ic(name,size):ic("compass",size);
+function saqrStudioRunCommand(raw){
+ const value=String(raw||"").trim();if(!value)return;
+ closeAll();
+ if(/(?:ابحث|دور|فتش|مصادر|آخر الأخبار)/i.test(value)){
+  const query=value.replace(/^(?:يا صقر[،,: ]*)?(?:من فضلك[،,: ]*)?(?:ابحث(?: لي)?(?: عن)?|دور(?: لي)?(?: على)?|فتش(?: لي)?(?: عن)?)\\s*/i,"").trim();
+  liveSearch(query||value);return;
+ }
+ go(value);
+}
 function toolsSheet(){
  const items=[
  ["calendar","مخطط اليوم","رتّب يومي حسب الأولويات والوقت المتاح، وابدأ بسؤالي عن التزاماتي."],
@@ -1079,6 +1088,14 @@ function toolsSheet(){
  ];
  sheet("استوديو صقر",b=>{
   const intro=document.createElement("p");intro.className="note";intro.textContent="أدوات صقر العملية. الأدوات التي تحمل علامة الحفظ المحلي تبقى على هذا الجهاز فقط؛ المزامنة السحابية والربط الخارجي مرحلة لاحقة.";b.appendChild(intro);
+  const command=document.createElement("div");command.className="studio-command";
+  const commandTitle=document.createElement("label");commandTitle.textContent="وش تبي تنجز اليوم؟";commandTitle.style.cssText="display:block;font-weight:800;margin:4px 2px 8px";
+  const commandRow=document.createElement("div");commandRow.style.cssText="display:flex;gap:8px;align-items:center";
+  const commandInput=document.createElement("input");commandInput.className="si";commandInput.type="text";commandInput.maxLength=1200;commandInput.placeholder="اكتب طلبك، وصقر يختار طريقة المساعدة…";commandInput.setAttribute("aria-label","اكتب المهمة التي تريد تنفيذها");
+  const commandButton=document.createElement("button");commandButton.className="btn fill";commandButton.style.cssText="width:auto;white-space:nowrap;margin:0;padding-inline:18px";commandButton.textContent="ابدأ";
+  const runCommand=()=>{const value=commandInput.value.trim();if(!value){commandInput.focus();return}saqrStudioRunCommand(value)};
+  commandButton.onclick=runCommand;commandInput.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();runCommand()}});
+  commandRow.append(commandInput,commandButton);command.append(commandTitle,commandRow);b.appendChild(command);
   sec(b,"المشاريع والتعلّم والإنشاء");
   const fresh=document.createElement("div");fresh.className="grid";
   [["folder","مشاريعي","مساحات مستقلة لكل مشروع",saqrProjects],["book","بطاقات المذاكرة","أسئلة وأجوبة واختبارات",saqrFlashcards],["file-text","محرر المستندات","كتابة وتصدير Markdown وTXT",saqrDocStudio],["braces","مختبر JSON وCSV","تنسيق البيانات والتحقق منها",saqrDataLab],["pen-line","مساعد الكتابة السعودي","صياغة وتدقيق النصوص",saqrWritingHelper]].forEach(([ico,name,desc,fn])=>{const d=document.createElement("button");d.className="dc";d.innerHTML=saqrIcon(ico,24)+"<b></b><small></small>";d.querySelector("b").textContent=name;d.querySelector("small").textContent=desc;d.onclick=fn;fresh.appendChild(d)});b.appendChild(fresh);
