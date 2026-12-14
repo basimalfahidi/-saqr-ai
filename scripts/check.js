@@ -13,6 +13,7 @@ for (const route of ['chat', 'liveSearchRoute', 'imageGenerationRoute', 'agentPl
   const pattern = new RegExp('async function ' + route + '\\(req, res\\)\\s*\\{\\s*const auth = await requireApiUser\\(req, res\\);\\s*if \\(!auth\\) return;');
   if (!pattern.test(server)) throw new Error('Missing authentication gate: ' + route);
 }
+if (!html.includes('toolSearch.addEventListener')) throw new Error('Missing Studio tool search filter');
 if (!html.includes('function saqrStudioRunCommand')) throw new Error('Missing Studio command dispatcher');
 if (!html.includes('async function liveSearch(queryText)')) throw new Error('Live search cannot accept a Studio command');
 if (!html.includes('async function apiAuthHeaders')) throw new Error('Missing Supabase session header helper');
