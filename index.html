@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <title>SAQR AI – شريكك الذكي</title>
 <meta name="description" content="SAQR AI مساعد ذكاء اصطناعي عربي بلهجة سعودية وتصميم أبيض وأسود وشعار صقر. محادثة، ورفع صور وPDF، وقوالب للمناسبات والخطابات، وذاكرة بيدك.">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
@@ -96,8 +96,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .pc button{border:0;background:none;color:var(--mu);width:24px;height:24px;display:grid;place-items:center}
 #f{display:flex;align-items:flex-end;gap:2px;background:var(--sf);border:1px solid var(--line);border-radius:30px;padding:5px;box-shadow:var(--sh);transition:border-color .2s,background-color .3s}
 #f:focus-within{border-color:var(--tx)}
-textarea{flex:1;min-width:0;resize:none;max-height:120px;border:0;background:transparent;outline:none!important;padding:10px 6px;font-size:16px;line-height:1.5}
-textarea::placeholder{color:var(--mu)}
+textarea{flex:1;min-width:0;resize:none;max-height:120px;border:0;background:transparent;outline:none!important;padding:10px 6px;font-size:16px;line-height:1.5;color:var(--tx)!important;-webkit-text-fill-color:var(--tx);caret-color:var(--tx);opacity:1;font-weight:500}
+textarea::placeholder{color:var(--mu);-webkit-text-fill-color:var(--mu);opacity:1}
 .mic.rec{background:var(--tx);color:var(--on);animation:bl 1s infinite}
 #send{background:var(--tx);color:var(--on)}
 @media (hover:hover){#send:hover{opacity:.85}}
@@ -295,7 +295,7 @@ const near=()=>{const v=$("scroll");return v.scrollHeight-v.scrollTop-v.clientHe
 const scroll=()=>{const v=$("scroll");v.scrollTo({top:v.scrollHeight,behavior:"smooth"})};
 const follow=()=>{const v=$("scroll");if(near())v.scrollTop=v.scrollHeight};
 const grow=()=>{t.style.height="auto";t.style.height=Math.min(t.scrollHeight,120)+"px"};
-function theme(){const d=S.theme==="dark"||(S.theme==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";$("th").innerHTML=ic(d?"sun":"moon",22);const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=d?"#000000":"#ffffff";document.documentElement.style.setProperty("--fs",{s:"15px",m:"16.5px",l:"18.5px"}[S.fs]||"16.5px")}
+function theme(){const d=S.theme!=="light";document.documentElement.dataset.theme=d?"dark":"light";document.documentElement.style.colorScheme=d?"dark":"light";$("th").innerHTML=ic(d?"sun":"moon",22);const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=d?"#000000":"#ffffff";document.documentElement.style.setProperty("--fs",{s:"15px",m:"16.5px",l:"18.5px"}[S.fs]||"16.5px")}
 function mt(){const m=$("mtag");m.hidden=S.mode==="عام";m.textContent="الوضع: "+S.mode+"  ✕"}
 function openL(el){el.hidden=false;requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add("open")))}
 function closeL(el){el.classList.remove("open");setTimeout(()=>{if(!el.classList.contains("open"))el.hidden=true},320)}
