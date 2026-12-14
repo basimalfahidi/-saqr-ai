@@ -259,7 +259,7 @@ function cleanupWorkspaces() {
   }
 }
 const cleanupTimer = setInterval(cleanupWorkspaces, 10 * 60 * 1000); cleanupTimer.unref();
-function workspaceCreate(req, res) {
+async function workspaceCreate(req, res) {
   const auth = await requireApiUser(req, res);
   if (!auth) return;
   if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
