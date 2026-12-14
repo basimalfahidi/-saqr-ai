@@ -196,6 +196,24 @@ body.sb-off #dro{width:0}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+window.addEventListener("error",function(e){
+  console.error("SAQR startup error:",e.error||e.message);
+  const show=function(){
+    let box=document.getElementById("saqr-startup-error");
+    if(!box){box=document.createElement("div");box.id="saqr-startup-error";box.style.cssText="position:fixed;inset:0;z-index:999999;background:#fff;color:#111;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:28px;text-align:center;font:16px Tajawal, sans-serif;direction:rtl";
+      const title=document.createElement("b");title.textContent="تعذّر تشغيل صقر";
+      const msg=document.createElement("p");msg.id="saqr-startup-message";msg.style.cssText="max-width:520px;line-height:1.8;color:#555;overflow-wrap:anywhere";
+      const btn=document.createElement("button");btn.textContent="إعادة المحاولة";btn.style.cssText="padding:12px 22px;border:0;border-radius:22px;background:#111;color:#fff;font:inherit";btn.onclick=()=>location.reload();
+      box.append(title,msg,btn);document.body.appendChild(box);
+    }
+    const msg=document.getElementById("saqr-startup-message");
+    if(msg)msg.textContent="خطأ في تشغيل الواجهة: "+String(e.message||"خطأ غير معروف")+" · السطر "+(e.lineno||"?");
+  };
+  if(document.body)show();else document.addEventListener("DOMContentLoaded",show,{once:true});
+});
+window.addEventListener("unhandledrejection",function(e){
+  console.error("SAQR startup promise:",e.reason);
+});
 const PREVIEW=false;
 const API_BASE='https://saqr-ai.onrender.com';
 const SUPABASE_URL='https://cgozcsyfwmiewhjgxnov.supabase.co';
