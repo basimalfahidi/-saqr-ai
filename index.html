@@ -198,6 +198,7 @@ body.sb-off #dro{width:0}
 }
 
 /* SAQR 3.0 — visual refinement: preserve the falcon identity, improve comfort and flow. */
+.home-tagline{color:var(--mu);font-size:12.5px;letter-spacing:.015em;margin-top:-7px}.home-hint{color:var(--mu);font-size:13.5px;line-height:1.7;margin:0 0 2px}.hero{padding-block:4px 2px}
 html,body{min-height:100%;height:100%}
 body{min-height:100dvh}
 #app{min-height:0;min-width:0}
@@ -582,11 +583,12 @@ function acts(col,m,i,last){const a=document.createElement("div");a.className="a
   if(last&&!busy&&!errMsg){const f=document.createElement("div");f.className="fu";["اشرح أكثر","اختصر","أعطني مثالاً"].forEach(x=>{const b=document.createElement("button");b.textContent=x;b.onclick=()=>go(x);f.appendChild(b)});col.appendChild(f)}}
 function uacts(col,i){const a=document.createElement("div");a.className="acts";actBtn(a,"edit","تعديل الرسالة",()=>startEdit(i));col.appendChild(a)}
 function startEdit(i){if(busy)return;editIdx=i;t.value=S.hist[i].content;grow();$("edtag").hidden=false;t.focus();setSend()}
-const CARDS=[["feather",0,"اكتب لي قصيدة","أبيات راقية عن أي موضوع"],["doc",7,"لخّص نصاً أو ملفاً","الصق النص أو ارفع PDF"],["scan","img","افهم صورة","ارفع صورة وأقرأ لك ما فيها"],["code",2,"ساعدني في البرمجة","اكتب كوداً أو صحّح خطأ"],["layers",16,"المجلس","ثلاث آراء وخلاصة لقرارك"],["star","tpl","تهاني وخطابات ومقابلات","قوالب جاهزة تناسب مناسباتك"]];
-function greet(){const hr=document.createElement("div");hr.className="hero";hr.innerHTML='<i class="mk"></i><b>SAQR AI</b>';$("log").appendChild(hr);const o=botRow("هلا والله! أنا صقر، مساعدك الذكي. وش تبغى نسوي اليوم؟",false,true);
+const CARDS=[["feather",0,"الكتابة والإبداع","اكتب أو حسّن نصاً بأسلوبك"],["doc",7,"الملفات والتلخيص","لخّص نصاً أو مستنداً"],["scan","img","فهم الصور","ارفع صورة واسأل عنها"],["code",2,"البرمجة والتطوير","اكتب كوداً أو أصلح خطأ"],["globe","search","البحث والمعرفة","ابحث عن معلومات ومصادر"],["layers","studio","استوديو صقر","اجمع أدواتك وأنجز مهامك"]];
+function greet(){const hr=document.createElement("div");hr.className="hero";hr.innerHTML='<i class="mk"></i><b>SAQR AI</b>';const tagline=document.createElement("small");tagline.className="home-tagline";tagline.textContent="ذكاء عملي بهوية صقر";hr.appendChild(tagline);$("log").appendChild(hr);const o=botRow("هلا والله! وش ودك تنجز اليوم؟",false,true);
+  const hint=document.createElement("p");hint.className="home-hint";hint.textContent="اكتب طلبك مباشرة أو اختر المجال اللي تبي تبدأ منه.";o.col.appendChild(hint);
   const g=document.createElement("div");g.className="cards";
-  CARDS.forEach(([i,k,n,d])=>{const b=document.createElement("button");b.className="cd";b.innerHTML='<span class="ci">'+ic(i,22)+'</span><span><b></b><small></small></span>';b.querySelector("b").textContent=n;b.querySelector("small").textContent=d;
-    b.onclick=()=>{if(k==="img")$("fi").click();else if(k==="tpl")discover();else pick(TOOLS[k])};g.appendChild(b)});
+  CARDS.forEach(([i,k,n,d])=>{const b=document.createElement("button");b.className="cd";b.type="button";b.innerHTML='<span class="ci">'+ic(i,22)+'</span><span><b></b><small></small></span>';b.querySelector("b").textContent=n;b.querySelector("small").textContent=d;
+    b.onclick=()=>{if(k==="img")$("fi").click();else if(k==="search")liveSearch();else if(k==="studio")toolsSheet();else pick(TOOLS[k])};g.appendChild(b)});
   o.col.appendChild(g)}
 function render(pop){const log=$("log");log.textContent="";log.classList.toggle("empty",!S.hist.length&&!queued);
   if(!S.hist.length&&!queued)greet();
