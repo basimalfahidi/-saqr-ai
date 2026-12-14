@@ -503,7 +503,7 @@ function settings(){sheet("الإعدادات",b=>{
   else{const n=document.createElement("p");n.className="note";n.style.marginTop="8px";n.textContent="لتثبيت التطبيق: من متصفحك اختر «إضافة إلى الشاشة الرئيسية».";b.appendChild(n)}
   btn(b,"تصدير المحادثة الحالية",()=>{closeAll();exportChat()});
   btn(b,"حذف كل بياناتي من هذا الجهاز",()=>{if(confirm("سيتم حذف كل المحادثات والإعدادات والذاكرة من هذا الجهاز. متأكد؟")){try{localStorage.removeItem("nakhla")}catch(e){}location.reload()}},"red")})}
-function newChat(){if(busy)return;save();S.hist=[];S.sid=null;editIdx=null;$("edtag").hidden=true;errMsg=null;save();render();closeAll()}
+function about(){sheet("عن صقر",b=>{const logo=document.createElement("div");logo.className="hero";const mark=document.createElement("i");mark.className="mk";const name=document.createElement("b");name.textContent="SAQR AI";logo.append(mark,name);b.appendChild(logo);sec(b,"مساعدك الذكي");const p=document.createElement("p");p.className="note";p.textContent="صقر مساعد ذكاء اصطناعي صُمّم ليكون رفيقك في المحادثة والكتابة والتعلّم والبرمجة.";b.appendChild(p);sec(b,"المؤسس والمطور");const credit=document.createElement("p");credit.className="note";credit.style.fontSize="17px";credit.style.fontWeight="700";credit.textContent="باسم الفهيدي";b.appendChild(credit);const role=document.createElement("p");role.className="note";role.textContent="مؤسس ومطور SAQR AI · المملكة العربية السعودية";b.appendChild(role);const v=document.createElement("p");v.className="note";v.textContent="الإصدار 2.0";b.appendChild(v)})}\nfunction newChat(){if(busy)return;save();S.hist=[];S.sid=null;editIdx=null;$("edtag").hidden=true;errMsg=null;save();render();closeAll()}
 function drawer(keep){const d=$("drw");d.textContent="";
   const h=document.createElement("div");h.className="dh";h.innerHTML='<i class="mk"></i><span>SAQR AI</span>';
   const x=document.createElement("button");x.className="ib";x.innerHTML=ic("x",22);x.setAttribute("aria-label","إغلاق");x.onclick=closeSide;h.appendChild(x);
@@ -512,7 +512,7 @@ function drawer(keep){const d=$("drw");d.textContent="";
   const inp=document.createElement("input");inp.className="si";inp.placeholder="ابحث في المحادثات";inp.value=sideQ;
   const list=document.createElement("div");list.className="cl";
   const bt=document.createElement("div");bt.className="bt";
-  bt.append(mkRow("compass","أدوات صقر",via(discover)),mkRow("star","المفضلة",via(favs)),mkRow("layers","الباقات",via(plansSheet),"قريبًا"),mkRow("sliders","الإعدادات",via(settings)),mkRow("user","ضيف · تسجيل الدخول",via(loginSheet)));
+  bt.append(mkRow("compass","أدوات صقر",via(discover)),mkRow("star","المفضلة",via(favs)),mkRow("layers","الباقات",via(plansSheet),"قريبًا"),mkRow("info","عن صقر",via(about)),mkRow("sliders","الإعدادات",via(settings)),mkRow("user","ضيف · تسجيل الدخول",via(loginSheet)));
   d.append(h,mkRow("edit","محادثة جديدة",newChat,null,"pri"),inp,list,bt);
   const fill=()=>{const f=inp.value;list.textContent="";const it=S.oasis.filter(c=>!f||c.title.includes(f)||c.hist.some(m=>m.content.includes(f))).sort((a,b)=>(b.pin?1:0)-(a.pin?1:0)||b.ts-a.ts);
     if(!it.length){const e=document.createElement("p");e.className="empty";e.textContent=S.oasis.length?"ما لقيت نتائج":"ما عندك محادثات بعد";list.appendChild(e);return}
