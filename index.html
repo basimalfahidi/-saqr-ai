@@ -906,7 +906,7 @@ function saqrStudioConvert(){
 }
 function saqrStudioHijri(){
   sheet("التاريخ الهجري والميلادي",b=>{
-    const input=document.createElement("input");input.type="date";input.value=new Date().toISOString().slice(0,10);input.style.cssText="width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);font:inherit;margin:10px 0";
+    const input=document.createElement("input");input.type="date";const today=new Date();input.value=[today.getFullYear(),String(today.getMonth()+1).padStart(2,"0"),String(today.getDate()).padStart(2,"0")].join("-");input.style.cssText="width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);font:inherit;margin:10px 0";
     const g=document.createElement("h3"),h=document.createElement("h3");g.style.margin="14px 0";h.style.margin="14px 0";
     const show=()=>{if(!input.value)return;const d=new Date(input.value+"T12:00:00");g.textContent="الميلادي: "+new Intl.DateTimeFormat("ar-SA",{dateStyle:"full"}).format(d);try{h.textContent="الهجري (أم القرى): "+new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura",{dateStyle:"full"}).format(d)}catch(e){h.textContent="التقويم الهجري غير مدعوم في هذا المتصفح"}};
     input.onchange=show;b.append(input,g,h);show();
