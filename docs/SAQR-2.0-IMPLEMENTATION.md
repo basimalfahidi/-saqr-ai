@@ -18,9 +18,13 @@ Development is taking place on `saqr-v2-development`, branched from the current 
 5. **Agent workflow:** plan -> proposed changes/diff -> explicit approval -> isolated execution/tests -> approval before deployment. No autonomous destructive changes or publishing.
 6. **Quality and release:** security review, mobile/PWA checks, health checks, and deployment validation.
 
-## Current status
-- Development branch created.
-- Supabase schema and environment template are being added.
-- No Supabase project credentials have been supplied, so authentication and database connectivity cannot be activated yet.
-- Payments remain out of scope until the user requests them.
-- External image, search, and voice providers have not been selected or configured yet.
+## Current status — 2026-12-14
+- Development branch: `saqr-v2-development`; production `main` remains unchanged.
+- Supabase project URL and public publishable key are configured in the browser client. No service-role key is stored in the repository.
+- Email/password sign-up, sign-in, session persistence, and sign-out UI are implemented against Supabase Auth.
+- Google and Apple OAuth entry points are present; each provider still requires its provider credentials and enablement in the Supabase dashboard.
+- The database schema includes profiles, user preferences, conversations, and messages with row-level security. Conversation synchronization from the browser is not implemented yet.
+- Server-side verification of Supabase access tokens is not implemented yet; the current Gemini chat endpoint remains IP-limited and does not bind usage to an authenticated user.
+- Payments remain deferred. Plus/Pro plans are display-only and no checkout or billing is enabled.
+- Image generation, live web search, Word processing, speech/voice, and document/presentation generation remain unavailable until their providers and tests are completed.
+- The login UI and source files have been inspected on GitHub, but a full browser/mobile runtime test has not yet been performed. No production deployment has been made.
