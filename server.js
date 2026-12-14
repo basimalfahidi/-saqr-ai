@@ -328,6 +328,38 @@ async function agentPlan(req, res) {
   }
 }
 
+async function liveSearchRoute(req, res) {
+  if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
+  const ip = getIp(req);
+  if (limited(ip)) return send(res, 429, { error: 'وصلت الحد اليومي. ارجع بكرة 🦅' });
+  let b;
+  try { b = JSON.parse(await readBody(req)); } catch { return send(res, 400, { error: 'طلب البحث غير صالح' }); }
+  const q = typeof (b && b.query) === 'string' ? b.query.trim() : '';
+  if (!q || q.length > 1200) return send(res, 400, { error: 'اكتب عبارة بحث واضحة (حتى 1200 حرف)' });
+  if (!GEMINI_KEY) return send(res, 503, { error: 'البحث المباشر يحتاج GEMINI_API_KEY على الخادم' });
+  try {
+    const r = await fetch(gUrl('generateContent'), {
+      method: 'POST', signal: AbortSignal.timeout(60000), headers: gHeaders(),
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SAQR_SYSTEM + ' أنت الآن تجري بحثاً مباشراً على الويب. لخّص أحدث المعلومات المتاحة بالعربية السعودية، وميّز الحقائق عن الاستنتاجات، ولا تخترع مصادر أو روابط.' }] },
+        contents: [{ role: 'user', parts: [{ text: 'ابحث في الويب عن: ' + q + '\\nقدّم خلاصة واضحة، ثم اذكر أهم المصادر التي أعادها محرك البحث.' }] }],
+        tools: [{ google_search: {} }]
+      })
+    });
+    let j = {}; try { j = await r.json(); } catch {}
+    if (!r.ok) throw new UpstreamError('gemini search ' + r.status, r.status);
+    const answer = textOf(j).trim();
+    const meta = j.candidates && j.candidates[0] && j.candidates[0].groundingMetadata;
+    const chunks = meta && Array.isArray(meta.groundingChunks) ? meta.groundingChunks : [];
+    const sources = chunks.map(x => x.web).filter(x => x && x.uri).slice(0, 8).map(x => ({ title: x.title || x.uri, url: x.uri }));
+    if (!answer) return send(res, 502, { error: 'ما وصلنا رد من البحث. جرّب صياغة ثانية.' });
+    return send(res, 200, { ok: true, answer, sources, searched: true });
+  } catch (e) {
+    console.error('live search: ' + e.message);
+    return send(res, e.status === 429 ? 429 : 502, { error: e.status === 429 ? 'وصلنا حد استخدام البحث. جرّب بعد قليل.' : 'تعذّر إكمال البحث المباشر الآن.' });
+  }
+}
+
 async function chat(req, res) {
   if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
   const ip = getIp(req);
@@ -388,6 +420,7 @@ http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
   if (url.pathname === '/api/account/me' || url.pathname === '/api/conversations' || /^\/api\/conversations\/[0-9a-f-]{36}\/messages$/i.test(url.pathname)) return accountRoute(req, res, url);
+  if (req.method === 'POST' && url.pathname === '/api/search') return liveSearchRoute(req, res);
   if (req.method === 'POST' && url.pathname === '/api/chat') return chat(req, res);
   if (req.method === 'POST' && url.pathname === '/api/agent/plan') return agentPlan(req, res);
   if (req.method === 'POST' && url.pathname === '/api/agent/workspaces') return workspaceCreate(req, res);
