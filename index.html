@@ -398,7 +398,7 @@ body{letter-spacing:0}
   #dock{width:min(100%,900px);margin-inline:auto;padding:0 26px 14px}
   #f{border-radius:25px;min-height:66px}
   #f textarea{padding-block:18px}
-  body.saqr-side-collapsed #dro{width:0;min-width:0;border:0;overflow:hidden}
+  body.sb-off #dro{width:0;min-width:0;border:0;overflow:hidden}
 }
 @media(max-width:899px){
   #dro{z-index:30}
@@ -1070,15 +1070,6 @@ function exportChatWord(h){
       rail.hidden=false;
       drawer();
       rail.classList.add("open");
-    }
-    const menu=document.getElementById("menu");
-    if(menu&&!menu.dataset.saqrBound){
-      menu.dataset.saqrBound="1";
-      menu.addEventListener("click",function(){
-        if(window.matchMedia("(min-width:900px)").matches){
-          document.body.classList.toggle("saqr-side-collapsed");
-        }
-      },true);
     }
     window.addEventListener("resize",()=>{
       if(window.matchMedia("(min-width:900px)").matches){
