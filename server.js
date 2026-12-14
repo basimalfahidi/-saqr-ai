@@ -146,6 +146,12 @@ async function authenticatedUser(req) {
     return { user, token };
   } catch { return { error: 'تعذر الاتصال بخدمة الحسابات', status: 502 }; }
 }
+async function requireApiUser(req, res) {
+  const auth = await authenticatedUser(req);
+  if (auth.error) { send(res, auth.status, { error: auth.error }); return null; }
+  return auth;
+}
+
 async function supabaseRest(user, token, table, query, method, body) {
   const url = SUPABASE_URL + '/rest/v1/' + table + (query ? '?' + query : '');
   const headers = { apikey: SUPABASE_ANON_KEY, authorization: 'Bearer ' + token, accept: 'application/json' };
@@ -198,7 +204,7 @@ async function accountRoute(req, res, url) {
   }
 }
 
-function send(res, code, obj) { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(obj)); }
+function send(res, code, obj) { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'x-frame-options': 'DENY', 'permissions-policy': 'camera=(self), microphone=(self), geolocation=()' }); res.end(JSON.stringify(obj)); }
 function readBody(req) {
   return new Promise((ok, no) => {
     let s = '', n = 0;
@@ -254,6 +260,8 @@ function cleanupWorkspaces() {
 }
 const cleanupTimer = setInterval(cleanupWorkspaces, 10 * 60 * 1000); cleanupTimer.unref();
 function workspaceCreate(req, res) {
+  const auth = await requireApiUser(req, res);
+  if (!auth) return;
   if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
   if (limited(getIp(req))) return send(res, 429, { error: 'وصلت الحد اليومي. ارجع بكرة 🦅' });
   const id = crypto.randomBytes(18).toString('hex'), token = crypto.randomBytes(32).toString('hex');
@@ -317,6 +325,8 @@ async function workspaceRoute(req, res, url) {
 }
 
 async function agentPlan(req, res) {
+  const auth = await requireApiUser(req, res);
+  if (!auth) return;
   if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
   const ip = getIp(req);
   if (limited(ip)) return send(res, 429, { error: 'وصلت الحد اليومي. ارجع بكرة 🦅' });
@@ -343,6 +353,8 @@ async function agentPlan(req, res) {
 }
 
 async function liveSearchRoute(req, res) {
+  const auth = await requireApiUser(req, res);
+  if (!auth) return;
   if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
   const ip = getIp(req);
   if (limited(ip)) return send(res, 429, { error: 'وصلت الحد اليومي. ارجع بكرة 🦅' });
@@ -375,6 +387,8 @@ async function liveSearchRoute(req, res) {
 }
 
 async function imageGenerationRoute(req, res) {
+  const auth = await requireApiUser(req, res);
+  if (!auth) return;
   if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
   const ip = getIp(req);
   if (limited(ip)) return send(res, 429, { error: 'وصلت الحد اليومي. ارجع بكرة 🦅' });
@@ -416,6 +430,8 @@ async function imageGenerationRoute(req, res) {
 }
 
 async function chat(req, res) {
+  const auth = await requireApiUser(req, res);
+  if (!auth) return;
   if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
   const ip = getIp(req);
   if (limited(ip)) return send(res, 429, { error: 'وصلت الحد اليومي. ارجع بكرة 🦅' });
@@ -491,7 +507,7 @@ http.createServer(async (req, res) => {
   if (!name) return send(res, 404, { error: 'غير موجود' });
   fs.readFile(path.join(ROOT, name), (e, data) => {
     if (e) return send(res, 404, { error: 'غير موجود' });
-    res.writeHead(200, { 'content-type': TYPES[path.extname(name)] || 'application/octet-stream' });
+    res.writeHead(200, { 'content-type': TYPES[path.extname(name)] || 'application/octet-stream', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'x-frame-options': 'DENY', 'permissions-policy': 'camera=(self), microphone=(self), geolocation=()', 'cache-control': name === 'index.html' ? 'no-store' : 'public, max-age=3600' });
     res.end(data);
   });
 }).listen(PORT, '0.0.0.0', () => console.log('صقر يحلّق على المنفذ ' + PORT + ' | المزوّد: ' + (provider() || 'غير مضبوط')));
