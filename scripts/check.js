@@ -14,6 +14,12 @@ for (const route of ['chat', 'liveSearchRoute', 'imageGenerationRoute', 'agentPl
   if (!pattern.test(server)) throw new Error('Missing authentication gate: ' + route);
 }
 if (!html.includes('toolSearch.addEventListener')) throw new Error('Missing Studio tool search filter');
+const studioStart = html.indexOf('function toolsSheet(){');
+const studioEnd = html.indexOf('function ', studioStart + 20);
+const studioSource = html.slice(studioStart, studioEnd > studioStart ? studioEnd : html.length);
+const toolEntries = [...studioSource.matchAll(/^  \["/gm)];
+if (toolEntries.length !== 15) throw new Error('Expected exactly 15 essential SAQR tools, found ' + toolEntries.length);
+if (!studioSource.includes('المحادثة هي الأساس') || !studioSource.includes('اسأل صقر مباشرة')) throw new Error('Direct general chat guidance is missing');
 if (!html.includes('function saqrStudioRunCommand')) throw new Error('Missing Studio command dispatcher');
 if (!html.includes('async function liveSearch(queryText)')) throw new Error('Live search cannot accept a Studio command');
 if (!html.includes('async function apiAuthHeaders')) throw new Error('Missing Supabase session header helper');
