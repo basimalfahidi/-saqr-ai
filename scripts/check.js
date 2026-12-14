@@ -13,7 +13,7 @@ for (const route of ['chat', 'liveSearchRoute', 'imageGenerationRoute', 'agentPl
   const pattern = new RegExp('async function ' + route + '\\(req, res\\)\\s*\\{\\s*const auth = await requireApiUser\\(req, res\\);\\s*if \\(!auth\\) return;');
   if (!pattern.test(server)) throw new Error('Missing authentication gate: ' + route);
 }
-if (!html.includes('toolSearch.addEventListener')) throw new Error('Missing Studio tool search filter');
+if (!html.includes('search.addEventListener')) throw new Error('Missing Studio tool search filter');
 const studioStart = html.indexOf('function toolsSheet(){');
 const studioEnd = html.indexOf('function ', studioStart + 20);
 const studioSource = html.slice(studioStart, studioEnd > studioStart ? studioEnd : html.length);
