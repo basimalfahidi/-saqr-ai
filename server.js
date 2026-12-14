@@ -2,6 +2,7 @@
 // الواجهة على GitHub Pages تتصل بهذا الخادم. المزوّد الافتراضي: Google Gemini (مستوى مجاني).
 // يدعم: رد متدفق (SSE)، صور وPDF، عدّاد الاستخدام. لا يُستخدم OpenAI إطلاقاً.
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
+const mammoth = require('mammoth');
 
 const PORT = process.env.PORT || 3000;
 const LIMIT = +process.env.DAILY_LIMIT || 40;
@@ -20,7 +21,8 @@ const CLAUDE_MODEL = process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5';
 const MAX_BODY = 9e6;           // حجم الطلب الأقصى (بايت)
 const MAX_FILE_CHARS = 6.5e6;   // مجموع base64 للمرفقات (تقريباً 4.8MB فعلية)
 const FILE_TYPES = { 'image/jpeg': b => b[0] === 0xFF && b[1] === 0xD8, 'image/png': b => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47,
-  'image/webp': b => b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP', 'application/pdf': b => b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46 };
+  'image/webp': b => b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP', 'application/pdf': b => b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46,
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': b => b[0] === 0x50 && b[1] === 0x4B && b[2] === 0x03 && b[3] === 0x04 };
 
 const ROOT = __dirname;
 const WORK_ROOT = path.join(require('os').tmpdir(), 'saqr-workspaces');
@@ -76,18 +78,30 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 const SAQR_SYSTEM = 'أنت صقر، وكيل ومساعد ذكي. مطورك ومؤسسك هو باسم الفهيدي. إذا سألك المستخدم من مطورك أو من مؤسسك أو من صنعك أو من صاحب SAQR AI، فأجب بوضوح: مطوري ومؤسسي هو باسم الفهيدي. لا تنسب تطويرك إلى شخص آخر. تحدث بالعربية باللهجة السعودية الطبيعية فقط، واستخدم الفصحى للمصطلحات التقنية عند الحاجة. كن صريحاً بشأن ما تستطيع وما لا تستطيع تنفيذه. لا تدّعِ تنفيذ عمليات أو إنشاء ملفات أو اختبار أكواد ما لم يحدث ذلك فعلاً. لا تطلب أسراراً أو مفاتيح API من المستخدم. عند التعامل مع ملفات أو أكواد، أعطِ الأولوية للأمان وعدم حذف بيانات المستخدم.';
 
-function geminiBody(msgs, systemText) {
-  return JSON.stringify({ systemInstruction: { parts: [{ text: systemText || SAQR_SYSTEM }] }, contents: msgs.map(m => ({
-    role: m.role === 'assistant' ? 'model' : 'user',
-    parts: [{ text: m.content || ' ' }].concat((m.files || []).map(f => ({ inline_data: { mime_type: f.mime, data: f.data } }))),
-  })) });
+async function geminiBody(msgs, systemText) {
+  const contents = [];
+  for (const m of msgs) {
+    const parts = [{ text: m.content || ' ' }];
+    for (const f of (m.files || [])) {
+      if (f.mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+        const extracted = await mammoth.extractRawText({ buffer: Buffer.from(f.data, 'base64') });
+        const docText = String(extracted.value || '').slice(0, 100000);
+        if (!docText.trim()) throw new UpstreamError('ملف Word فارغ أو تعذّرت قراءة نصه', 400);
+        parts.push({ text: '\n\nمحتوى ملف Word (' + String(f.name || 'document.docx').slice(0, 120) + '):\n' + docText });
+      } else {
+        parts.push({ inline_data: { mime_type: f.mime, data: f.data } });
+      }
+    }
+    contents.push({ role: m.role === 'assistant' ? 'model' : 'user', parts });
+  }
+  return JSON.stringify({ systemInstruction: { parts: [{ text: systemText || SAQR_SYSTEM }] }, contents });
 }
 const gUrl = m => `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:${m}`;
 const gHeaders = () => ({ 'content-type': 'application/json', 'x-goog-api-key': GEMINI_KEY });
 const textOf = j => ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(p => p.text || '').join('');
 
 async function geminiFetch(endpoint, msgs, signal, systemText) {
-  const body = geminiBody(msgs, systemText);
+  const body = await geminiBody(msgs, systemText);
   for (let attempt = 0; ; attempt++) {
     const r = await fetch(gUrl(endpoint), { method: 'POST', signal, headers: gHeaders(), body });
     if (r.ok) return r;
