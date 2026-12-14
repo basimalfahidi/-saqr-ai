@@ -4,7 +4,8 @@
   "description": "صقر - مساعد ذكاء اصطناعي مع مساحة ملفات مؤقتة آمنة",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "check": "node scripts/check.js"
   },
   "engines": {
     "node": ">=18"
