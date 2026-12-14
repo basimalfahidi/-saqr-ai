@@ -686,11 +686,28 @@ async function makeCard(text){
   x.font="500 30px Tajawal, sans-serif";x.fillStyle="#6f6f6f";x.textAlign="center";x.fillText("صُنع بواسطة صقر",W/2,H-70);
   return new Promise(r=>cv.toBlob(r,"image/png"))}
 async function shareCard(text){try{const b=await makeCard(text),f=new File([b],"saqr.png",{type:"image/png"});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else download("saqr.png",b)}catch(e){if(!(e&&e.name==="AbortError"))toast("تعذّر إنشاء البطاقة")}}
+
+function htmlEscape(v){return String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
+function exportChatWord(h){
+  const messages=h||S.hist;if(!messages.length){toast("ما فيه محادثة للتصدير");return}
+  const body=messages.map(m=>'<section><h2>'+(m.role==="user"?"أنا":"صقر")+'</h2><p>'+htmlEscape(m.content).replace(/\n/g,"<br>")+'</p></section>').join("");
+  const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>محادثة صقر</title><style>body{font-family:Arial,Tahoma,sans-serif;direction:rtl;line-height:1.9;margin:36px;color:#111}h1{border-bottom:2px solid #111;padding-bottom:12px}section{margin:24px 0;padding:16px;border:1px solid #ddd;border-radius:10px}h2{font-size:18px}p{white-space:normal}</style></head><body><h1>محادثة SAQR AI</h1>'+body+'</body></html>';
+  download("saqr-chat.doc",new Blob(["\ufeff",html],{type:"application/msword;charset=utf-8"}))
+}
+function exportChatPdf(h){
+  const messages=h||S.hist;if(!messages.length){toast("ما فيه محادثة للتصدير");return}
+  const body=messages.map(m=>'<section><h2>'+(m.role==="user"?"أنا":"صقر")+'</h2><p>'+htmlEscape(m.content).replace(/\n/g,"<br>")+'</p></section>').join("");
+  const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>محادثة صقر</title><style>body{font-family:Arial,Tahoma,sans-serif;direction:rtl;line-height:1.9;color:#111}h1{border-bottom:2px solid #111;padding-bottom:12px}section{margin:20px 0;padding:14px;border:1px solid #ddd;border-radius:8px;break-inside:avoid}h2{font-size:17px}p{white-space:normal}@media print{body{margin:15mm}section{break-inside:avoid}}</style></head><body><h1>محادثة SAQR AI</h1>'+body+'</body></html>';
+  const w=window.open("","_blank");if(!w){toast("اسمح بفتح النوافذ المنبثقة ثم جرّب مرة ثانية");return}
+  w.document.open();w.document.write(html);w.document.close();w.onload=()=>{w.focus();w.print()}
+}
 function shareSheet(m){sheet("مشاركة",b=>{
   btn(b,"مشاركة النص",async()=>{closeAll();try{if(navigator.share)await navigator.share({text:m.content});else{await navigator.clipboard.writeText(m.content);toast("تم نسخ النص")}}catch(e){}});
   btn(b,"حفظ كبطاقة صورة",()=>{closeAll();shareCard(m.content)});
   btn(b,"تصدير المحادثة كملف نصي",()=>{closeAll();exportChat()});
   btn(b,"تصدير بصيغة Markdown",()=>{closeAll();exportChat(S.hist,"md")});
+  btn(b,"تصدير كملف Word",()=>{closeAll();exportChatWord()});
+  btn(b,"حفظ المحادثة PDF",()=>{closeAll();exportChatPdf()});
   btn(b,"تصدير نسخة JSON",()=>{closeAll();exportChat(S.hist,"json")})})}
 function favs(){sheet("المفضلة",b=>{const it=[];S.oasis.forEach(c=>c.hist.forEach(m=>{if(m.fav)it.push([c,m])}));
   if(!it.length){const p=document.createElement("p");p.className="empty";p.textContent="ما عندك ردود مفضلة بعد.\nاضغط على النجمة تحت أي رد.";b.appendChild(p);return}
