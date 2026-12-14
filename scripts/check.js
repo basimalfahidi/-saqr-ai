@@ -37,7 +37,7 @@ if (!server.includes('RENDER_GIT_COMMIT')) throw new Error('Missing deployed bui
 if (!server.includes("'cache-control': 'no-store'")) throw new Error('Static assets may remain cached after deployment');
 const manifest = JSON.parse(fs.readFileSync('manifest.webmanifest', 'utf8'));
 for (const icon of manifest.icons || []) {
-  const iconPath = icon.src.replace(/^\\.\\//, '');
+  const iconPath = icon.src.startsWith('./') ? icon.src.slice(2) : icon.src;
   if (!fs.existsSync(iconPath)) throw new Error('Missing PWA icon asset: ' + iconPath);
 }
 if (!fs.existsSync('icon.svg')) throw new Error('Missing original SAQR logo asset');
