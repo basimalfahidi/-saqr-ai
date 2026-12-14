@@ -1060,7 +1060,7 @@ function saqrStudioRunCommand(raw){
  const value=String(raw||"").trim();if(!value)return;
  closeAll();
  if(/(?:ابحث|دور|فتش|مصادر|آخر الأخبار)/i.test(value)){
-  const query=value.replace(/^(?:يا صقر[،,: ]*)?(?:من فضلك[،,: ]*)?(?:ابحث(?: لي)?(?: عن)?|دور(?: لي)?(?: على)?|فتش(?: لي)?(?: عن)?)\\s*/i,"").trim();
+  const query=value.replace(/^(?:يا صقر[،,: ]*)?(?:من فضلك[،,: ]*)?(?:ابحث(?: لي)?(?: عن)?|دور(?: لي)?(?: على)?|فتش(?: لي)?(?: عن)?)\s*/i,"").trim();
   liveSearch(query||value);return;
  }
  go(value);
