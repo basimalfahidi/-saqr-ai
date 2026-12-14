@@ -33,6 +33,14 @@ const usedVars = [...html.matchAll(/var\(--([a-zA-Z0-9_-]+)\)/g)].map(x => x[1])
 const declaredVars = new Set([...html.matchAll(/--([a-zA-Z0-9_-]+)\s*:/g)].map(x => x[1]));
 for (const name of new Set(usedVars)) if (!declaredVars.has(name)) throw new Error('Undefined CSS variable: --' + name);
 if (!server.includes('Content-Type, Authorization, X-Workspace-Token')) throw new Error('CORS does not allow authenticated browser requests');
+if (!server.includes('RENDER_GIT_COMMIT')) throw new Error('Missing deployed build commit diagnostics');
+if (!server.includes("'cache-control': 'no-store'")) throw new Error('Static assets may remain cached after deployment');
+const manifest = JSON.parse(fs.readFileSync('manifest.webmanifest', 'utf8'));
+for (const icon of manifest.icons || []) {
+  const iconPath = icon.src.replace(/^\\.\\//, '');
+  if (!fs.existsSync(iconPath)) throw new Error('Missing PWA icon asset: ' + iconPath);
+}
+if (!fs.existsSync('icon.svg')) throw new Error('Missing original SAQR logo asset');
 if (!pkg.engines || !pkg.engines.node) throw new Error('Node engine is not declared');
 if (!html.includes('أدوات صقر') || !html.includes('const dial=')) throw new Error('Missing unified Tools navigation or Saudi dialect guidance');
 for (const designToken of ['SAQR 3.0 — visual refinement', '100dvh', 'env(safe-area-inset-top', 'env(safe-area-inset-bottom', 'prefers-reduced-motion:reduce', 'fonts.googleapis.com']) {
