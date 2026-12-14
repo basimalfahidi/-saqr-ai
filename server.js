@@ -1,7 +1,7 @@
 // خادم صقر (Render). بدون مكتبات، يحتاج Node 18 أو أحدث.
 // الواجهة على GitHub Pages تتصل بهذا الخادم. المزوّد الافتراضي: Google Gemini (مستوى مجاني).
 // يدعم: رد متدفق (SSE)، صور وPDF، عدّاد الاستخدام. لا يُستخدم OpenAI إطلاقاً.
-const http = require('http'), fs = require('fs'), path = require('path');
+const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
 const LIMIT = +process.env.DAILY_LIMIT || 40;
@@ -17,11 +17,17 @@ const CLAUDE_MODEL = process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5';
 const MAX_BODY = 9e6;           // حجم الطلب الأقصى (بايت)
 const MAX_FILE_CHARS = 6.5e6;   // مجموع base64 للمرفقات (تقريباً 4.8MB فعلية)
 const FILE_TYPES = { 'image/jpeg': b => b[0] === 0xFF && b[1] === 0xD8, 'image/png': b => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47,
-  'image/webp': b => b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46, 'application/pdf': b => b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46 };
+  'image/webp': b => b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP', 'application/pdf': b => b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46 };
 
 const ROOT = __dirname;
-const STATIC = { '/': 'index.html', '/index.html': 'index.html', '/manifest.webmanifest': 'manifest.webmanifest', '/icon.svg': 'icon.svg', '/sw.js': 'sw.js', '/icon-180.png': 'icon-180.png', '/icon-512.png': 'icon-512.png' };
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const WORK_ROOT = path.join(require('os').tmpdir(), 'saqr-workspaces');
+const WORK_TTL = 2 * 60 * 60 * 1000;
+const WORK_MAX_FILES = 8;
+const WORK_MAX_BYTES = 12 * 1024 * 1024;
+const workspaces = new Map();
+fs.mkdirSync(WORK_ROOT, { recursive: true });
+const STATIC = { '/': 'index.html', '/index.html': 'index.html', '/manifest.webmanifest': 'manifest.webmanifest', '/icon.svg': 'icon.svg', '/sw.js': 'sw.js', '/icon-180.webp': 'icon-180.webp', '/icon-512.webp': 'icon-512.webp' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp' };
 
 function originOk(o) {
   if (!o) return false;
@@ -35,7 +41,7 @@ function cors(req, res) {
   if (originOk(o)) {
     res.setHeader('Access-Control-Allow-Origin', o);
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Workspace-Token');
     res.setHeader('Access-Control-Max-Age', '86400');
   }
 }
@@ -65,8 +71,10 @@ function normalize(msgs) {
 class UpstreamError extends Error { constructor(msg, status) { super(msg); this.status = status; } }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-function geminiBody(msgs) {
-  return JSON.stringify({ contents: msgs.map(m => ({
+const SAQR_SYSTEM = 'أنت صقر، وكيل ومساعد ذكي. تحدث بالعربية باللهجة السعودية الطبيعية فقط، واستخدم الفصحى للمصطلحات التقنية عند الحاجة. كن صريحاً بشأن ما تستطيع وما لا تستطيع تنفيذه. لا تدّعِ تنفيذ عمليات أو إنشاء ملفات أو اختبار أكواد ما لم يحدث ذلك فعلاً. لا تطلب أسراراً أو مفاتيح API من المستخدم. عند التعامل مع ملفات أو أكواد، أعطِ الأولوية للأمان وعدم حذف بيانات المستخدم.';
+
+function geminiBody(msgs, systemText) {
+  return JSON.stringify({ systemInstruction: { parts: [{ text: systemText || SAQR_SYSTEM }] }, contents: msgs.map(m => ({
     role: m.role === 'assistant' ? 'model' : 'user',
     parts: [{ text: m.content || ' ' }].concat((m.files || []).map(f => ({ inline_data: { mime_type: f.mime, data: f.data } }))),
   })) });
@@ -75,8 +83,8 @@ const gUrl = m => `https://generativelanguage.googleapis.com/v1beta/models/${GEM
 const gHeaders = () => ({ 'content-type': 'application/json', 'x-goog-api-key': GEMINI_KEY });
 const textOf = j => ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(p => p.text || '').join('');
 
-async function geminiFetch(endpoint, msgs, signal) {
-  const body = geminiBody(msgs);
+async function geminiFetch(endpoint, msgs, signal, systemText) {
+  const body = geminiBody(msgs, systemText);
   for (let attempt = 0; ; attempt++) {
     const r = await fetch(gUrl(endpoint), { method: 'POST', signal, headers: gHeaders(), body });
     if (r.ok) return r;
@@ -85,17 +93,17 @@ async function geminiFetch(endpoint, msgs, signal) {
     throw new UpstreamError('gemini ' + r.status + ': ' + (j.error && j.error.message), r.status);
   }
 }
-async function callGemini(msgs) {
-  const r = await geminiFetch('generateContent', msgs, AbortSignal.timeout(60000));
+async function callGemini(msgs, systemText) {
+  const r = await geminiFetch('generateContent', msgs, AbortSignal.timeout(60000), systemText);
   const j = await r.json(), text = textOf(j).trim();
   if (!text) throw new UpstreamError('gemini: empty' + (j.promptFeedback && j.promptFeedback.blockReason ? ' (' + j.promptFeedback.blockReason + ')' : ''), 502);
   return text;
 }
-async function callClaude(msgs) {
+async function callClaude(msgs, systemText) {
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST', signal: AbortSignal.timeout(60000),
     headers: { 'content-type': 'application/json', 'x-api-key': CLAUDE_KEY, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model: CLAUDE_MODEL, max_tokens: 1024, messages: msgs.map(m => ({ role: m.role, content: m.content })) }),
+    body: JSON.stringify({ model: CLAUDE_MODEL, max_tokens: 1024, system: systemText || SAQR_SYSTEM, messages: msgs.map(m => ({ role: m.role, content: m.content })) }),
   });
   let j = {}; try { j = await r.json(); } catch {}
   if (!r.ok) throw new UpstreamError('claude ' + r.status + ': ' + (j.error && j.error.message), r.status);
@@ -134,6 +142,121 @@ function validate(b) {
   return null;
 }
 
+const AGENT_PLANNER = `أنت مخطط المهام في SAQR AI. حوّل طلب المستخدم إلى خطة تنفيذ عملية ومحددة. لا تقل إنك نفذت شيئاً. اكتب باللهجة السعودية. اذكر: الهدف، الخطوات، الملفات المتوقعة، الأدوات أو الخدمات الخارجية المطلوبة، المخاطر، وكيفية التحقق من النجاح. إذا كان الطلب يتطلب تعديل ملفات أو نشرها فاجعلها خطوات تحتاج موافقة المستخدم قبل التنفيذ. لا تفترض توفر أدوات غير موجودة.`;
+
+// مساحة ملفات مؤقتة: أسماء داخلية عشوائية، ولا يُسمح بتشغيل الملفات.
+const SAFE_EXT = new Set(['.txt','.md','.csv','.json','.html','.css','.js','.ts','.xml','.yaml','.yml','.pdf','.png','.jpg','.jpeg','.webp','.docx','.xlsx','.pptx']);
+function cleanFileName(name) {
+  if (typeof name !== 'string') return '';
+  const base = path.basename(name.replace(/\\/g, '/')).replace(/[\x00-\x1f<>:"|?*]/g, '_').trim().slice(0, 100);
+  if (!base || base === '.' || base === '..' || !SAFE_EXT.has(path.extname(base).toLowerCase())) return '';
+  return base;
+}
+function getWorkspace(id, token) {
+  const w = workspaces.get(id);
+  if (!w || w.expires < Date.now() || !token) return null;
+  const supplied = Buffer.from(String(token)); const expected = Buffer.from(w.token);
+  if (supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) return null;
+  w.expires = Date.now() + WORK_TTL;
+  return w;
+}
+function cleanupWorkspaces() {
+  const now = Date.now();
+  for (const [id, w] of workspaces) if (w.expires < now) {
+    workspaces.delete(id);
+    fs.rm(path.join(WORK_ROOT, id), { recursive: true, force: true }, () => {});
+  }
+}
+const cleanupTimer = setInterval(cleanupWorkspaces, 10 * 60 * 1000); cleanupTimer.unref();
+function workspaceCreate(req, res) {
+  if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
+  if (limited(getIp(req))) return send(res, 429, { error: 'وصلت الحد اليومي. ارجع بكرة 🦅' });
+  const id = crypto.randomBytes(18).toString('hex'), token = crypto.randomBytes(32).toString('hex');
+  const dir = path.join(WORK_ROOT, id);
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  workspaces.set(id, { token, dir, files: [], bytes: 0, expires: Date.now() + WORK_TTL });
+  return send(res, 201, { ok: true, workspace_id: id, workspace_token: token, expires_in_seconds: WORK_TTL / 1000, limits: { files: WORK_MAX_FILES, total_bytes: WORK_MAX_BYTES } });
+}
+async function workspaceRoute(req, res, url) {
+  if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
+  const parts = url.pathname.split('/').filter(Boolean);
+  const id = parts[3], action = parts[4] || '';
+  const token = req.headers['x-workspace-token'] || url.searchParams.get('token');
+  const w = getWorkspace(id, token);
+  if (!w) return send(res, 404, { error: 'مساحة العمل غير موجودة أو انتهت صلاحيتها' });
+  if (req.method === 'GET' && action === 'files') return send(res, 200, { ok: true, files: w.files.map(f => ({ name: f.name, size: f.size, type: f.type, created_at: f.created_at, download_url: `/api/agent/workspaces/${id}/download/${encodeURIComponent(f.name)}?token=${token}` })) });
+  if (req.method === 'POST' && action === 'files') {
+    let b; try { b = JSON.parse(await readBody(req)); } catch (e) { return send(res, e.message === 'big' ? 413 : 400, { error: 'الطلب غير صالح أو كبير جداً' }); }
+    if (!b || typeof b.name !== 'string' || typeof b.data !== 'string' || !/^[A-Za-z0-9+/=]+$/.test(b.data)) return send(res, 400, { error: 'بيانات الملف غير صالحة' });
+    const name = cleanFileName(b.name), ext = path.extname(name).toLowerCase();
+    if (!name) return send(res, 400, { error: 'اسم الملف أو امتداده غير مسموح' });
+    if (w.files.some(x => x.name === name)) return send(res, 409, { error: 'يوجد ملف بنفس الاسم داخل مساحة العمل' });
+    if (w.files.length >= WORK_MAX_FILES) return send(res, 400, { error: 'وصلت الحد الأعلى لعدد الملفات في مساحة العمل' });
+    const data = Buffer.from(b.data, 'base64');
+    if (!data.length || data.length > 5 * 1024 * 1024 || w.bytes + data.length > WORK_MAX_BYTES) return send(res, 413, { error: 'حجم الملف يتجاوز الحد المسموح' });
+    if (b.data.length > MAX_FILE_CHARS + 1000) return send(res, 413, { error: 'الملف كبير جداً' });
+    if (['.png','.jpg','.jpeg','.webp','.pdf'].includes(ext)) {
+      const mime = ext === '.png' ? 'image/png' : ['.jpg','.jpeg'].includes(ext) ? 'image/jpeg' : ext === '.webp' ? 'image/webp' : 'application/pdf';
+      if (!FILE_TYPES[mime](data)) return send(res, 400, { error: 'محتوى الملف لا يطابق امتداده' });
+    }
+    const stored = crypto.randomBytes(16).toString('hex') + ext;
+    fs.writeFileSync(path.join(w.dir, stored), data, { flag: 'wx', mode: 0o600 });
+    const entry = { name, stored, size: data.length, type: 'application/octet-stream', created_at: new Date().toISOString() };
+    w.files.push(entry); w.bytes += data.length;
+    return send(res, 201, { ok: true, file: { name, size: entry.size, type: entry.type } });
+  }
+  if (req.method === 'POST' && action === 'artifacts') {
+    let b; try { b = JSON.parse(await readBody(req)); } catch { return send(res, 400, { error: 'الطلب غير صالح' }); }
+    const name = cleanFileName(b && b.name);
+    if (!name || typeof b.content !== 'string') return send(res, 400, { error: 'اسم الملف أو محتواه غير صالح' });
+    if (w.files.some(x => x.name === name)) return send(res, 409, { error: 'يوجد ملف بنفس الاسم داخل مساحة العمل' });
+    const data = Buffer.from(b.content, 'utf8');
+    if (!data.length || data.length > 2 * 1024 * 1024 || w.bytes + data.length > WORK_MAX_BYTES || w.files.length >= WORK_MAX_FILES) return send(res, 413, { error: 'الملف يتجاوز حدود مساحة العمل' });
+    const ext = path.extname(name).toLowerCase();
+    if (['.png','.jpg','.jpeg','.webp','.pdf','.docx','.xlsx','.pptx'].includes(ext)) return send(res, 400, { error: 'إنشاء هذا النوع من الملفات يحتاج مولّد مستندات مخصص. تقدر تنشئ TXT أو MD أو CSV أو JSON أو ملفات نصية.' });
+    const stored = crypto.randomBytes(16).toString('hex') + ext;
+    fs.writeFileSync(path.join(w.dir, stored), data, { flag: 'wx', mode: 0o600 });
+    w.files.push({ name, stored, size: data.length, type: 'text/plain; charset=utf-8', created_at: new Date().toISOString() }); w.bytes += data.length;
+    return send(res, 201, { ok: true, file: { name, size: data.length }, download_url: `/api/agent/workspaces/${id}/download/${encodeURIComponent(name)}?token=${token}` });
+  }
+  if (req.method === 'GET' && action === 'download' && parts[5]) {
+    let name; try { name = decodeURIComponent(parts.slice(5).join('/')); } catch { return send(res, 400, { error: 'اسم ملف غير صالح' }); }
+    const f = w.files.find(x => x.name === name);
+    if (!f) return send(res, 404, { error: 'الملف غير موجود' });
+    const filePath = path.join(w.dir, f.stored);
+    if (!fs.existsSync(filePath)) return send(res, 404, { error: 'انتهت صلاحية الملف' });
+    res.writeHead(200, { 'content-type': f.type, 'content-length': f.size, 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(f.name)}`, 'x-content-type-options': 'nosniff', 'cache-control': 'no-store' });
+    return fs.createReadStream(filePath).pipe(res);
+  }
+  return send(res, 404, { error: 'المسار غير موجود' });
+}
+
+async function agentPlan(req, res) {
+  if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
+  const ip = getIp(req);
+  if (limited(ip)) return send(res, 429, { error: 'وصلت الحد اليومي. ارجع بكرة 🦅' });
+  let b;
+  try { b = JSON.parse(await readBody(req)); } catch (e) { return send(res, e.message === 'big' ? 413 : 400, { error: 'طلب غير صالح' }); }
+  if (!b || typeof b.task !== 'string' || !b.task.trim() || b.task.length > 5000) return send(res, 400, { error: 'اكتب المهمة بوضوح (حتى 5000 حرف)' });
+  const files = Array.isArray(b.files) ? b.files : [];
+  if (files.length > 3) return send(res, 400, { error: 'الحد الأعلى 3 ملفات' });
+  let chars = 0;
+  for (const f of files) {
+    if (!f || !FILE_TYPES[f.mime] || typeof f.data !== 'string' || !/^[A-Za-z0-9+/=]+$/.test(f.data)) return send(res, 400, { error: 'نوع الملف غير مدعوم' });
+    chars += f.data.length;
+    if (chars > MAX_FILE_CHARS || !FILE_TYPES[f.mime](Buffer.from(f.data.slice(0, 24), 'base64'))) return send(res, 400, { error: 'الملف كبير أو لا يطابق نوعه' });
+  }
+  if (!GEMINI_KEY) return send(res, 503, { error: 'ميزة تخطيط المهام تحتاج GEMINI_API_KEY على الخادم' });
+  const msgs = [{ role: 'user', content: 'المهمة المطلوبة:\n' + b.task.trim(), files }];
+  try {
+    const plan = await callGemini(msgs, AGENT_PLANNER + '\n' + SAQR_SYSTEM);
+    return send(res, 200, { ok: true, status: 'planned', plan, files_received: files.length, note: 'هذه خطة فقط؛ لم يتم تعديل الملفات أو تشغيل أكواد أو نشر أي شيء.' });
+  } catch (e) {
+    console.error('agent plan: ' + e.message);
+    return send(res, e.status === 429 ? 429 : 502, { error: e.status === 429 ? 'وصلنا حد استخدام Gemini. جرّب بعد قليل.' : 'تعذّر إعداد خطة المهمة' });
+  }
+}
+
 async function chat(req, res) {
   if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
   const ip = getIp(req);
@@ -149,7 +272,7 @@ async function chat(req, res) {
   if (p === 'claude' && msgs.some(m => m.files)) return send(res, 400, { error: 'المرفقات تحتاج Gemini' });
   try {
     if (b.stream) return await streamChat(p, msgs, req, res);
-    send(res, 200, { text: p === 'gemini' ? await callGemini(msgs) : await callClaude(msgs), model: p === 'gemini' ? GEMINI_MODEL : CLAUDE_MODEL });
+    send(res, 200, { text: p === 'gemini' ? await callGemini(msgs) : await callClaude(msgs, SAQR_SYSTEM), model: p === 'gemini' ? GEMINI_MODEL : CLAUDE_MODEL });
   } catch (e) {
     console.error(e.message);
     if (res.headersSent) return;
@@ -161,11 +284,11 @@ async function chat(req, res) {
 const sse = (res, o) => res.write('data: ' + JSON.stringify(o) + '\n\n');
 async function streamChat(p, msgs, req, res) {
   const head = { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache, no-transform', 'x-accel-buffering': 'no' };
-  if (p === 'claude') { const t = await callClaude(msgs); res.writeHead(200, head); sse(res, { t }); sse(res, { done: true }); return res.end(); }
+  if (p === 'claude') { const t = await callClaude(msgs, SAQR_SYSTEM); res.writeHead(200, head); sse(res, { t }); sse(res, { done: true }); return res.end(); }
   const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 90000);
   res.on('close', () => { if (!res.writableEnded) ctl.abort(); });
   try {
-    const r = await geminiFetch('streamGenerateContent?alt=sse', msgs, ctl.signal);   // أخطاء ما قبل البث تُعالج في chat()
+    const r = await geminiFetch('streamGenerateContent?alt=sse', msgs, ctl.signal, SAQR_SYSTEM);   // أخطاء ما قبل البث تُعالج في chat()
     res.writeHead(200, head);
     const rd = r.body.getReader(), dec = new TextDecoder();
     let buf = '', any = false;
@@ -194,9 +317,12 @@ http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
   if (req.method === 'POST' && url.pathname === '/api/chat') return chat(req, res);
+  if (req.method === 'POST' && url.pathname === '/api/agent/plan') return agentPlan(req, res);
+  if (req.method === 'POST' && url.pathname === '/api/agent/workspaces') return workspaceCreate(req, res);
+  if (url.pathname.startsWith('/api/agent/workspaces/')) return workspaceRoute(req, res, url);
   if (req.method === 'GET' && url.pathname === '/api/health') {
     const p = provider();
-    return send(res, 200, { ok: true, service: 'saqr', provider: p, model: p === 'gemini' ? GEMINI_MODEL : p === 'claude' ? CLAUDE_MODEL : null, models: p ? [p] : [], time: new Date().toISOString() });
+    return send(res, 200, { ok: true, service: 'saqr', agent: { planner: !!GEMINI_KEY, execution: false, file_workspace: true, file_workspace_ttl_seconds: WORK_TTL / 1000, file_workspace_max_files: WORK_MAX_FILES, file_workspace_max_bytes: WORK_MAX_BYTES }, provider: p, model: p === 'gemini' ? GEMINI_MODEL : p === 'claude' ? CLAUDE_MODEL : null, models: p ? [p] : [], time: new Date().toISOString() });
   }
   if (req.method === 'GET' && url.pathname === '/api/usage') return send(res, 200, { used: Math.min(hits.get(dayKey(getIp(req))) || 0, LIMIT), limit: LIMIT });
   if (req.method !== 'GET') return send(res, 405, { error: 'غير مسموح' });
