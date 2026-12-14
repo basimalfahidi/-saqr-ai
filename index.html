@@ -506,6 +506,8 @@ async function run(text,files){
   const l=S.hist[S.hist.length-1];if(speakNext&&l&&l.role==="assistant")speak(l.content);speakNext=false;
   if(queued&&!errMsg){const q2=queued;queued=null;run(q2.text,q2.files)}}
 function go(x){x=(x||"").trim();if(!x&&!pend.length)return;if(!x)x="حلّل هذا الملف ولخّص أهم ما فيه";
+  const wantsImage=/(?:أنشئ|انشئ|اصنع|صمّم|صمم|ارسم|ولّد|ولد|سو[ّي]|ابتكر|توليد)\\s*(?:لي\\s*)?(?:صورة|صور|تصميم)|(?:صورة|صور)\\s*(?:من|لـ|عن|تُظهر|تظهر)/i.test(x);
+  if(wantsImage&&!busy&&!pend.length){const imagePrompt=x.replace(/^(?:يا صقر[،,: ]*)?(?:من فضلك[،,: ]*)?(?:أنشئ|انشئ|اصنع|صمّم|صمم|ارسم|ولّد|ولد|سو[ّي]|ابتكر|توليد)\\s*(?:لي\\s*)?/i,"").trim();imageGen(imagePrompt||x);return}
   if(busy){if(queued){toast("عندك رسالة بالانتظار");return}queued={text:x,files:pend.slice()};pend=[];drawPend();t.value="";grow();slashHide();setSend();render();return}
   const files=pend.slice();pend=[];drawPend();t.value="";grow();slashHide();
   if(editIdx!==null){S.hist=S.hist.slice(0,editIdx);editIdx=null;$("edtag").hidden=true}
@@ -569,8 +571,8 @@ function toolsSheet(){sheet("الأدوات والأوضاع",b=>{
   const g=document.createElement("div");g.className="grid";
   [["brain","وكيل صقر · تخطيط المهام","agent"],["folder","حفظ الملفات في مساحة عمل","workspace"],["clip","رفع صورة أو PDF","file"],["mic","محادثة صوتية","voice"],["compass","أدوات صقر","tpl"],["image","إنشاء الصور","image"],["globe","البحث المباشر","soon"],["doc","رفع ملفات Word","soon"],["layers","العروض والملفات","soon"]].forEach(([i,n,a])=>{const d=document.createElement("button");d.className="dc"+(a==="soon"?" soon":"");d.innerHTML=ic(i,26)+"<span></span>"+(a==="soon"?"<small>قريباً</small>":"");d.querySelector("span").textContent=n;d.onclick=()=>{if(a==="agent")runAgentPlan();else if(a==="workspace")saveAgentFiles();else if(a==="voice")voice();else if(a==="image")imageGen();else if(a==="file"){closeAll();$("fi").click()}else if(a==="tpl"){closeL($("ov"));setTimeout(discover,340)}else soon(n)};g.appendChild(d)});
   b.appendChild(g);sec(b,"الوضع");b.appendChild(chipRow(pairs(MODES),S.mode,k=>{S.mode=k;save();mt()}))})}
-async function imageGen(){
-  const prompt=window.prompt("وش الصورة اللي تبي صقر ينشئها؟");
+async function imageGen(promptText){
+  const prompt=typeof promptText==="string"&&promptText.trim()?promptText.trim():window.prompt("وش الصورة اللي تبي صقر ينشئها؟");
   if(!prompt||!prompt.trim())return;
   closeAll();toast("صقر يرسم صورتك… قد يأخذ وقتاً");
   try{
