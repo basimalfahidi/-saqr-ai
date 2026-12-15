@@ -46,13 +46,11 @@ async function waitForHealth(base, child) {
     const health = await healthResponse.json();
     if (!health.ok || health.service !== 'saqr' || Object.keys(health).some(key => !['ok','service','build','time'].includes(key)))
       throw new Error('Health endpoint must expose only the minimal public status without authentication');
-    if (!health.capabilities || health.capabilities.voice.realtime_conversation !== false ||
-        health.capabilities.documents.native_docx_export !== true ||
-        health.capabilities.documents.native_xlsx_export !== true ||
-        health.capabilities.documents.native_pptx_export !== true ||
-        health.capabilities.documents.native_pdf_export !== false ||
-        health.capabilities.agent.autonomous_execution !== false)
-      throw new Error('Capability diagnostics must accurately distinguish implemented from unavailable features');
+    if (!healthResponse.headers.get('content-security-policy')?.includes("default-src 'self'"))
+      throw new Error('Content-Security-Policy header is missing');
+    const deniedOrigin = await fetch(base + '/api/health', { headers: { origin: 'https://untrusted.example' } });
+    if (deniedOrigin.headers.get('access-control-allow-origin'))
+      throw new Error('CORS must not reflect unlisted origins');
 
     const imageResponse = await fetch(base + '/api/images/generate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt: 'a falcon' }) });
     if (![401, 503].includes(imageResponse.status)) throw new Error('Image generation endpoint must reject unauthenticated or unconfigured requests');
