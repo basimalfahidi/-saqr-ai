@@ -92,6 +92,8 @@ if (!html.includes('updateViaCache:"none"')) throw new Error('Service worker upd
 
 if (!html.includes('function memoryTerms(value)') || !html.includes('function relevantMemory(limit=8)')) throw new Error('Missing relevance-based memory retrieval');
 if (!html.includes('MEM_STOP') || !html.includes('selected.map(m=>m.t)')) throw new Error('Memory retrieval must filter common words and pass only selected notes');
-if (!html.includes('S.mem.slice(-Math.min(limit,5))')) throw new Error('Memory retrieval must retain a small recent fallback when the query has no usable terms');
+if (!html.includes('const recent=(S.hist||[]).filter(m=>m&&m.role==="user"&&typeof m.content==="string").slice(-3)')) throw new Error('Memory retrieval must use recent user context for short follow-ups');
+if (!html.includes('if(!query.size)return []')) throw new Error('Memory retrieval must not inject unrelated notes when the query has no useful terms');
+if (!html.includes('score>=2') || !html.includes('coverage-a.coverage')) throw new Error('Memory retrieval must rank relevant notes and filter weak matches');
 if (!html.includes('slice(0,40)') || !html.includes('slice(0,300)')) throw new Error('Existing memory capacity limits must remain intact');
 console.log('SAQR checks passed: syntax, protected API gates, Saudi guidance, unique Studio menu, CSS variables, CORS, and Studio features.');
