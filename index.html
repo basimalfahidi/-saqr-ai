@@ -784,28 +784,38 @@ async function apiAuthHeaders(extra={}){
 async function SHIM(msgs,onDelta){
   const c=new AbortController(),tm=setTimeout(()=>c.abort(),120000);ctls.add(c);let r;
   try{
-    try{r=await fetch(API_BASE+'/api/chat',{method:'POST',headers:await apiAuthHeaders({'Content-Type':'application/json'}),signal:c.signal,body:JSON.stringify({messages:msgs,stream:!!onDelta})})}
-    catch(e){throw{code:stopped?'stopped':e&&e.name==='AbortError'?'timeout':'offline'}}
+    let headers;
+    try{headers=await apiAuthHeaders({'Content-Type':'application/json'})}
+    catch(e){throw{code:'auth',message:e&&e.message||'تعذّر التحقق من جلسة الدخول'}}
+    try{r=await fetch(API_BASE+'/api/chat',{method:'POST',headers,signal:c.signal,body:JSON.stringify({messages:msgs,stream:!!onDelta})})}
+    catch(e){throw{code:stopped?'stopped':e&&e.name==='AbortError'?'timeout':'offline',message:e&&e.message||''}}
     if(!r.ok){let j={};try{j=await r.json()}catch(e){}throw{code:r.status===429?'rate_limited':'error',message:j.error}}
     if(!(r.headers.get('content-type')||'').includes('event-stream')){
       let j={};try{j=await r.json()}catch(e){}
       if(!j.text)throw{code:'error',message:'empty'};
       return{text:j.text,streamed:false};
     }
-    const rd=r.body.getReader(),dec=new TextDecoder();let buf='',full='';
-    try{
-      for(;;){
-        const{done,value}=await rd.read();if(done)break;
-        buf+=dec.decode(value,{stream:true});let i;
-        while((i=buf.indexOf('\n\n'))>=0){
-          const ev=buf.slice(0,i).trim();buf=buf.slice(i+2);
-          if(!ev.startsWith('data:'))continue;
-          let j;try{j=JSON.parse(ev.slice(5))}catch(e){continue}
-          if(j.error)throw{code:'error',message:j.error};
-          if(j.t){full+=j.t;if(onDelta)onDelta(full)}
-        }
+    const dec=new TextDecoder();let buf='',full='';
+    const consume=chunk=>{
+      buf+=chunk.replace(/\r\n/g,'\n');
+      let i;
+      while((i=buf.indexOf('\\n\\n'))>=0){
+        const ev=buf.slice(0,i).trim();buf=buf.slice(i+2);
+        if(!ev.startsWith('data:'))continue;
+        let j;try{j=JSON.parse(ev.slice(5).trim())}catch(e){continue}
+        if(j.error)throw{code:'error',message:j.error};
+        if(j.t){full+=j.t;if(onDelta)onDelta(full)}
       }
-    }catch(e){if(e&&e.code)throw e;throw{code:stopped?'stopped':e&&e.name==='AbortError'?'timeout':'offline'}}
+    };
+    try{
+      if(r.body&&typeof r.body.getReader==='function'){
+        const rd=r.body.getReader();
+        for(;;){const{done,value}=await rd.read();if(done)break;consume(dec.decode(value,{stream:true}))}
+        consume(dec.decode());
+      }else{
+        consume(await r.text());
+      }
+    }catch(e){if(e&&e.code)throw e;throw{code:stopped?'stopped':e&&e.name==='AbortError'?'timeout':'offline',message:e&&e.message||''}}
     if(!full)throw{code:'error',message:'empty'};
     return{text:full,streamed:true};
   }finally{clearTimeout(tm);ctls.delete(c)}
@@ -964,7 +974,7 @@ async function run(text,files){
   }catch(e){
     cancelAnimationFrame(rq);const c=e&&e.code;
     if(c==="stopped"){if(partial.trim())S.hist.push({role:"assistant",content:partial});toast("تم الإيقاف")}
-    else errMsg=c==="rate_limited"?(e.message||"الطلبات كثيرة، جرّب بعد قليل"):c==="offline"?"تحقق من اتصالك بالإنترنت":c==="timeout"?"انتهت المهلة":"تعذّر الرد الآن"}
+    else errMsg=c==="rate_limited"?(e.message||"الطلبات كثيرة، جرّب بعد قليل"):c==="auth"?(e.message||"تعذّر التحقق من تسجيل الدخول؛ افتح حسابك وحاول مجدداً"):c==="offline"?"تعذّر الوصول إلى خادم صقر؛ قد تكون المشكلة من الخادم أو الاتصال، وليست بالضرورة من الإنترنت":c==="timeout"?"انتهت المهلة":"تعذّر الرد الآن"}
   phase="idle";busy=false;try{save()}catch(e){console.error("SAQR finish/save:",e)}try{setSend();render()}catch(e){console.error("SAQR finish/render:",e);const log=$("log");if(log){log.textContent="";const msg=document.createElement("p");msg.className="err";msg.textContent="صار خطأ في عرض المحادثة. حدّث الصفحة، ومحادثتك محفوظة قدر الإمكان.";log.appendChild(msg)}}
   if(stage()>before)toast("صقرك كبر: "+ST[stage()][1]);
   const l=S.hist[S.hist.length-1];if(speakNext&&l&&l.role==="assistant")speak(l.content);speakNext=false;
