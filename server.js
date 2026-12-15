@@ -398,7 +398,7 @@ async function agentSearch(query) {
     method: 'POST', signal: AbortSignal.timeout(60000), headers: gHeaders(),
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: SAQR_SYSTEM + ' ابحث مباشرة على الويب. لخّص المعلومات بالعربية السعودية وميّز الحقائق عن الاستنتاجات ولا تخترع مصادر.' }] },
-      contents: [{ role: 'user', parts: [{ text: 'ابحث عن: ' + query + '\\nأعطني خلاصة واضحة ومصادر موثوقة.' }] }],
+      contents: [{ role: 'user', parts: [{ text: 'ابحث عن: ' + query + '\nأعطني خلاصة واضحة ومصادر موثوقة.' }] }],
       tools: [{ google_search: {} }]
     })
   });
@@ -457,13 +457,13 @@ async function agentRun(req, res) {
   const taskText = b.task.trim();
   const fileIntent = /(?:\b(?:create|make|save|export)\b.{0,60}\bfile\b|\bfile\b.{0,60}\b(?:create|make|save|export)\b|(?:أنشئ|انشئ|إنشاء|انشاء|سو[ّ]?|اعمل|جهّز|جهز|احفظ|صدّر|صدر|حوّل|حول).{0,90}(?:ملف|وورد|اكسل|إكسل|بوربوينت|عرض تقديمي|pdf)|(?:ملف|كملف).{0,70}(?:نصّي|نصي|وورد|ورد|اكسل|إكسل|بوربوينت|عرض تقديمي|pdf|txt|md|csv|json)|(?:احفظ|نزّل|نزل).{0,50}(?:الخطة|النص|المحتوى|النتيجة))/iu.test(taskText);
   if (fileIntent && !SUPABASE_URL) return send(res, 503, { error: 'إنشاء الملفات يحتاج إعداد التخزين السحابي في Supabase' });
-  const history = [{ role: 'user', content: 'طلب المستخدم:\n' + taskText + (fileIntent ? '\\nإذا احتجت بحثاً فابحث أولاً، ثم أنشئ الملف المطلوب في خطوة لاحقة.' : ''), files }];
+  const history = [{ role: 'user', content: 'طلب المستخدم:\n' + taskText + (fileIntent ? '\nإذا احتجت بحثاً فابحث أولاً، ثم أنشئ الملف المطلوب في خطوة لاحقة.' : ''), files }];
   const steps = [], toolsUsed = [], createdFiles = [], allSources = [];
   let finalAnswer = '';
   let searches = 0;
   try {
     for (let turn = 0; turn < 5; turn++) {
-      const raw = await callGemini(history, AGENT_EXECUTOR_SYSTEM + '\\n' + SAQR_SYSTEM);
+      const raw = await callGemini(history, AGENT_EXECUTOR_SYSTEM + '\n' + SAQR_SYSTEM);
       let decision = parseAgentDecision(raw);
       if (!decision || !['answer','search','create_file'].includes(decision.action)) {
         if (fileIntent && !createdFiles.length) {
@@ -487,7 +487,7 @@ async function agentRun(req, res) {
         for (const source of result.sources) if (!allSources.some(x => x.url === source.url)) allSources.push(source);
         steps.push({ action: 'search', status: 'completed', query });
         history.push({ role: 'assistant', content: raw });
-        history.push({ role: 'user', content: 'نتيجة أداة البحث الفعلية:\\n' + result.answer + '\\nالمصادر:\\n' + result.sources.map(x => x.title + ' — ' + x.url).join('\\n') + '\\nاستخدم هذه النتائج فقط ولا تخترع مصادر.' });
+        history.push({ role: 'user', content: 'نتيجة أداة البحث الفعلية:\n' + result.answer + '\nالمصادر:\n' + result.sources.map(x => x.title + ' — ' + x.url).join('\n') + '\nاستخدم هذه النتائج فقط ولا تخترع مصادر.' });
         continue;
       }
       if (decision.action === 'create_file') {
