@@ -59,7 +59,11 @@ for (const icon of manifest.icons || []) {
   const iconPath = icon.src.startsWith('./') ? icon.src.slice(2) : icon.src;
   if (!fs.existsSync(iconPath)) throw new Error('Missing PWA icon asset: ' + iconPath);
 }
-if (!fs.existsSync('icon.svg')) throw new Error('Missing original SAQR logo asset');
+if (!fs.existsSync('icon.svg') || !fs.existsSync('icon-light.svg')) throw new Error('Missing original SAQR logo variants');
+const lightFalcon = fs.readFileSync('icon-light.svg', 'utf8');
+if (!lightFalcon.includes("<path fill='#000' fill-rule='evenodd'") || !lightFalcon.includes("viewBox='0 0 512 512'")) throw new Error('Light favicon must preserve the original falcon path in black on transparency');
+if (!manifest.icons.some(icon => icon.src === 'icon-180.webp') || !manifest.icons.some(icon => icon.src === 'icon-512.webp')) throw new Error('PWA manifest must use installed app icons with backgrounds for reliable contrast');
+if (!html.includes('icon-light.svg') || !html.includes('media="(prefers-color-scheme: light)"') || !html.includes('media="(prefers-color-scheme: dark)"')) throw new Error('Browser favicon must adapt to the operating-system color scheme');
 if (!pkg.engines || !pkg.engines.node) throw new Error('Node engine is not declared');
 if (!html.includes('أدوات صقر') || !html.includes('const dial=')) throw new Error('Missing unified Tools navigation or Saudi dialect guidance');
 for (const designToken of ['SAQR 3.0 — visual refinement', '100dvh', 'env(safe-area-inset-top', 'env(safe-area-inset-bottom', 'prefers-reduced-motion:reduce', 'fonts.googleapis.com']) {
@@ -72,6 +76,11 @@ if (!html.includes('mkRow("compass","أدوات صقر",via(discover))')) throw 
 if (!html.includes('function toolsSheet(){') || !html.includes('const tools=[')) throw new Error('The unified Tools collection is missing');
 
 
+
+const ignoreRules = fs.readFileSync('.gitignore', 'utf8');
+for (const rule of ['.env', '!.env.example', 'node_modules/', 'npm-debug.log*']) {
+  if (!ignoreRules.split(/\r?\n/).includes(rule)) throw new Error('Missing required .gitignore rule: ' + rule);
+}
 
 const envExample = fs.readFileSync('.env.example', 'utf8');
 for (const key of ['GEMINI_API_KEY=', 'SUPABASE_URL=', 'SUPABASE_ANON_KEY=', 'DAILY_LIMIT=', 'SELF_URL=']) {
@@ -102,4 +111,11 @@ if (!html.includes('const recent=(S.hist||[]).filter(m=>m&&m.role==="user"&&type
 if (!html.includes('if(!query.size)return []')) throw new Error('Memory retrieval must not inject unrelated notes when the query has no useful terms');
 if (!html.includes('score>=2') || !html.includes('coverage-a.coverage')) throw new Error('Memory retrieval must rank relevant notes and filter weak matches');
 if (!html.includes('slice(0,40)') || !html.includes('slice(0,300)')) throw new Error('Existing memory capacity limits must remain intact');
+
+const falconIcon = fs.readFileSync('icon.svg', 'utf8');
+if (falconIcon.includes("<rect width='512' height='512' fill='#000'/>")) throw new Error('Falcon logo canvas must be transparent');
+if (!falconIcon.includes("<path fill='#fff' fill-rule='evenodd'")) throw new Error('Original white falcon silhouette must be preserved');
+if (!html.includes('.welcome-logo{background:transparent;filter:invert(1)}')) throw new Error('Transparent original logo must adapt to the light theme');
+if (!html.includes(':root[data-theme="dark"] .welcome-logo{filter:none}')) throw new Error('Original white logo must remain white in dark theme');
+if (!html.includes('#log.empty::before') || !html.includes('mask:var(--logo) center/contain no-repeat')) throw new Error('Subtle watermark must reuse the original falcon mark');
 console.log('SAQR checks passed: syntax, protected API gates, Saudi guidance, unique Studio menu, CSS variables, CORS, and Studio features.');
