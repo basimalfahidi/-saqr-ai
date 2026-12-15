@@ -32,10 +32,7 @@ const STATIC = { '/': 'index.html', '/index.html': 'index.html', '/manifest.webm
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp' };
 
 function originOk(o) {
-  if (!o) return false;
-  if (o === SELF) return true;
-  if (ALLOWED.length) return ALLOWED.includes(o);
-  return /^https:\/\/[a-z0-9-]+\.github\.io$/i.test(o) || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o);
+  return typeof o === 'string' && ALLOWED.includes(o);
 }
 function cors(req, res) {
   const o = req.headers.origin;
@@ -723,6 +720,10 @@ async function streamChat(p, msgs, req, res) {
 }
 
 http.createServer(async (req, res) => {
+  res.setHeader('Content-Security-Policy', "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https: wss:");
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('X-Frame-Options', 'DENY');
   cors(req, res);
   const url = new URL(req.url, 'http://x');
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
@@ -735,40 +736,12 @@ http.createServer(async (req, res) => {
   if (req.method === 'POST' && url.pathname === '/api/agent/workspaces') return workspaceCreate(req, res);
   if (url.pathname.startsWith('/api/agent/workspaces/')) return workspaceRoute(req, res, url);
   if (req.method === 'GET' && url.pathname === '/api/health') {
-    const p = provider();
-    const supabaseConfigured = !!(SUPABASE_URL && SUPABASE_ANON_KEY);
-     const imageModel = process.env.GEMINI_IMAGE_MODEL || 'gemini-3.1-flash-image';
-     return send(res, 200, {
-       ok: true, service: 'saqr',
-       status: p && supabaseConfigured ? 'ready' : 'degraded',
-       build: { commit: process.env.RENDER_GIT_COMMIT || null },
-       auth: {
-         configured: supabaseConfigured,
-         conversation_sync: supabaseConfigured,
-         conversation_sync_configured: supabaseConfigured,
-         conversation_sync_verified: false,
-         conversation_sync_note: 'مسارات المزامنة وإعدادات Supabase موجودة؛ لم يُنفّذ اختبار قراءة وكتابة بحساب مستخدم ضمن فحص الصحة.'
-       },
-       agent: {
-         planner: !!GEMINI_KEY, execution: !!GEMINI_KEY, execution_mode: 'bounded_multi_step',
-         file_workspace: supabaseConfigured, file_workspace_persistent: true,
-         file_workspace_bucket: WORK_BUCKET, file_workspace_max_files: WORK_MAX_FILES,
-         file_workspace_max_bytes: WORK_MAX_BYTES
-       },
-       capabilities: {
-         chat: { available: !!p, provider: p, streaming: p === 'gemini' },
-         live_search: { available: !!GEMINI_KEY, provider: GEMINI_KEY ? 'gemini-google-search-grounding' : null },
-         image_generation: { configured: !!GEMINI_KEY, model: GEMINI_KEY ? imageModel : null, verified: false },
-         attachments: { images: true, pdf: true, word_docx: true, max_files_per_message: 3, verified: false },
-         workspace: { configured: supabaseConfigured, private_storage: true, max_files: WORK_MAX_FILES, max_bytes: WORK_MAX_BYTES, verified: false },
-         memory: { local: true, cloud_profile_sync: supabaseConfigured, cross_device_verified: false },
-         voice: { browser_speech_input: true, browser_speech_output: true, realtime_conversation: false },
-         documents: { pdf_read: true, docx_read: true, word_export: 'native_docx', presentation_export: 'native_pptx', native_docx_export: true, native_xlsx_export: true, native_pptx_export: true, native_pdf_export: false },
-         agent: { planning: !!GEMINI_KEY, multi_step_execution: !!GEMINI_KEY, autonomous_execution: false, safe_tools: ['google_search','private_file_storage','docx_export','xlsx_export','pptx_export'], arbitrary_code_execution: false }
-       },
-       provider: p, model: p === 'gemini' ? GEMINI_MODEL : p === 'claude' ? CLAUDE_MODEL : null,
-       models: p ? [p] : [], time: new Date().toISOString()
-     });
+    return send(res, 200, {
+      ok: true,
+      service: 'saqr',
+      build: process.env.RENDER_GIT_COMMIT || null,
+      time: new Date().toISOString()
+    });
   }
   if (req.method === 'GET' && url.pathname === '/api/usage') return send(res, 200, { used: Math.min(hits.get(dayKey(getIp(req))) || 0, LIMIT), limit: LIMIT });
   if (req.method !== 'GET') return send(res, 405, { error: 'غير مسموح' });
