@@ -413,6 +413,52 @@ async function saveAgentArtifact(user, token, workspaceId, filename, content) {
   return { name: filename, size: data.length, mime, download_url: downloadUrl };
 }
 
+
+const SAQR_AGENT_GITHUB_TOKEN = process.env.SAQR_AGENT_GITHUB_TOKEN || '';
+async function triggerCodingAgent(req, res) {
+  const auth = await requireApiUser(req, res);
+  if (!auth) return;
+  if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
+  if (limited(auth.user.id, getIp(req))) return send(res, 429, { error: 'وصلت الحد اليومي. ارجع بكرة 🦅' });
+  if (!SAQR_AGENT_GITHUB_TOKEN) return send(res, 503, { error: 'ربط وكيل البرمجة غير مكتمل على الخادم' });
+  let body;
+  try { body = JSON.parse(await readBody(req)); }
+  catch (e) { return send(res, e.message === 'big' ? 413 : 400, { error: 'طلب غير صالح' }); }
+  const task = body && typeof body.task === 'string' ? body.task.trim() : '';
+  if (!task || task.length > 2000) return send(res, 400, { error: 'اكتب مهمة برمجية واضحة (حتى 2000 حرف)' });
+  try {
+    const response = await fetch('https://api.github.com/repos/basimalfahidi/-saqr-ai/actions/workflows/saqr-agent.yml/dispatches', {
+      method: 'POST',
+      signal: AbortSignal.timeout(15000),
+      headers: {
+        'Accept': 'application/vnd.github+json',
+        'Authorization': 'Bearer ' + SAQR_AGENT_GITHUB_TOKEN,
+        'X-GitHub-Api-Version': '2022-11-28',
+        'Content-Type': 'application/json',
+        'User-Agent': 'SAQR-AI-Agent'
+      },
+      body: JSON.stringify({ ref: 'main', inputs: { task } })
+    });
+    if (response.status !== 204) {
+      const detail = await response.text().catch(() => '');
+      console.error('GitHub coding-agent dispatch failed: ' + response.status + ' ' + detail.slice(0, 500));
+      return send(res, response.status === 401 || response.status === 403 ? 502 : 503, {
+        error: response.status === 404
+          ? 'تعذّر العثور على سير عمل وكيل البرمجة؛ تحقق من وجود الملف على main وصلاحيات Actions.'
+          : 'تعذّر تشغيل وكيل البرمجة. تحقق من صلاحيات رمز GitHub وإعدادات المستودع.'
+      });
+    }
+    return send(res, 202, {
+      ok: true,
+      message: 'تم إرسال المهمة إلى GitHub Actions. سيعمل الوكيل على فرع مستقل ويفتح طلب مراجعة إذا اجتازت الاختبارات.',
+      workflow_url: 'https://github.com/basimalfahidi/-saqr-ai/actions/workflows/saqr-agent.yml'
+    });
+  } catch (error) {
+    console.error('Coding-agent dispatch: ' + error.message);
+    return send(res, 502, { error: 'تعذّر الاتصال بخدمة GitHub الآن.' });
+  }
+}
+
 async function agentRun(req, res) {
   const auth = await requireApiUser(req, res);
   if (!auth) return;
@@ -709,6 +755,7 @@ http.createServer(async (req, res) => {
   if (req.method === 'POST' && url.pathname === '/api/chat') return chat(req, res);
   if (req.method === 'POST' && url.pathname === '/api/agent/plan') return agentPlan(req, res);
   if (req.method === 'POST' && url.pathname === '/api/agent/run') return agentRun(req, res);
+  if (req.method === 'POST' && url.pathname === '/api/agent/coding') return triggerCodingAgent(req, res);
   if (req.method === 'POST' && url.pathname === '/api/agent/workspaces') return workspaceCreate(req, res);
   if (url.pathname.startsWith('/api/agent/workspaces/')) return workspaceRoute(req, res, url);
   if (req.method === 'GET' && url.pathname === '/api/health') {
