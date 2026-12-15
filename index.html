@@ -1506,7 +1506,7 @@ function toolsSheet(){
  const mobileMenu=document.getElementById("menu");
  if(mobileMenu){
   mobileMenu.setAttribute("aria-expanded","false");
-  mobileMenu.addEventListener("click",()=>{mobileMenu.setAttribute("aria-expanded",String(document.body.classList.contains("saqr-menu-open")));});
+  mobileMenu.addEventListener("click",()=>{const isOpen=document.body.classList.toggle("saqr-menu-open");mobileMenu.setAttribute("aria-expanded",String(isOpen));});
   document.addEventListener("keydown",event=>{if(event.key==="Escape"){document.body.classList.remove("saqr-menu-open");mobileMenu.setAttribute("aria-expanded","false");}});
   document.addEventListener("click",event=>{if(document.body.classList.contains("saqr-menu-open")&&event.target===document.body){document.body.classList.remove("saqr-menu-open");mobileMenu.setAttribute("aria-expanded","false");}});
  }
