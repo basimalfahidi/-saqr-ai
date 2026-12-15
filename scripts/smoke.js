@@ -1,6 +1,6 @@
 'use strict';
 
-const { spawn, execFileSync } = require('node:child_process');
+const { spawn } = require('node:child_process');
 const net = require('node:net');
 
 function freePort() {
@@ -39,9 +39,8 @@ async function waitForHealth(base, child) {
     env: { ...process.env, PORT: String(port), SELF_URL: base, GEMINI_API_KEY: '', SUPABASE_URL: '', SUPABASE_ANON_KEY: '' },
     stdio: ['ignore', 'pipe', 'pipe']
   });
-  let logs = '';
-  child.stdout.on('data', chunk => { logs += chunk.toString(); });
-  child.stderr.on('data', chunk => { logs += chunk.toString(); });
+  child.stdout.resume();
+  child.stderr.resume();
   try {
     const healthResponse = await waitForHealth(base, child);
     const health = await healthResponse.json();
