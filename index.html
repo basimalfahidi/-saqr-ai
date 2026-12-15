@@ -797,7 +797,7 @@ async function SHIM(msgs,onDelta){
     }
     const dec=new TextDecoder();let buf='',full='';
     const consume=chunk=>{
-      buf+=chunk.replace(/\\r\\n/g,'\\n');
+      buf+=chunk.replace(/\r\n/g,'\n');
       let i;
       while((i=buf.indexOf('\\n\\n'))>=0){
         const ev=buf.slice(0,i).trim();buf=buf.slice(i+2);
