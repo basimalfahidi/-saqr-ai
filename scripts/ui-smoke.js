@@ -110,5 +110,7 @@ assert.equal(imageIntent.type, 'image', 'image requests should route automatical
 assert.equal(detectIntent('ابحث لي عن آخر أخبار الذكاء الاصطناعي').type, 'search', 'explicit web searches should route automatically');
 assert.equal(detectIntent('حلل الصورة واشرح لي محتواها'), null, 'image analysis must not be mistaken for image generation');
 assert.equal(detectIntent('اشرح لي كيف أبحث عن وظيفة'), null, 'general advice about searching must stay in chat');
+assert.equal(detectIntent('أضف لي مهمة مراجعة مشروع صقر').type, 'task', 'task requests should be recognized for direct saving');
+assert.equal(detectIntent('احفظ ملاحظة: اجتماع | مراجعة خطة المشروع').type, 'note', 'note requests should be recognized for direct saving');
 
 console.log('SAQR UI smoke tests passed: mobile menu opens/closes; settings opens overlay; all seven sidebar actions dispatch.');

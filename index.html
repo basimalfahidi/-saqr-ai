@@ -1117,10 +1117,38 @@ function detectAutonomousIntent(value){
     const query=x.replace(/^(?:يا صقر[،,: ]*)?(?:من فضلك[،,: ]*)?(?:ابحث(?: لي)?(?: في الإنترنت| في الانترنت)? عن|أبحث(?: لي)?(?: في الإنترنت| في الانترنت)? عن|دور(?: لي)? على|دوّر(?: لي)? على|فتّش(?: لي)? عن|فتش(?: لي)? عن|تحقق من|تأكد من|قارن لي|هات لي مصادر عن)\s*/i,"").trim();
     if(query.length>=2)return {type:"search",query};
   }
+  const taskMatch=x.match(/^(?:يا صقر[،,: ]*)?(?:أضف|اضف|سجل|سجّل|حط|أدرج|ادرج)\s+(?:لي\s+)?مهمة(?:\s+جديدة)?\s*[:：-]?\s*(.+)$/i);
+  if(taskMatch&&taskMatch[1].trim().length>=2)return {type:"task",text:taskMatch[1].trim()};
+  const noteMatch=x.match(/^(?:يا صقر[،,: ]*)?(?:احفظ|حفظ|سجل|سجّل|دوّن|دون)\s+(?:لي\s+)?ملاحظة\s*[:：-]?\s*(.+)$/i);
+  if(noteMatch&&noteMatch[1].trim().length>=2){
+    const parts=noteMatch[1].trim().split(/\s*[|｜]\s*/);
+    return {type:"note",title:(parts.length>1?parts.shift():parts[0]).slice(0,100),body:(parts.length?parts.join(" | "):noteMatch[1].trim()).slice(0,5000)};
+  }
   return null;
+}
+function executeLocalToolIntent(intent,original){
+  if(intent.type==="task"){
+    const tasks=readToolData("tasks");
+    if(tasks.length>=100){toast("وصلت الحد الأقصى 100 مهمة");return}
+    const text=intent.text.slice(0,120);
+    if(tasks.some(x=>!x.done&&String(x.text||"").trim()===text)){toast("المهمة موجودة عندك بالفعل");return}
+    tasks.push({id:Date.now()+Math.random(),text,due:"",priority:"normal",done:false});
+    writeToolData("tasks",tasks);scheduleToolSync("tasks",tasks);
+    S.hist.push({role:"user",content:original});
+    S.hist.push({role:"assistant",content:"تمت إضافة المهمة إلى قائمتك: **"+text+"**. تقدر تتابعها من أدوات صقر ← مهامي."});
+  }else if(intent.type==="note"){
+    const notes=readToolData("notes");
+    notes.unshift({id:Date.now(),title:intent.title,body:intent.body,updated:new Date().toISOString()});
+    const saved=notes.slice(0,100);
+    writeToolData("notes",saved);scheduleToolSync("notes",saved);
+    S.hist.push({role:"user",content:original});
+    S.hist.push({role:"assistant",content:"تم حفظ ملاحظتك بعنوان **"+intent.title+"** في ملاحظات صقر."});
+  }
+  save();render();toast(intent.type==="task"?"انضافت المهمة":"انحفظت الملاحظة");
 }
 function go(x){x=(x||"").trim();if(!x&&!pend.length)return;if(!x)x="حلّل هذا الملف ولخّص أهم ما فيه";
   const intent=detectAutonomousIntent(x);
+  if(intent&&(intent.type==="task"||intent.type==="note")&&!busy&&!pend.length){executeLocalToolIntent(intent,x);return}
   if(intent&&intent.type==="image"&&!busy&&!pend.length){imageGen(intent.prompt);return}
   if(intent&&intent.type==="search"&&!busy&&!pend.length){liveSearch(intent.query);return}
   if(busy){if(queued){toast("عندك رسالة بالانتظار");return}queued={text:x,files:pend.slice()};pend=[];drawPend();t.value="";grow();slashHide();setSend();render();return}
