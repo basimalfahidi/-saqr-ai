@@ -137,4 +137,18 @@ if (!html.includes('file.size>10*1024*1024') || !html.includes('data.app!=="SAQR
 if (!html.includes('const cleanMessages=(items)=>') || !html.includes('S.oasis=[...byId.values()]')) throw new Error('Backup restore must validate messages and merge conversations safely');
 if (!html.includes('S.mem.length<40') || !html.includes('saveCloudMemory()')) throw new Error('Backup restore must preserve memory limits and cloud sync');
 
+const coreSchema = fs.readFileSync('supabase/saqr-core-schema.sql', 'utf8');
+for (const required of [
+  'create table if not exists public.conversations',
+  'create table if not exists public.messages',
+  'alter table public.conversations enable row level security',
+  'alter table public.messages enable row level security',
+  'SAQR users read own conversations',
+  'SAQR users create own conversations',
+  'SAQR users read own messages',
+  'SAQR users create own messages',
+  'public.saqr_touch_conversation'
+]) {
+  if (!coreSchema.includes(required)) throw new Error('Core Supabase schema is missing: ' + required);
+}
 console.log('SAQR checks passed: syntax, protected API gates, Saudi guidance, unique Studio menu, CSS variables, CORS, and Studio features.');
