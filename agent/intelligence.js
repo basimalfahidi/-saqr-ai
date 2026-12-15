@@ -93,7 +93,7 @@ function buildIntelligenceContext(messages, options = {}) {
   const domainMatches = best(domains, text, 2);
   const intentMatches = best(intents, text, 1);
   const reasoningMatches = best(reasoning.map((rule, index) => ({ terms: [], rule, index })), text, 2);
-  const verificationIndex = text.length > 1200 ? 0 : 8;
+  const verificationIndex = /ابحث|مصدر|مصادر|اخر|اليوم|سعر|خبر/.test(text) ? 4 : text.length > 1200 ? 0 : 2;
   const selected = [];
   for (const d of domainMatches) {
     for (const i of intentMatches) {
