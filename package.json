@@ -1,19 +1,25 @@
 {
   "name": "saqr",
-  "version": "1.2.0",
-  "description": "صقر - مساعد ذكاء اصطناعي مع مساحة ملفات مؤقتة آمنة",
+  "version": "3.0.1",
+  "description": "صقر - مساعد ذكي ووكيل مهام متعدد الخطوات مع مساحة ملفات خاصة وتصدير مستندات Office",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "check": "node scripts/check.js",
     "smoke": "node scripts/smoke.js",
-    "test": "npm run check && npm run ui-smoke && npm run smoke",
-    "ui-smoke": "node scripts/ui-smoke.js"
+    "test": "npm run check && npm run security-test && npm run ui-smoke && npm run agent-test && npm run presentation-test && npm run smoke",
+    "ui-smoke": "node scripts/ui-smoke.js",
+    "agent-test": "node scripts/agent.test.js",
+    "presentation-test": "node scripts/presentation.test.js",
+    "security-test": "node scripts/security.test.js"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
-    "mammoth": "^1.9.1"
+    "mammoth": "^1.9.1",
+    "docx": "^9.5.1",
+    "exceljs": "^4.4.0",
+    "pptxgenjs": "^4.0.1"
   }
 }

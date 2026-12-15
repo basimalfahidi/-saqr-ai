@@ -5,18 +5,20 @@ import { spawnSync } from "node:child_process";
 const ROOT = process.cwd();
 const TASK = process.env.SAQR_AGENT_TASK || "";
 const API_KEY = process.env.GEMINI_API_KEY || "";
-const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.1-flash-lite";
 const MAX_TURNS = 30;
 const MAX_FILE = 120_000;
 if (!API_KEY) throw new Error("Missing GEMINI_API_KEY repository secret.");
 if (!TASK.trim() || TASK.length > 4000) throw new Error("Task must be 1-4000 characters.");
 
-function safePath(input) {
+function safePath(input, { forWrite = false } = {}) {
   if (typeof input !== "string" || !input.trim() || path.isAbsolute(input)) throw new Error("Invalid relative path.");
   const resolved = path.resolve(ROOT, input);
   if (resolved !== ROOT && !resolved.startsWith(ROOT + path.sep)) throw new Error("Path escapes repository.");
   const parts = path.relative(ROOT, resolved).split(path.sep);
-  if (parts.some(x => [".git", "node_modules", ".env", ".github"].includes(x)) ||
+  const normalizedInput = input.replace(/\\/g, "/").replace(/^\.\//, "");
+  if ((forWrite && /^(?:scripts|\.github)(?:\/|$)/i.test(normalizedInput)) ||
+      parts.some(x => [".git", "node_modules", ".env", ".github"].includes(x)) ||
       /(^|\/)(\.env[^/]*|.*\.pem|.*\.key)$/i.test(input) ||
       ["package.json", "package-lock.json", "agent/runner.mjs"].includes(path.relative(ROOT, resolved))) {
     throw new Error("This path is protected.");
@@ -53,14 +55,16 @@ function execute(name, args) {
     return { path: args.path, content: fs.readFileSync(file, "utf8") };
   }
   if (name === "write_file") {
-    const file = safePath(args.path);
+    const file = safePath(args.path, { forWrite: true });
     if (typeof args.content !== "string" || args.content.length > MAX_FILE) throw new Error("Content too large.");
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, args.content, "utf8");
     return { written: args.path, bytes: Buffer.byteLength(args.content) };
   }
   if (name === "run_tests") {
-    const result = spawnSync("npm", ["test"], { cwd: ROOT, encoding: "utf8", timeout: 360000, maxBuffer: 4 * 1024 * 1024 });
+    const testEnv = { ...process.env };
+    delete testEnv.GEMINI_API_KEY;
+    const result = spawnSync("npm", ["test"], { cwd: ROOT, env: testEnv, encoding: "utf8", timeout: 360000, maxBuffer: 4 * 1024 * 1024 });
     return { exitCode: result.status, stdout: (result.stdout || "").slice(-12000), stderr: (result.stderr || "").slice(-8000) };
   }
   throw new Error("Unknown tool.");

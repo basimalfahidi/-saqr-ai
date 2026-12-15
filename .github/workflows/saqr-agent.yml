@@ -34,7 +34,9 @@ jobs:
           node-version: 20
 
       - name: Install dependencies
-        run: npm install --package-lock=false --ignore-scripts --no-audit --no-fund
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Create isolated work branch
         id: branch
@@ -47,7 +49,7 @@ jobs:
       - name: Run Gemini coding agent
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: gemini-3.5-flash-lite
+          GEMINI_MODEL: gemini-3.1-flash-lite
           SAQR_AGENT_TASK: ${{ inputs.task }}
         run: node agent/runner.mjs
 

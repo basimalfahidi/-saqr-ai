@@ -22,8 +22,8 @@ for (const route of ['chat', 'liveSearchRoute', 'imageGenerationRoute', 'agentPl
   if (!pattern.test(server)) throw new Error('Missing authentication gate: ' + route);
 }
 if (!server.includes("url.pathname === '/api/agent/run'") || !server.includes("arbitrary_code_execution: false")) throw new Error('Safe in-app agent route or execution boundary is missing');
-if (!server.includes('const fileIntent = /') || !server.includes(String.raw`\b(?:create|make|save|export)\b`) || !server.includes(String.raw`'طلب المستخدم:\n' + taskText`) || !server.includes('if (fileIntent) {') || !server.includes("action: 'create_file'")) throw new Error('Explicit file requests must deterministically execute file creation');
-if (!server.includes("filename: decision && typeof decision.filename === 'string' ? decision.filename : 'saqr-output.txt'")) throw new Error('File creation must have a safe fallback filename');
+if (!server.includes('const fileIntent = /') || !server.includes(String.raw`\b(?:create|make|save|export)\b`) || !server.includes(String.raw`'طلب المستخدم:\n' + taskText`) || !server.includes('if (fileIntent && !createdFiles.length)') || !server.includes('saveAgentArtifact')) throw new Error('Explicit file requests must deterministically execute file creation');
+if (!server.includes("if (!filename) filename = 'saqr-output.txt'")) throw new Error('File creation must have a safe fallback filename');
 if (!html.includes('API_BASE+\"/api/agent/run\"')) throw new Error('In-app agent UI is not connected to the execution endpoint');
 if (!html.includes('search.addEventListener')) throw new Error('Missing Studio tool search filter');
 if (!html.includes('function openL(el){if(!el)return;el.hidden=false;el.classList.remove("open");void el.offsetWidth;el.classList.add("open")}')) throw new Error('Settings sheets must open synchronously without animation-frame dependency');
@@ -57,11 +57,21 @@ const declaredVars = new Set([...html.matchAll(/--([a-zA-Z0-9_-]+)\s*:/g)].map(x
 for (const name of new Set(usedVars)) if (!declaredVars.has(name)) throw new Error('Undefined CSS variable: --' + name);
 if (!server.includes('Content-Type, Authorization, X-Workspace-Token')) throw new Error('CORS does not allow authenticated browser requests');
 if (!server.includes('RENDER_GIT_COMMIT')) throw new Error('Missing deployed build commit diagnostics');
-if (!server.includes('conversation_sync_verified: false') || !server.includes('conversation_sync_configured: supabaseConfigured')) throw new Error('Health must distinguish configured cloud sync from verified database access');
-if (!server.includes('capabilities: {') || !server.includes('realtime_conversation: false') || !server.includes('native_pptx_export: false') || !server.includes('cross_device_verified: false')) throw new Error('Health must expose truthful capability availability and verification states');
+if (!server.includes("url.pathname === '/api/health'") || !server.includes("service: 'saqr'") || server.includes('conversation_sync_verified: false')) throw new Error('Public health endpoint must remain minimal and unauthenticated');
+if (!server.includes("return typeof o === 'string' && ALLOWED.includes(o)")) throw new Error('CORS must allow only exact ALLOWED_ORIGINS entries');
+if (!server.includes('Content-Security-Policy')) throw new Error('Content-Security-Policy header is missing');
+if (/limited\\((?:ip|getIp\\(req\\))\\)/.test(server) || !server.includes('limited(auth.user.id')) throw new Error('Every authenticated API rate limit must be keyed by user id');
+const runner = fs.readFileSync('agent/runner.mjs', 'utf8');
+if (!runner.includes('function safePath(input, { forWrite = false } = {})') || !runner.includes('safePath(args.path, { forWrite: true })')) throw new Error('Coding agent must block scripts/.github writes without blocking safe reads');
 if (!server.includes('noFreeImageQuota') || !server.includes('الحصة المتاحة صفر') || !server.includes('إعادة المحاولة لن تحل المشكلة')) throw new Error('Image generation must explain zero free-tier quota accurately');
 if (!server.includes("url.pathname === '/api/account/diagnostics'") || !server.includes('database_read_verified: databaseReadVerified') || !html.includes('فحص اتصال الحساب والمزامنة')) throw new Error('Account connection diagnostics are missing from the API or settings UI');
 if (!server.includes("'cache-control': 'no-store'")) throw new Error('Static assets may remain cached after deployment');
+const envExampleText = fs.readFileSync('.env.example', 'utf8');
+const agentWorkflow = fs.readFileSync('.github/workflows/saqr-agent.yml', 'utf8');
+const serverModel = (server.match(/GEMINI_MODEL = process\.env\.GEMINI_MODEL \|\| '([^']+)'/) || [])[1];
+const envModel = (envExampleText.match(/^GEMINI_MODEL=(.+)$/m) || [])[1];
+const workflowModel = (agentWorkflow.match(/GEMINI_MODEL:\s*([^\s]+)/) || [])[1];
+if (!serverModel || serverModel !== envModel || serverModel !== workflowModel) throw new Error('Gemini model defaults must match across server, .env.example and coding workflow');
 const manifest = JSON.parse(fs.readFileSync('manifest.webmanifest', 'utf8'));
 for (const icon of manifest.icons || []) {
   const iconPath = icon.src.startsWith('./') ? icon.src.slice(2) : icon.src;
@@ -142,3 +152,11 @@ if (!html.includes('const cleanMessages=(items)=>') || !html.includes('S.oasis=[
 if (!html.includes('S.mem.length<40') || !html.includes('saveCloudMemory()')) throw new Error('Backup restore must preserve memory limits and cloud sync');
 
 console.log('SAQR checks passed: syntax, protected API gates, Saudi guidance, unique Studio menu, CSS variables, CORS, and Studio features.');
+
+
+const office = fs.readFileSync('agent/documents.js', 'utf8');
+if (!office.includes('createOfficeArtifact') || !office.includes("'.docx'") || !office.includes("'.xlsx'") || !office.includes("'.pptx'")) throw new Error('Native Office artifact generators are missing');
+if (!server.includes('bounded_multi_step') || !server.includes('for (let turn = 0; turn < 5; turn++)') || !server.includes('async function agentSearch')) throw new Error('Bounded multi-step agent loop is missing');
+if (!server.includes('existing_files_modified: false') || !server.includes('arbitrary_code_execution: false')) throw new Error('Agent safety boundaries are missing');
+if (!server.includes('typeof b.workspace_id === \'string\'')) throw new Error('Agent workspace continuity is missing');
+if (!html.includes('saqr_agent_workspace_v1')) throw new Error('Agent workspace ID must persist across tasks on this device');
