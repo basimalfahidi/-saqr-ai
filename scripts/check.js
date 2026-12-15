@@ -90,4 +90,8 @@ if (!sw.includes('self.clients.claim()')) throw new Error('Service worker must c
 if (/addEventListener\(['"]fetch['"]/.test(sw)) throw new Error('Network-only service worker must not install an empty fetch handler');
 if (!html.includes('updateViaCache:"none"')) throw new Error('Service worker updates must bypass the script HTTP cache');
 
+if (!html.includes('function memoryTerms(value)') || !html.includes('function relevantMemory(limit=8)')) throw new Error('Missing relevance-based memory retrieval');
+if (!html.includes('MEM_STOP') || !html.includes('selected.map(m=>m.t)')) throw new Error('Memory retrieval must filter common words and pass only selected notes');
+if (!html.includes('S.mem.slice(-Math.min(limit,5))')) throw new Error('Memory retrieval must retain a small recent fallback when the query has no usable terms');
+if (!html.includes('slice(0,40)') || !html.includes('slice(0,300)')) throw new Error('Existing memory capacity limits must remain intact');
 console.log('SAQR checks passed: syntax, protected API gates, Saudi guidance, unique Studio menu, CSS variables, CORS, and Studio features.');
