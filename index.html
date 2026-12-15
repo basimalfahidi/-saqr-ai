@@ -1455,6 +1455,7 @@ async function profileSheet(){
     const info=document.createElement("div");info.className="profile-meta";const created=document.createElement("span");created.textContent="تاريخ إنشاء الحساب";const date=document.createElement("b");date.textContent=new Date(user.created_at).toLocaleDateString("ar-SA");info.append(created,date);b.appendChild(info);
     const ownerId=document.createElement("div");ownerId.className="profile-meta";const idLabel=document.createElement("span");idLabel.textContent="معرّف الحساب (User ID)";const idValue=document.createElement("b");idValue.textContent=user.id;idValue.style.direction="ltr";idValue.style.userSelect="text";idValue.style.fontSize="11px";idValue.style.overflowWrap="anywhere";ownerId.append(idLabel,idValue);b.appendChild(ownerId);
     const copyId=document.createElement("button");copyId.className="profile-action";copyId.textContent="نسخ معرّف الحساب";copyId.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(user.id);toast("تم نسخ معرّف الحساب")}catch(e){idValue.focus?.();toast("اضغط مطولاً على المعرّف لنسخه")}});b.appendChild(copyId);
+    btn(b,"تسجيل الخروج",async()=>{try{const {error}=await authClient.auth.signOut();if(error)throw error;closeAll();toast("تم تسجيل الخروج")}catch(e){toast(authError(e))}},"red");
     const hint=document.createElement("p");hint.className="note";hint.textContent="صورتك واسمك مرتبطان بحسابك، ويمكنك استخدامهما عند تسجيل الدخول من أجهزتك.";b.appendChild(hint);
   });
 }
