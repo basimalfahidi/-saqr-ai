@@ -14,7 +14,7 @@ const wordStart = html.indexOf('function exportChatWord(h){');
 const wordEnd = html.indexOf('\nfunction exportChatPdf', wordStart);
 if (wordStart < 0 || wordEnd < 0) throw new Error('Word export function is missing or incomplete');
 const wordExport = html.slice(wordStart, wordEnd);
-if (/<\\/?script\\b/i.test(wordExport)) throw new Error('Word export must not embed scripts in the main application');
+if (wordExport.includes('<script') || wordExport.includes('</script>')) throw new Error('Word export must not embed scripts in the main application');
 if (!wordExport.includes("'+body+'</body></html>'")) throw new Error('Word export HTML is not closed correctly');
 if (html.includes('SAQR 3.0 — complete workspace shell')) throw new Error('Conflicting experimental desktop shell CSS must not return');
 for (const route of ['chat', 'liveSearchRoute', 'imageGenerationRoute', 'agentPlan', 'workspaceCreate']) {
