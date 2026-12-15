@@ -61,6 +61,8 @@ if (!server.includes("url.pathname === '/api/health'") || !server.includes("serv
 if (!server.includes("return typeof o === 'string' && ALLOWED.includes(o)")) throw new Error('CORS must allow only exact ALLOWED_ORIGINS entries');
 if (!server.includes('Content-Security-Policy')) throw new Error('Content-Security-Policy header is missing');
 if (/limited\\((?:ip|getIp\\(req\\))\\)/.test(server) || !server.includes('limited(auth.user.id')) throw new Error('Every authenticated API rate limit must be keyed by user id');
+const runner = fs.readFileSync('agent/runner.mjs', 'utf8');
+if (!runner.includes('function safePath(input, { forWrite = false } = {})') || !runner.includes('safePath(args.path, { forWrite: true })')) throw new Error('Coding agent must block scripts/.github writes without blocking safe reads');
 if (!server.includes('noFreeImageQuota') || !server.includes('الحصة المتاحة صفر') || !server.includes('إعادة المحاولة لن تحل المشكلة')) throw new Error('Image generation must explain zero free-tier quota accurately');
 if (!server.includes("url.pathname === '/api/account/diagnostics'") || !server.includes('database_read_verified: databaseReadVerified') || !html.includes('فحص اتصال الحساب والمزامنة')) throw new Error('Account connection diagnostics are missing from the API or settings UI');
 if (!server.includes("'cache-control': 'no-store'")) throw new Error('Static assets may remain cached after deployment');
