@@ -49,7 +49,10 @@ async function waitForHealth(base, child) {
     if (health.status !== 'degraded' || health.auth.conversation_sync !== false || health.auth.conversation_sync_verified !== false)
       throw new Error('Health must not report unconfigured or unverified cloud sync as ready');
     if (!health.capabilities || health.capabilities.voice.realtime_conversation !== false ||
-        health.capabilities.documents.native_pptx_export !== false ||
+        health.capabilities.documents.native_docx_export !== true ||
+        health.capabilities.documents.native_xlsx_export !== true ||
+        health.capabilities.documents.native_pptx_export !== true ||
+        health.capabilities.documents.native_pdf_export !== false ||
         health.capabilities.agent.autonomous_execution !== false)
       throw new Error('Capability diagnostics must accurately distinguish implemented from unavailable features');
 
