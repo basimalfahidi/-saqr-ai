@@ -566,6 +566,57 @@ body{letter-spacing:0}
 @media(max-width:999px){#log.empty::before{right:-5%;top:4%;width:min(58vw,300px);opacity:.016}}
 @media(prefers-reduced-motion:reduce){#send,.home-prompt{transition:none!important}}
 
+
+/* SAQR mobile polish: consistent, comfortable touch targets */
+@media (max-width:999px){
+  #top #menu,#top #nc,#top #th{
+    width:44px;
+    min-width:44px;
+    height:44px;
+    min-height:44px;
+    display:grid;
+    place-items:center;
+  }
+  #saqr-sidebar{
+    padding-inline:16px;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+  }
+  #saqr-sidebar .sb-new{
+    min-height:50px;
+    padding-inline:14px;
+  }
+  #saqr-sidebar .sb-nav button{
+    min-height:48px;
+    padding:0 14px;
+    gap:13px;
+  }
+  #saqr-sidebar .sb-ico{
+    width:22px;
+    height:22px;
+    flex:none;
+  }
+  #saqr-sidebar .sb-ico svg{
+    width:20px;
+    height:20px;
+  }
+  .home-prompt{
+    min-height:56px;
+    padding:12px 14px;
+    gap:11px;
+    touch-action:manipulation;
+  }
+  .home-prompt-icon{
+    width:36px;
+    height:36px;
+    flex:none;
+  }
+}
+@media (max-width:390px){
+  #saqr-sidebar .sb-nav button{min-height:48px}
+  .home-prompt{min-height:56px}
+}
+
 </style>
 </head>
 <body>
