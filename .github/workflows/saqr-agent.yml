@@ -63,7 +63,7 @@ jobs:
           TASK_TITLE: ${{ inputs.task }}
         shell: bash
         run: |
-          if git diff --quiet; then
+          if [ -z "$(git status --porcelain)" ]; then
             echo "The agent made no file changes; no pull request was created."
             exit 0
           fi
