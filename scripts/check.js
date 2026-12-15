@@ -23,6 +23,7 @@ for (const route of ['chat', 'liveSearchRoute', 'imageGenerationRoute', 'agentPl
 }
 if (!server.includes("url.pathname === '/api/agent/run'") || !server.includes("arbitrary_code_execution: false")) throw new Error('Safe in-app agent route or execution boundary is missing');
 if (!html.includes('API_BASE+\"/api/agent/run\"')) throw new Error('In-app agent UI is not connected to the execution endpoint');
+if (!html.includes('[\"bot\",\"وكيل صقر\"') || !html.includes('()=>runAgentPlan()')) throw new Error('In-app agent is not exposed in the tools menu');
 if (!html.includes('search.addEventListener')) throw new Error('Missing Studio tool search filter');
 if (!html.includes('function openL(el){if(!el)return;el.hidden=false;el.classList.remove("open");void el.offsetWidth;el.classList.add("open")}')) throw new Error('Settings sheets must open synchronously without animation-frame dependency');
 if (!html.includes('#ov{z-index:1300;pointer-events:none}#ov.open{pointer-events:auto}')) throw new Error('Settings sheet overlay must remain above the workspace and accept clicks');
