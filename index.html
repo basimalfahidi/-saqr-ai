@@ -642,8 +642,19 @@ const SUPABASE_URL='https://cgozcsyfwmiewhjgxnov.supabase.co';
 const SUPABASE_PUBLIC_KEY='sb_publishable_kG9dgta98EUXrjwxmUtqTg_qQRL_S-2';
 const authClient=window.supabase&&window.supabase.createClient?window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLIC_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:"pkce"}}):null;
 let authUser=null;
+let memoryAccountUid=null;
+function setMemoryAccount(uid){
+  const next=uid||null;
+  if(memoryAccountUid===next)return;
+  memoryAccountUid=next;
+  cloudMemoryLoadedFor=null;
+  S.mem=[];
+  S.memOn=true;
+  try{localStorage.setItem("nakhla",JSON.stringify(S))}catch(e){}
+}
 if(authClient){
   authClient.auth.onAuthStateChange((_event,session)=>{
+    setMemoryAccount(session&&session.user&&session.user.id||null);
     authUser=session&&session.user||null;
     if($("drw")&&$("drw").classList.contains("open"))drawer();
     if(authUser) Promise.resolve().then(()=>{syncCloud();loadCloudMemory();syncCloudToolData()});
@@ -651,6 +662,7 @@ if(authClient){
   });
   authClient.auth.getSession().then(({data,error})=>{
     if(!error){
+      setMemoryAccount(data&&data.session&&data.session.user&&data.session.user.id||null);
       authUser=data&&data.session&&data.session.user||null;
       if($("drw")&&$("drw").classList.contains("open"))drawer();
       if(authUser) Promise.resolve().then(()=>{syncCloud();loadCloudMemory();syncCloudToolData()});
@@ -803,7 +815,7 @@ async function loadCloudMemory(){
   const uid=authUser.id;
   try{
     const {data,error}=await authClient.auth.getUser();
-    if(error||!data.user||data.user.id!==uid)return;
+    if(error||!data.user||data.user.id!==uid||!authUser||authUser.id!==uid)return;
     const meta=data.user.user_metadata||{};
     if(Array.isArray(meta.saqr_memory))S.mem=meta.saqr_memory.filter(x=>typeof x==="string"&&x.trim()).slice(0,40).map((t,i)=>({id:Date.now()+i,t:t.slice(0,300)}));
     if(typeof meta.saqr_memory_enabled==="boolean")S.memOn=meta.saqr_memory_enabled;
@@ -813,7 +825,9 @@ async function loadCloudMemory(){
 }
 async function saveCloudMemory(){
   if(!authClient||!authUser)return;
+  const uid=authUser.id;
   try{
+    if(!authUser||authUser.id!==uid)return;
     const {error}=await authClient.auth.updateUser({data:{saqr_memory:S.mem.map(x=>String(x.t).trim().slice(0,300)).filter(Boolean).slice(0,40),saqr_memory_enabled:S.memOn!==false}});
     if(error)throw error;
   }catch(e){console.warn("SAQR cloud memory save:",e.message);toast("تعذّر حفظ الذاكرة على الحساب؛ محفوظة على الجهاز")}
