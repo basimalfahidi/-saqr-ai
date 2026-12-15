@@ -812,7 +812,18 @@ async function SHIM(msgs,onDelta){
 }
 
 const askText=m=>SHIM(m).then(r=>r.text);
-const memText=()=>S.memOn&&S.mem.length?"\nذاكرة المستخدم المحفوظة (معلومات صرّح بها المستخدم أو طلب حفظها؛ استخدم المرتبط بالسؤال فقط، ولا تعرضها دون حاجة): "+S.mem.slice(-20).map(m=>m.t).join("؛ "):"";
+const MEM_STOP=new Set(["هذا","هذه","ذلك","تلك","على","الى","إلى","من","في","عن","مع","كان","كانت","يكون","تكون","انا","أنا","انت","أنت","هو","هي","هم","هن","ما","ماذا","كيف","ليش","لماذا","هل","ثم","او","أو","و","يا","ابي","أبغى","ابغى","ابي","عندي","عندي","عندك","كل","بعض","بعد","قبل","اذا","إذا","لكن","لأن","لان","الذي","التي","اللي","هو","هي","قد","تم","لا","نعم"]);
+function memoryTerms(value){
+  return new Set(String(value||"").toLowerCase().normalize("NFKD").replace(/[\p{M}\u0640]/gu,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").split(/[^\p{L}\p{N}]+/u).filter(t=>t.length>2&&!MEM_STOP.has(t)));
+}
+function relevantMemory(limit=8){
+  if(!Array.isArray(S.mem)||!S.mem.length)return [];
+  const last=[...(S.hist||[])].reverse().find(m=>m&&m.role==="user"&&typeof m.content==="string");
+  const query=memoryTerms(last&&last.content);
+  if(!query.size)return S.mem.slice(-Math.min(limit,5));
+  return S.mem.map((m,i)=>{const terms=memoryTerms(m&&m.t);let score=0;for(const t of query)if(terms.has(t))score++;return{m,i,score}}).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||b.i-a.i).slice(0,limit).map(x=>x.m);
+}
+const memText=()=>{if(!S.memOn||!S.mem.length)return "";const selected=relevantMemory();return selected.length?"\\nذاكرة المستخدم المحفوظة ذات الصلة بالسؤال (استخدم المرتبط فقط ولا تعرضها دون حاجة): "+selected.map(m=>m.t).join("؛ "):"";};
 const SAQR_INTELLIGENCE="قبل صياغة كل إجابة، افهم المقصود والسياق والهدف، واربط السؤال بما قاله المستخدم سابقاً في المحادثة دون تكرار أو افتراض. استنتج تفضيلات التواصل والاهتمامات فقط من أدلة واضحة ومتكررة أو مما صرّح به المستخدم؛ لا تخمّن العمر أو المنطقة أو القبيلة أو المعتقد أو أي سمة حساسة، ولا تعرض الاستنتاج كحقيقة. خصّص مستوى التفصيل والنبرة والأمثلة وفق ما ظهر من تفضيلاته، وتذكّر التعليمات والقيود التي ذكرها في السياق المتاح. تحقّق من الحسابات والأسماء والتواريخ والحقائق قبل الجزم، واستخدم البحث أو الأدوات المتاحة عندما تتطلب المعلومة حداثة أو مصدراً؛ إذا لم تتوفر أداة أو معلومة فقل ذلك بوضوح ولا تختلق. افصل بين الحقيقة والرأي والتقدير، واذكر درجة عدم اليقين عند الحاجة. راجع الإجابة سريعاً قبل إرسالها: هل أجابت الطلب مباشرة؟ هل فيها تناقض أو معلومة غير مسندة؟ هل توجد خطوة عملية مفيدة؟ كن مبدعاً في الحلول مع المحافظة على الواقعية والأمان. لا تكشف سلسلة التفكير الداخلية؛ قدّم النتيجة وأسباباً موجزة عند فائدتها. ابدأ بالجواب، واختصر في البسيط، وتوسّع في المعقد، واسأل سؤالاً واحداً فقط إذا كان نقص المعلومات يمنع إجابة صحيحة.";
 const sysP=p=>(p||MODES[S.mode])+" "+dial()+" "+SAQR_INTELLIGENCE+memText();
 function ctx(sys,files){let h=S.hist.slice(-16).map(m=>({role:m.role,content:m.content}));while(h.length&&h[0].role!=="user")h.shift();if(h.length)h[0]={role:"user",content:"[تعليمات: "+sys+"]\n\n"+h[0].content};
