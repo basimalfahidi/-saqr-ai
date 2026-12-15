@@ -34,13 +34,13 @@ jobs:
           node-version: 20
 
       - name: Install dependencies
-        run: npm install --ignore-scripts --no-audit --no-fund
+        run: npm install --package-lock=false --ignore-scripts --no-audit --no-fund
 
       - name: Create isolated work branch
         id: branch
         shell: bash
         run: |
-          BRANCH="agent/saqr-${GITHUB_RUN_ID}"
+          BRANCH="agent/saqr-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           git switch -c "$BRANCH"
           echo "name=$BRANCH" >> "$GITHUB_OUTPUT"
 
