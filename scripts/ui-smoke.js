@@ -101,4 +101,27 @@ for (const action of actions.filter(action => action !== 'settings')) {
   assert.equal(calls[expected], 1, action + ' button did not dispatch');
 }
 
-console.log('SAQR UI smoke tests passed: mobile menu opens/closes; settings opens overlay; all seven sidebar actions dispatch.');
+
+// Verify that local memories never cross account boundaries.
+const isolationMatch = html.match(/let memoryAccountUid=null;\\s*function setMemoryAccount\\(uid\\)\\{[\\s\\S]*?\\n\\}/);
+assert(isolationMatch, 'memory account isolation helper is missing');
+const memoryStore = { value: '' };
+const memoryContext = {
+  S: { mem: [{ id: 1, t: 'private memory' }], memOn: false },
+  cloudMemoryLoadedFor: 'old-account',
+  localStorage: { setItem: (_key, value) => { memoryStore.value = value; } }
+};
+vm.createContext(memoryContext);
+vm.runInContext(isolationMatch[0] + '\\nthis.setMemoryAccount=setMemoryAccount;', memoryContext);
+memoryContext.setMemoryAccount('new-account');
+assert.equal(memoryContext.S.mem.length, 0, 'switching accounts must clear the previous account memory');
+assert.equal(memoryContext.S.memOn, true, 'new account memory setting must start from its own default');
+assert.equal(memoryContext.cloudMemoryLoadedFor, null, 'switching accounts must invalidate stale cloud memory state');
+assert.equal(JSON.parse(memoryStore.value).mem.length, 0, 'cleared memory must be persisted locally');
+memoryContext.S.mem.push({ id: 2, t: 'new account memory' });
+memoryContext.setMemoryAccount('new-account');
+assert.equal(memoryContext.S.mem.length, 1, 'repeated auth events for the same account must not erase its memory');
+memoryContext.setMemoryAccount(null);
+assert.equal(memoryContext.S.mem.length, 0, 'signing out must clear account memory from the shared local state');
+
+console.log('SAQR UI smoke tests passed: mobile menu, sidebar actions, and account-isolated memory.');
