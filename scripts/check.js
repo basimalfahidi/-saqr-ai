@@ -79,7 +79,7 @@ if (!html.includes('function toolsSheet(){') || !html.includes('const tools=['))
 
 const ignoreRules = fs.readFileSync('.gitignore', 'utf8');
 for (const rule of ['.env', '!.env.example', 'node_modules/', 'npm-debug.log*']) {
-  if (!ignoreRules.split(/\\r?\\n/).includes(rule)) throw new Error('Missing required .gitignore rule: ' + rule);
+  if (!ignoreRules.split(/\r?\n/).includes(rule)) throw new Error('Missing required .gitignore rule: ' + rule);
 }
 
 const envExample = fs.readFileSync('.env.example', 'utf8');
