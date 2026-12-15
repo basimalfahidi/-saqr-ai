@@ -3,16 +3,43 @@ name: SAQR code checks
 on:
   push:
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
 
 jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref }}
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Generate npm lockfile
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Commit lockfile to the pull request branch
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_BRANCH: ${{ github.head_ref }}
+        shell: bash
+        run: |
+          if ! git status --short -- package-lock.json | grep -q .; then
+            echo "package-lock.json is already current."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git commit -m "chore: add reproducible npm lockfile"
+          git push origin "HEAD:$TARGET_BRANCH"
+          gh workflow run checks.yml --ref "$TARGET_BRANCH"
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - uses: actions/upload-artifact@v4
         with:
