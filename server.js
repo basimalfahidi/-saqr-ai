@@ -429,7 +429,7 @@ async function agentRun(req, res) {
   const auth = await requireApiUser(req, res);
   if (!auth) return;
   if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
-  if (limited(getIp(req))) return send(res, 429, { error: 'وصلت الحد اليومي. ارجع بكرة 🦅' });
+  if (limited(auth.user.id, getIp(req))) return send(res, 429, { error: 'وصلت الحد اليومي. ارجع بكرة 🦅' });
   let b;
   try { b = JSON.parse(await readBody(req)); } catch (e) { return send(res, e.message === 'big' ? 413 : 400, { error: 'طلب غير صالح' }); }
   if (!b || typeof b.task !== 'string' || !b.task.trim() || b.task.length > 5000) return send(res, 400, { error: 'اكتب المهمة بوضوح (حتى 5000 حرف)' });
@@ -569,7 +569,7 @@ async function liveSearchRoute(req, res) {
   if (!auth) return;
   if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
   const ip = getIp(req);
-  if (limited(ip)) return send(res, 429, { error: 'وصلت الحد اليومي. ارجع بكرة 🦅' });
+  if (limited(auth.user.id, ip)) return send(res, 429, { error: 'وصلت الحد اليومي. ارجع بكرة 🦅' });
   let b;
   try { b = JSON.parse(await readBody(req)); } catch { return send(res, 400, { error: 'طلب البحث غير صالح' }); }
   const q = typeof (b && b.query) === 'string' ? b.query.trim() : '';
@@ -603,7 +603,7 @@ async function imageGenerationRoute(req, res) {
   if (!auth) return;
   if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
   const ip = getIp(req);
-  if (limited(ip)) return send(res, 429, { error: 'وصلت الحد اليومي. ارجع بكرة 🦅' });
+  if (limited(auth.user.id, ip)) return send(res, 429, { error: 'وصلت الحد اليومي. ارجع بكرة 🦅' });
   let b;
   try { b = JSON.parse(await readBody(req)); } catch (e) { return send(res, e.message === 'big' ? 413 : 400, { error: 'طلب إنشاء الصورة غير صالح' }); }
   const prompt = typeof (b && b.prompt) === 'string' ? b.prompt.trim() : '';
@@ -655,7 +655,7 @@ async function chat(req, res) {
   if (!auth) return;
   if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
   const ip = getIp(req);
-  if (limited(ip)) return send(res, 429, { error: 'وصلت الحد اليومي. ارجع بكرة 🦅' });
+  if (limited(auth.user.id, ip)) return send(res, 429, { error: 'وصلت الحد اليومي. ارجع بكرة 🦅' });
   let b;
   try { b = JSON.parse(await readBody(req)); } catch (e) { res.setHeader('connection', 'close'); return send(res, e.message === 'big' ? 413 : 400, { error: e.message === 'big' ? 'الطلب كبير جداً' : 'طلب غير صالح' }); }
   const bad = validate(b);
