@@ -512,7 +512,7 @@ body{letter-spacing:0}
 @media(max-width:999px){
  #saqr-sidebar{display:none;transform:translateX(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1);will-change:transform}
  body.saqr-menu-open #saqr-sidebar{display:flex;transform:translateX(0)}
- body.saqr-menu-open::before{pointer-events:auto}
+ body.saqr-menu-open::before{content:none!important;display:none!important;pointer-events:none!important}
  #top{min-height:58px}
  #scroll{padding:17px 15px 18px}
  #log.empty{padding-block:clamp(24px,8vh,66px);gap:19px}
