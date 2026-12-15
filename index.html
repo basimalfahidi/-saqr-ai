@@ -1080,13 +1080,13 @@ const btn=(b,l,f,cls)=>{const x=document.createElement("button");x.className="bt
 const pairs=o=>Object.keys(o).map(k=>[k,k]);
 async function saveAgentFiles(){
   if(!pend.length){toast("ارفع صورة أو PDF أول");return}
-  closeAll();toast("جاري حفظ ملفاتك في مساحة عمل مؤقتة…");
+  closeAll();toast("جاري حفظ ملفاتك في مساحة صقر السحابية…");
   try{
     const cr=await fetch(API_BASE+"/api/agent/workspaces",{method:"POST",headers:await apiAuthHeaders()});let w={};try{w=await cr.json()}catch(e){}
     if(!cr.ok)throw new Error(w.error||"تعذّر إنشاء مساحة العمل");
-    const headers={"Content-Type":"application/json","x-workspace-token":w.workspace_token};const links=[];
-    for(const f of pend){const r=await fetch(API_BASE+"/api/agent/workspaces/"+w.workspace_id+"/files",{method:"POST",headers,body:JSON.stringify({name:f.n,mime:f.m,type:f.m,data:f.data})});let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||"تعذّر حفظ أحد الملفات");links.push("- [تنزيل "+f.n+"]("+API_BASE+"/api/agent/workspaces/"+w.workspace_id+"/download/"+encodeURIComponent(f.n)+"?token="+w.workspace_token+")")}
-    S.hist.push({role:"assistant",content:"## تم حفظ ملفاتك في مساحة عمل صقر\n\n"+links.join("\n")+"\n\n**تنبيه:** المساحة مؤقتة لمدة ساعتين من آخر استخدام، وقد تُحذف عند إعادة تشغيل الخادم على Render. هذه الخطوة تحفظ الملفات وتتيح تنزيلها فقط؛ ما عدّلها صقر أو شغّلها."});pend=[];drawPend();save();render();
+    const headers=await apiAuthHeaders({"Content-Type":"application/json"});const links=[];
+    for(const f of pend){const r=await fetch(API_BASE+"/api/agent/workspaces/"+w.workspace_id+"/files",{method:"POST",headers,body:JSON.stringify({name:f.n,mime:f.m,data:f.data})});let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||"تعذّر حفظ أحد الملفات");if(j.file&&j.file.download_url)links.push("- [تنزيل "+f.n+"]("+j.file.download_url+")");else links.push("- "+f.n+" (محفوظة سحابياً)")}
+    S.hist.push({role:"assistant",content:"## تم حفظ ملفاتك في مساحة صقر السحابية\n\n"+links.join("\n")+"\n\n**الحالة:** الملفات محفوظة في تخزين خاص مرتبط بحسابك، وروابط التنزيل صالحة لمدة ساعة. هذه الخطوة تحفظ الملفات وتتيح تنزيلها فقط؛ ما عدّلها صقر أو شغّلها."});pend=[];drawPend();save();render();
   }catch(e){toast(e.message||"تعذّر حفظ الملفات")}
 }
 async function runAgentPlan(){
