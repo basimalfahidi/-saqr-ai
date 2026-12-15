@@ -103,7 +103,7 @@ textarea::placeholder{color:var(--mu)}
 @media (hover:hover){#send:hover{opacity:.85}}
 .fine{margin:7px 0 0;text-align:center;font-size:11.5px;color:var(--mu)}
 .ovl{position:fixed;inset:0;z-index:20;background:var(--scrim);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity .25s;display:flex}
-.ovl[hidden]{display:none!important}#dro{pointer-events:none}#dro .drw{pointer-events:auto}#ov{pointer-events:none}#ov.open{pointer-events:auto}
+.ovl[hidden]{display:none!important;pointer-events:none!important}.ovl.open{pointer-events:auto}#dro{z-index:1200}#dro .drw{pointer-events:auto}#ov{z-index:1300;pointer-events:none}#ov.open{pointer-events:auto}#ov .sh{pointer-events:auto}
 .ovl.open{opacity:1}
 .drw{width:min(320px,86vw);height:100%;background:var(--bg);border-inline-end:1px solid var(--line);padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;flex-direction:column;gap:6px;transform:translateX(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
 .ovl.open .drw{transform:none}
@@ -825,7 +825,7 @@ const follow=()=>{const v=$("scroll");if(near())v.scrollTop=v.scrollHeight};
 const grow=()=>{t.style.height="auto";t.style.height=Math.min(t.scrollHeight,120)+"px"};
 function theme(){const d=S.theme==="dark"||(S.theme==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";$("th").innerHTML=ic(d?"sun":"moon",22);const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=d?"#000000":"#ffffff";document.documentElement.style.setProperty("--fs",{s:"15px",m:"16.5px",l:"18.5px"}[S.fs]||"16.5px")}
 function mt(){const m=$("mtag");m.hidden=S.mode==="عام";m.textContent="الوضع: "+S.mode+"  ✕"}
-function openL(el){el.hidden=false;requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add("open")))}
+function openL(el){if(!el)return;el.hidden=false;el.classList.remove("open");void el.offsetWidth;el.classList.add("open")}
 function closeL(el){el.classList.remove("open");setTimeout(()=>{if(!el.classList.contains("open"))el.hidden=true},320)}
 const wide=()=>matchMedia("(min-width:1000px)").matches,closeSide=()=>{if(!wide())closeL($("dro"))},closeAll=()=>{closeSide();closeL($("ov"))};
 const avatar=s=>{const a=document.createElement("span");a.className="av s";a.innerHTML="<i></i>";return a};
