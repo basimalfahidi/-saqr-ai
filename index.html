@@ -1101,12 +1101,28 @@ async function run(text,files){
   if(stage()>before)toast("صقرك كبر: "+ST[stage()][1]);
   const l=S.hist[S.hist.length-1];if(speakNext&&l&&l.role==="assistant")speak(l.content);speakNext=false;
   if(queued&&!errMsg){const q2=queued;queued=null;run(q2.text,q2.files)}}
-function go(x){x=(x||"").trim();if(!x&&!pend.length)return;if(!x)x="حلّل هذا الملف ولخّص أهم ما فيه";
-  const hasVisualWord=/(?:صورة|صور|تصميم|رسمة|رسومات|خلفية|بوستر|ملصق)/i.test(x);
+function detectAutonomousIntent(value){
+  const x=String(value||"").trim();
+  if(!x)return null;
+  const hasVisualWord=/(?:صورة|صور|تصميم|رسمة|رسومات|خلفية|بوستر|ملصق|شعار بصري)/i.test(x);
   const asksForVisual=/(?:أبي|ابي|أبغى|ابغى|أريد|ودي|سو[ّي]|أنشئ|انشئ|اصنع|ارسم|صمّم|صمم|ولّد|ولد|ابتكر|توليد|سوي|جهّز|جهز|اعمل|سوّ|ابغاك)/i.test(x);
   const isVisualAnalysis=/(?:حلل|حلّل|اشرح|صف|اوصف|اقرأ|ترجم|استخرج|وش في|ماذا في|ما الذي في)/i.test(x);
-  const wantsImage=hasVisualWord&&asksForVisual&&!isVisualAnalysis;
-  if(wantsImage&&!busy&&!pend.length){const imagePrompt=x.replace(/^(?:يا صقر[،,: ]*)?(?:من فضلك[،,: ]*)?(?:أنشئ|انشئ|اصنع|صمّم|صمم|ارسم|ولّد|ولد|سو[ّي]|ابتكر|توليد)\s*(?:لي\s*)?/i,"").trim();imageGen(imagePrompt||x);return}
+  if(hasVisualWord&&asksForVisual&&!isVisualAnalysis){
+    const prompt=x.replace(/^(?:يا صقر[،,: ]*)?(?:من فضلك[،,: ]*)?(?:أنشئ|انشئ|اصنع|صمّم|صمم|ارسم|ولّد|ولد|سو[ّي]|ابتكر|توليد)\s*(?:لي\s*)?/i,"").trim();
+    return {type:"image",prompt:prompt||x};
+  }
+  const searchIntent=/^(?:يا صقر[،,: ]*)?(?:من فضلك[،,: ]*)?(?:ابحث|أبحث|دور|دوّر|فتّش|فتش|تحقق|تأكد|قارن|هات لي مصادر|وش آخر أخبار|آخر أخبار|آخر تحديثات)\b/i.test(x)
+    ||/(?:ابحث لي عن|ابحث عن|دور لي على|دور عن|ابحث في الإنترنت عن|ابحث في الانترنت عن|وش الجديد في|آخر أخبار|آخر تحديثات)/i.test(x);
+  if(searchIntent){
+    const query=x.replace(/^(?:يا صقر[،,: ]*)?(?:من فضلك[،,: ]*)?(?:ابحث(?: لي)?(?: في الإنترنت| في الانترنت)? عن|أبحث(?: لي)?(?: في الإنترنت| في الانترنت)? عن|دور(?: لي)? على|دوّر(?: لي)? على|فتّش(?: لي)? عن|فتش(?: لي)? عن|تحقق من|تأكد من|قارن لي|هات لي مصادر عن)\s*/i,"").trim();
+    if(query.length>=2)return {type:"search",query};
+  }
+  return null;
+}
+function go(x){x=(x||"").trim();if(!x&&!pend.length)return;if(!x)x="حلّل هذا الملف ولخّص أهم ما فيه";
+  const intent=detectAutonomousIntent(x);
+  if(intent&&intent.type==="image"&&!busy&&!pend.length){imageGen(intent.prompt);return}
+  if(intent&&intent.type==="search"&&!busy&&!pend.length){liveSearch(intent.query);return}
   if(busy){if(queued){toast("عندك رسالة بالانتظار");return}queued={text:x,files:pend.slice()};pend=[];drawPend();t.value="";grow();slashHide();setSend();render();return}
   const files=pend.slice();pend=[];drawPend();t.value="";grow();slashHide();
   if(editIdx!==null){S.hist=S.hist.slice(0,editIdx);editIdx=null;$("edtag").hidden=true}
