@@ -63,6 +63,12 @@ if (!server.includes('Content-Security-Policy')) throw new Error('Content-Securi
 if (!server.includes('noFreeImageQuota') || !server.includes('الحصة المتاحة صفر') || !server.includes('إعادة المحاولة لن تحل المشكلة')) throw new Error('Image generation must explain zero free-tier quota accurately');
 if (!server.includes("url.pathname === '/api/account/diagnostics'") || !server.includes('database_read_verified: databaseReadVerified') || !html.includes('فحص اتصال الحساب والمزامنة')) throw new Error('Account connection diagnostics are missing from the API or settings UI');
 if (!server.includes("'cache-control': 'no-store'")) throw new Error('Static assets may remain cached after deployment');
+const envExample = fs.readFileSync('.env.example', 'utf8');
+const agentWorkflow = fs.readFileSync('.github/workflows/saqr-agent.yml', 'utf8');
+const serverModel = (server.match(/GEMINI_MODEL = process\.env\.GEMINI_MODEL \|\| '([^']+)'/) || [])[1];
+const envModel = (envExample.match(/^GEMINI_MODEL=(.+)$/m) || [])[1];
+const workflowModel = (agentWorkflow.match(/GEMINI_MODEL:\s*([^\s]+)/) || [])[1];
+if (!serverModel || serverModel !== envModel || serverModel !== workflowModel) throw new Error('Gemini model defaults must match across server, .env.example and coding workflow');
 const manifest = JSON.parse(fs.readFileSync('manifest.webmanifest', 'utf8'));
 for (const icon of manifest.icons || []) {
   const iconPath = icon.src.startsWith('./') ? icon.src.slice(2) : icon.src;
