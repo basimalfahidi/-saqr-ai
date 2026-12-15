@@ -54,12 +54,31 @@ async function waitForHealth(base, child) {
     if (appResponse.headers.get('cache-control') !== 'no-store')
       throw new Error('Application HTML must not be cached by the browser');
 
+    if (!appHtml.includes('src="./icon.svg"') || !appHtml.includes('data-saqr-action="settings"'))
+      throw new Error('Welcome falcon logo or settings action is missing from the served app');
+
+    const iconResponse = await fetch(base + '/icon.svg');
+    const iconSvg = await iconResponse.text();
+    if (!iconResponse.ok || !iconSvg.includes('<svg') || !(iconResponse.headers.get('content-type') || '').includes('image/svg+xml'))
+      throw new Error('Original falcon SVG is not served correctly');
+
+    const manifestResponse = await fetch(base + '/manifest.webmanifest');
+    const manifest = await manifestResponse.json();
+    if (!manifestResponse.ok || !(manifest.icons || []).some(icon => icon.src === 'icon.svg'))
+      throw new Error('PWA manifest does not reference the original falcon icon');
+
+    for (const iconPath of ['/icon-180.webp', '/icon-512.webp']) {
+      const icon = await fetch(base + iconPath);
+      if (!icon.ok || !(icon.headers.get('content-type') || '').includes('image/webp'))
+        throw new Error('PWA icon asset is not served correctly: ' + iconPath);
+    }
+
     const workerResponse = await fetch(base + '/sw.js');
     const worker = await workerResponse.text();
     if (!workerResponse.ok || !worker.includes('self.clients.claim()'))
       throw new Error('Service worker endpoint did not serve the current worker');
 
-    console.log('SAQR smoke tests passed: server startup, health endpoint, RTL app response, no-store headers, and service worker.');
+    console.log('SAQR smoke tests passed: server startup, health endpoint, RTL app, original falcon logo, PWA assets, no-store headers, and service worker.');
   } finally {
     child.kill('SIGTERM');
   }
