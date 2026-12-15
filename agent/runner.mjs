@@ -11,13 +11,13 @@ const MAX_FILE = 120_000;
 if (!API_KEY) throw new Error("Missing GEMINI_API_KEY repository secret.");
 if (!TASK.trim() || TASK.length > 4000) throw new Error("Task must be 1-4000 characters.");
 
-function safePath(input) {
+function safePath(input, { forWrite = false } = {}) {
   if (typeof input !== "string" || !input.trim() || path.isAbsolute(input)) throw new Error("Invalid relative path.");
   const resolved = path.resolve(ROOT, input);
   if (resolved !== ROOT && !resolved.startsWith(ROOT + path.sep)) throw new Error("Path escapes repository.");
   const parts = path.relative(ROOT, resolved).split(path.sep);
   const normalizedInput = input.replace(/\\/g, "/").replace(/^\.\//, "");
-  if (/^(?:scripts|\.github)(?:\/|$)/i.test(normalizedInput) ||
+  if ((forWrite && /^(?:scripts|\.github)(?:\/|$)/i.test(normalizedInput)) ||
       parts.some(x => [".git", "node_modules", ".env", ".github"].includes(x)) ||
       /(^|\/)(\.env[^/]*|.*\.pem|.*\.key)$/i.test(input) ||
       ["package.json", "package-lock.json", "agent/runner.mjs"].includes(path.relative(ROOT, resolved))) {
@@ -55,7 +55,7 @@ function execute(name, args) {
     return { path: args.path, content: fs.readFileSync(file, "utf8") };
   }
   if (name === "write_file") {
-    const file = safePath(args.path);
+    const file = safePath(args.path, { forWrite: true });
     if (typeof args.content !== "string" || args.content.length > MAX_FILE) throw new Error("Content too large.");
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, args.content, "utf8");
