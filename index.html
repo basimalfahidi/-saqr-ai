@@ -1108,7 +1108,8 @@ function detectAutonomousIntent(value){
   const asksForVisual=/(?:أبي|ابي|أبغى|ابغى|أريد|ودي|سو[ّي]|أنشئ|انشئ|اصنع|ارسم|صمّم|صمم|ولّد|ولد|ابتكر|توليد|سوي|جهّز|جهز|اعمل|سوّ|ابغاك)/i.test(x);
   const isVisualAnalysis=/(?:حلل|حلّل|اشرح|صف|اوصف|اقرأ|ترجم|استخرج|وش في|ماذا في|ما الذي في)/i.test(x);
   const isImageEdit=/(?:عدّل|عدل|غيّر|غير|بدّل|بدل|خلّ|خلي|اجعل|أضف|اضف|احذف|شيل|ارفع|خفف|زد)/i.test(x);
-  if(!hasVisualWord&&isImageEdit&&Array.isArray(S.hist)&&S.hist.some(m=>m&&m.imageId))return {type:"image_edit",prompt:x};
+  const isNewImageRequest=/(?:أنشئ|انشئ|اصنع|ارسم|صمّم|صمم|ولّد|ولد|ابتكر|توليد)/i.test(x);
+  if(!isNewImageRequest&&isImageEdit&&Array.isArray(S.hist)&&S.hist.some(m=>m&&m.imageId))return {type:"image_edit",prompt:x};
   if(hasVisualWord&&asksForVisual&&!isVisualAnalysis){
     const prompt=x.replace(/^(?:يا صقر[،,: ]*)?(?:من فضلك[،,: ]*)?(?:أنشئ|انشئ|اصنع|صمّم|صمم|ارسم|ولّد|ولد|سو[ّي]|ابتكر|توليد)\s*(?:لي\s*)?/i,"").trim();
     return {type:"image",prompt:prompt||x};
