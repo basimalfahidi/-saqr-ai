@@ -120,4 +120,15 @@ assert.equal(detectIntent('اشرح لي كيف أبحث عن وظيفة'), null
 assert.equal(detectIntent('أضف لي مهمة مراجعة مشروع صقر').type, 'task', 'task requests should be recognized for direct saving');
 assert.equal(detectIntent('احفظ ملاحظة: اجتماع | مراجعة خطة المشروع').type, 'note', 'note requests should be recognized for direct saving');
 
+const mdStart = html.indexOf('function md(s){');
+const mdEnd = html.indexOf('\\nconst ctls', mdStart);
+assert(mdStart >= 0 && mdEnd > mdStart, 'Markdown renderer is missing');
+const mdContext = { URL, esc: value => String(value).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])) };
+vm.createContext(mdContext);
+vm.runInContext(html.slice(mdStart, mdEnd) + '; globalThis.__md = md;', mdContext, { timeout: 1000 });
+const safeLink = mdContext.__md('[مصدر](https://example.com/path)');
+assert.match(safeLink, /href="https:\\/\\/example\\.com\\/path"/, 'HTTPS markdown links should render');
+assert.doesNotMatch(mdContext.__md('[خطر](javascript:alert(1))'), /href=/i, 'javascript: URLs must never become links');
+assert.doesNotMatch(mdContext.__md('[خطر](data:text/html,boom)'), /href=/i, 'data: URLs must never become links');
+
 console.log('SAQR UI smoke tests passed: mobile menu opens/closes; settings opens overlay; all seven sidebar actions dispatch.');
