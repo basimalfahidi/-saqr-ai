@@ -36,6 +36,18 @@ if (!html.includes('function saqrStudioRunCommand')) throw new Error('Missing St
 if (!html.includes('async function liveSearch(queryText)')) throw new Error('Live search cannot accept a Studio command');
 if (!html.includes('async function apiAuthHeaders')) throw new Error('Missing Supabase session header helper');
 if (!html.includes('const dial=()=>SAUDI')) throw new Error('Saudi dialect policy is missing');
+if (!html.includes('let cloudSyncTimer=null,cloudSyncBusy=false,cloudSyncAgain=false;')) throw new Error('Cloud sync state flags must be declared before syncCloud runs');
+if (html.includes('if(S.theme==="auto")S.theme="dark"')) throw new Error('Automatic theme preference must not be overwritten during startup');
+if (/\\$\\("menu"\\)\\.onclick\\s*=/.test(html)) throw new Error('The mobile menu must have only one click handler');
+if (!html.includes('aria-controls="saqr-sidebar"') || !html.includes('aria-expanded="false"')) throw new Error('Mobile menu accessibility state is missing');
+const iconBlockStart = html.indexOf('const IC={');
+const iconBlockEnd = html.indexOf('\\n};', iconBlockStart);
+if (iconBlockStart < 0 || iconBlockEnd < 0) throw new Error('Icon registry is missing');
+const iconKeys = new Set([...html.slice(iconBlockStart, iconBlockEnd).matchAll(/^\\s*([A-Za-z0-9_-]+):/gm)].map(x => x[1]));
+for (const match of html.matchAll(/IC(?:\\.([A-Za-z0-9_-]+)|\\["([^"]+)"\\])\\s*=/g)) iconKeys.add(match[1] || match[2]);
+for (const [, name] of html.matchAll(/data-icon="([^"]+)"/g)) if (!iconKeys.has(name)) throw new Error('Missing sidebar icon: ' + name);
+if (!html.includes('cloudSyncBusy=false') || !html.includes('cloudSyncAgain=false')) throw new Error('Cloud synchronization cannot run safely without initialized state');
+
 for (const feature of ['saqrStudioTracker', 'saqrStudioTasks', 'saqrStudioNotes', 'saqrStudioFocus', 'saqrStudioCalc', 'saqrStudioWordCount', 'saqrStudioExpenses', 'saqrStudioPassword', 'saqrStudioConvert', 'saqrStudioHijri', 'exportSlides', 'saqrProjects', 'saqrFlashcards', 'saqrDocStudio', 'saqrDataLab', 'saqrWritingHelper']) {
   if (!html.includes('function ' + feature + '(')) throw new Error('Missing SAQR Studio feature: ' + feature);
 }
