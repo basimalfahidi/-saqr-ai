@@ -55,6 +55,7 @@ if (!server.includes('Content-Type, Authorization, X-Workspace-Token')) throw ne
 if (!server.includes('RENDER_GIT_COMMIT')) throw new Error('Missing deployed build commit diagnostics');
 if (!server.includes('conversation_sync_verified: false') || !server.includes('conversation_sync_configured: supabaseConfigured')) throw new Error('Health must distinguish configured cloud sync from verified database access');
 if (!server.includes('capabilities: {') || !server.includes('realtime_conversation: false') || !server.includes('native_pptx_export: false') || !server.includes('cross_device_verified: false')) throw new Error('Health must expose truthful capability availability and verification states');
+if (!server.includes('noFreeImageQuota') || !server.includes('الحصة المتاحة صفر') || !server.includes('إعادة المحاولة لن تحل المشكلة')) throw new Error('Image generation must explain zero free-tier quota accurately');
 if (!server.includes("url.pathname === '/api/account/diagnostics'") || !server.includes('database_read_verified: databaseReadVerified') || !html.includes('فحص اتصال الحساب والمزامنة')) throw new Error('Account connection diagnostics are missing from the API or settings UI');
 if (!server.includes("'cache-control': 'no-store'")) throw new Error('Static assets may remain cached after deployment');
 const manifest = JSON.parse(fs.readFileSync('manifest.webmanifest', 'utf8'));
