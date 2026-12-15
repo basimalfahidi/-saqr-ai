@@ -685,7 +685,7 @@ try{const s=JSON.parse(localStorage.getItem("nakhla")||"null");if(s&&typeof s===
 // ترحيل آمن لبيانات الإصدارات السابقة.
 S.hist=Array.isArray(S.hist)?S.hist.filter(m=>m&&["user","assistant"].includes(m.role)&&typeof m.content==="string"):[];
 S.oasis=Array.isArray(S.oasis)?S.oasis.filter(c=>c&&typeof c==="object"&&Array.isArray(c.hist)).map(c=>({...c,hist:c.hist.filter(m=>m&&["user","assistant"].includes(m.role)&&typeof m.content==="string"),title:String(c.title||"محادثة"),ts:Number(c.ts)||Date.now()})):[];
-S.mem=Array.isArray(S.mem)?S.mem.filter(m=>m&&typeof m.t==="string").slice(0,12):[];
+S.mem=Array.isArray(S.mem)?S.mem.filter(m=>m&&typeof m.t==="string"&&m.t.trim()).slice(0,40).map(m=>({...m,t:m.t.slice(0,300)})):[];
 if(S.sid&&!S.oasis.some(c=>c.id===S.sid))S.sid=null;
 if(!S.hist.length&&S.sid)S.sid=null;
 S.mode=typeof S.mode==="string"?S.mode:"عام";
@@ -710,7 +710,7 @@ async function loadCloudMemory(){
     const {data,error}=await authClient.auth.getUser();
     if(error||!data.user||data.user.id!==uid)return;
     const meta=data.user.user_metadata||{};
-    if(Array.isArray(meta.saqr_memory))S.mem=meta.saqr_memory.filter(x=>typeof x==="string"&&x.trim()).slice(0,12).map((t,i)=>({id:Date.now()+i,t:t.slice(0,140)}));
+    if(Array.isArray(meta.saqr_memory))S.mem=meta.saqr_memory.filter(x=>typeof x==="string"&&x.trim()).slice(0,40).map((t,i)=>({id:Date.now()+i,t:t.slice(0,300)}));
     if(typeof meta.saqr_memory_enabled==="boolean")S.memOn=meta.saqr_memory_enabled;
     cloudMemoryLoadedFor=uid;
     try{localStorage.setItem("nakhla",JSON.stringify(S))}catch(e){}
@@ -719,7 +719,7 @@ async function loadCloudMemory(){
 async function saveCloudMemory(){
   if(!authClient||!authUser)return;
   try{
-    const {error}=await authClient.auth.updateUser({data:{saqr_memory:S.mem.map(x=>String(x.t).slice(0,140)).slice(0,12),saqr_memory_enabled:S.memOn!==false}});
+    const {error}=await authClient.auth.updateUser({data:{saqr_memory:S.mem.map(x=>String(x.t).trim().slice(0,300)).filter(Boolean).slice(0,40),saqr_memory_enabled:S.memOn!==false}});
     if(error)throw error;
   }catch(e){console.warn("SAQR cloud memory save:",e.message);toast("تعذّر حفظ الذاكرة على الحساب؛ محفوظة على الجهاز")}
 }
@@ -812,7 +812,7 @@ async function SHIM(msgs,onDelta){
 }
 
 const askText=m=>SHIM(m).then(r=>r.text);
-const memText=()=>S.memOn&&S.mem.length?"\nملاحظات المستخدم (استخدمها لتخصيص الرد دون ذكرها إلا عند الحاجة): "+S.mem.map(m=>m.t).join("؛ "):"";
+const memText=()=>S.memOn&&S.mem.length?"\nذاكرة المستخدم المحفوظة (معلومات صرّح بها المستخدم أو طلب حفظها؛ استخدم المرتبط بالسؤال فقط، ولا تعرضها دون حاجة): "+S.mem.slice(-20).map(m=>m.t).join("؛ "):"";
 const SAQR_INTELLIGENCE="قبل صياغة كل إجابة، افهم المقصود والسياق والهدف، واربط السؤال بما قاله المستخدم سابقاً في المحادثة دون تكرار أو افتراض. استنتج تفضيلات التواصل والاهتمامات فقط من أدلة واضحة ومتكررة أو مما صرّح به المستخدم؛ لا تخمّن العمر أو المنطقة أو القبيلة أو المعتقد أو أي سمة حساسة، ولا تعرض الاستنتاج كحقيقة. خصّص مستوى التفصيل والنبرة والأمثلة وفق ما ظهر من تفضيلاته، وتذكّر التعليمات والقيود التي ذكرها في السياق المتاح. تحقّق من الحسابات والأسماء والتواريخ والحقائق قبل الجزم، واستخدم البحث أو الأدوات المتاحة عندما تتطلب المعلومة حداثة أو مصدراً؛ إذا لم تتوفر أداة أو معلومة فقل ذلك بوضوح ولا تختلق. افصل بين الحقيقة والرأي والتقدير، واذكر درجة عدم اليقين عند الحاجة. راجع الإجابة سريعاً قبل إرسالها: هل أجابت الطلب مباشرة؟ هل فيها تناقض أو معلومة غير مسندة؟ هل توجد خطوة عملية مفيدة؟ كن مبدعاً في الحلول مع المحافظة على الواقعية والأمان. لا تكشف سلسلة التفكير الداخلية؛ قدّم النتيجة وأسباباً موجزة عند فائدتها. ابدأ بالجواب، واختصر في البسيط، وتوسّع في المعقد، واسأل سؤالاً واحداً فقط إذا كان نقص المعلومات يمنع إجابة صحيحة.";
 const sysP=p=>(p||MODES[S.mode])+" "+dial()+" "+SAQR_INTELLIGENCE+memText();
 function ctx(sys,files){let h=S.hist.slice(-16).map(m=>({role:m.role,content:m.content}));while(h.length&&h[0].role!=="user")h.shift();if(h.length)h[0]={role:"user",content:"[تعليمات: "+sys+"]\n\n"+h[0].content};
@@ -1235,12 +1235,12 @@ function chatOpts(c,after){sheet("خيارات المحادثة",b=>{
 function settings(){sheet("الإعدادات",b=>{
   sec(b,"المظهر");b.appendChild(chipRow([["auto","تلقائي"],["light","فاتح"],["dark","داكن"]],S.theme,k=>{S.theme=k;save();theme()}));
   sec(b,"حجم الخط");b.appendChild(chipRow([["s","صغير"],["m","متوسط"],["l","كبير"]],S.fs,k=>{S.fs=k;save();theme()}));
-  sec(b,"لهجة صقر");const ln=document.createElement("p");ln.className="note";ln.style.marginTop="8px";ln.textContent="صقر يتحدث باللهجة السعودية فقط، في المحادثة والردود الصوتية. ويمكنه تقديم ترجمة باللغة التي تطلبها.";b.appendChild(ln);sec(b,"ذاكرة صقر");const mp=document.createElement("p");mp.className="note";mp.textContent=authUser?"ملاحظاتك محفوظة مع حسابك وتنتقل معك بين أجهزتك. لا تضف كلمات مرور أو معلومات شديدة الحساسية.":"اكتب ما تبغى صقر يتذكره عنك، مثل: أحب الردود المختصرة. تنحفظ على جهازك فقط، فلا تكتب معلومات حساسة.";b.appendChild(mp);
+  sec(b,"لهجة صقر");const ln=document.createElement("p");ln.className="note";ln.style.marginTop="8px";ln.textContent="صقر يتحدث باللهجة السعودية فقط، في المحادثة والردود الصوتية. ويمكنه تقديم ترجمة باللغة التي تطلبها.";b.appendChild(ln);sec(b,"ذاكرة صقر");const mp=document.createElement("p");mp.className="note";mp.textContent=authUser?"ملاحظاتك محفوظة مع حسابك وتنتقل معك بين أجهزتك. لا تضف كلمات مرور أو معلومات شديدة الحساسية.":"اكتب ما تبغى صقر يتذكره عنك، مثل: أحب الردود المختصرة. تنحفظ على جهازك فقط، فلا تكتب معلومات حساسة.";mp.textContent="احفظ هنا المعلومات والتفضيلات التي تريد من صقر تذكرها. يمكنك تعديلها أو حذفها أو إيقاف الذاكرة متى شئت. لا تحفظ كلمات المرور أو المعلومات الحساسة.";b.appendChild(mp);
   b.appendChild(chipRow([["on","مفعّلة"],["off","موقوفة"]],S.memOn?"on":"off",k=>{S.memOn=k==="on";save();saveCloudMemory()}));
   const list=document.createElement("div");list.style.marginTop="10px";b.appendChild(list);
   const fill=()=>{list.textContent="";S.mem.forEach(n=>{const r=document.createElement("div");r.className="mem";const s=document.createElement("span");s.textContent=n.t;const x=document.createElement("button");x.innerHTML=ic("trash",18);x.onclick=()=>{S.mem=S.mem.filter(z=>z.id!==n.id);save();saveCloudMemory();fill()};r.append(s,x);list.appendChild(r)})};fill();
-  const w=document.createElement("div");w.className="in";const inp=document.createElement("input");inp.className="si";inp.placeholder="أضف ملاحظة";inp.maxLength=140;const add=document.createElement("button");add.textContent="إضافة";
-  add.onclick=()=>{const v=inp.value.trim();if(!v)return;if(S.mem.length>=12){toast("الحد الأقصى 12 ملاحظة");return}S.mem.push({id:Date.now(),t:v});inp.value="";save();saveCloudMemory();fill()};w.append(inp,add);b.appendChild(w);
+  const w=document.createElement("div");w.className="in";const inp=document.createElement("input");inp.className="si";inp.placeholder="أضف معلومة أو تفضيلاً يتذكره صقر";inp.maxLength=300;const add=document.createElement("button");add.textContent="إضافة";
+  add.onclick=()=>{const v=inp.value.trim();if(!v)return;if(S.mem.length>=40){toast("وصلت للحد الأقصى للذاكرة (40 معلومة)");return}S.mem.push({id:Date.now(),t:v});inp.value="";save();saveCloudMemory();fill()};w.append(inp,add);b.appendChild(w);
   sec(b,"الحساب والاستخدام");const p=document.createElement("p");p.className="note";p.textContent=(authUser?"حسابك مسجل · الذاكرة والمحادثات تتزامن":"ضيف · سجّل الدخول لمزامنة بياناتك بين الأجهزة")+".\nمرحلة صقرك: "+ST[stage()][1]+" · الريش: "+S.tm+(S.streak>1?" · أيام متتالية: "+S.streak:"");b.appendChild(p);
   if(!PREVIEW)fetch(API_BASE+"/api/usage").then(r=>r.json()).then(u=>{p.textContent+="\nاستخدامك اليوم: "+u.used+" من "+u.limit+" رسالة"}).catch(()=>{});
   if(installEv)btn(b,"تثبيت التطبيق على جهازك",async()=>{installEv.prompt();installEv=null;closeAll()});
