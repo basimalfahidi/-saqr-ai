@@ -25,12 +25,8 @@ const FILE_TYPES = { 'image/jpeg': b => b[0] === 0xFF && b[1] === 0xD8, 'image/p
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document': b => b[0] === 0x50 && b[1] === 0x4B && b[2] === 0x03 && b[3] === 0x04 };
 
 const ROOT = __dirname;
-const WORK_ROOT = path.join(require('os').tmpdir(), 'saqr-workspaces');
-const WORK_TTL = 2 * 60 * 60 * 1000;
 const WORK_MAX_FILES = 8;
 const WORK_MAX_BYTES = 12 * 1024 * 1024;
-const workspaces = new Map();
-fs.mkdirSync(WORK_ROOT, { recursive: true });
 const STATIC = { '/': 'index.html', '/index.html': 'index.html', '/manifest.webmanifest': 'manifest.webmanifest', '/icon.svg': 'icon.svg', '/icon-light.svg': 'icon-light.svg', '/sw.js': 'sw.js', '/icon-180.webp': 'icon-180.webp', '/icon-512.webp': 'icon-512.webp' };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp' };
 
@@ -240,8 +236,6 @@ const AGENT_PLANNER = `أنت مخطط المهام في SAQR AI. حوّل طل�
 // مساحة ملفات دائمة في Supabase Storage. كل كائن يقع تحت مجلد UUID الخاص بالمستخدم.
 const SAFE_EXT = new Set(['.txt','.md','.csv','.json','.html','.css','.js','.ts','.xml','.yaml','.yml','.pdf','.png','.jpg','.jpeg','.webp','.docx','.xlsx','.pptx']);
 const WORK_BUCKET = process.env.SUPABASE_WORKSPACE_BUCKET || 'saqr-workspaces';
-const WORK_MAX_FILES = 8;
-const WORK_MAX_BYTES = 12 * 1024 * 1024;
 function cleanFileName(name) {
   if (typeof name !== 'string') return '';
   const base = path.basename(name.replace(/\\/g, '/')).replace(/[\x00-\x1f<>:"|?*]/g, '_').trim().slice(0, 100);
