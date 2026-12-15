@@ -458,7 +458,7 @@ async function agentRun(req, res) {
   const fileIntent = /(?:\\b(?:create|make|save|export)\\b.{0,60}\\bfile\\b|\\bfile\\b.{0,60}\\b(?:create|make|save|export)\\b|(?:أنشئ|انشئ|إنشاء|انشاء|سو[ّ]?|اعمل|جهّز|جهز|احفظ|صدّر|صدر|حوّل|حول).{0,90}(?:ملف|وورد|اكسل|إكسل|بوربوينت|عرض تقديمي|pdf)|(?:ملف|كملف).{0,70}(?:نصّي|نصي|وورد|ورد|اكسل|إكسل|بوربوينت|عرض تقديمي|pdf|txt|md|csv|json)|(?:احفظ|نزّل|نزل).{0,50}(?:الخطة|النص|المحتوى|النتيجة))/iu.test(taskText);
   if (fileIntent && !SUPABASE_URL) return send(res, 503, { error: 'إنشاء الملفات يحتاج إعداد التخزين السحابي في Supabase' });
   const history = [{ role: 'user', content: 'طلب المستخدم:\\n' + taskText + (fileIntent ? '\\nإذا احتجت بحثاً فابحث أولاً، ثم أنشئ الملف المطلوب في خطوة لاحقة.' : ''), files }];
-  const steps = [], toolsUsed = [], createdFiles = [];
+  const steps = [], toolsUsed = [], createdFiles = [], allSources = [];
   let finalAnswer = '';
   let searches = 0;
   try {
@@ -484,8 +484,9 @@ async function agentRun(req, res) {
         const result = await agentSearch(query);
         searches++;
         toolsUsed.push('google_search');
+        for (const source of result.sources) if (!allSources.some(x => x.url === source.url)) allSources.push(source);
         steps.push({ action: 'search', status: 'completed', query });
-        history.push({ role: 'model', content: raw });
+        history.push({ role: 'assistant', content: raw });
         history.push({ role: 'user', content: 'نتيجة أداة البحث الفعلية:\\n' + result.answer + '\\nالمصادر:\\n' + result.sources.map(x => x.title + ' — ' + x.url).join('\\n') + '\\nاستخدم هذه النتائج فقط ولا تخترع مصادر.' });
         continue;
       }
@@ -533,7 +534,7 @@ async function agentRun(req, res) {
     const action = createdFiles.length ? 'create_file' : toolsUsed.includes('google_search') ? 'search' : 'answer';
     return send(res, 200, {
       ok: true, action, answer: finalAnswer, summary: createdFiles.length ? 'تم تنفيذ المهمة وحفظ الملفات.' : finalAnswer,
-      file: primary, files: createdFiles, workspace_id: workspaceId, steps, tools_used: [...new Set(toolsUsed)],
+      file: primary, files: createdFiles, sources: allSources.slice(0, 12), workspace_id: workspaceId, steps, tools_used: [...new Set(toolsUsed)],
       execution: { mode: 'bounded_multi_step', max_steps: 5, arbitrary_code_execution: false, existing_files_modified: false }
     });
   } catch (e) {
