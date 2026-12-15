@@ -122,7 +122,7 @@ assert.equal(detectIntent('أضف لي مهمة مراجعة مشروع صقر')
 assert.equal(detectIntent('احفظ ملاحظة: اجتماع | مراجعة خطة المشروع').type, 'note', 'note requests should be recognized for direct saving');
 
 const mdStart = html.indexOf('function md(s){');
-const mdEnd = html.indexOf('\\nconst ctls', mdStart);
+const mdEnd = html.indexOf('\nconst ctls', mdStart);
 assert(mdStart >= 0 && mdEnd > mdStart, 'Markdown renderer is missing');
 const mdContext = { URL, esc: value => String(value).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])) };
 vm.createContext(mdContext);
