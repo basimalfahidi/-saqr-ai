@@ -468,8 +468,11 @@ async function imageGenerationRoute(req, res) {
     if (!r.ok) {
       const detail = j.error && j.error.message;
       console.error('image generation upstream:', r.status, detail || 'unknown');
+      const noFreeImageQuota = /free_tier_[\\s\\S]{0,240}limit:\\s*0/i.test(String(detail || '')) || /limit:\\s*0[\\s\\S]{0,240}free_tier_/i.test(String(detail || ''));
+      if (r.status === 429 && noFreeImageQuota)
+        return send(res, 503, { error: 'مفتاح Gemini الحالي لا يملك حصة مجانية لتوليد الصور (الحصة المتاحة صفر). إعادة المحاولة لن تحل المشكلة؛ يلزم مزود صور بحصة متاحة أو تفعيل فوترة Gemini. لم يتم تفعيل أي تكلفة تلقائياً.' });
       const status = r.status === 429 ? 429 : r.status === 403 ? 503 : 502;
-      return send(res, status, { error: r.status === 429 ? 'وصلنا حد إنشاء الصور. جرّب بعد قليل.' : r.status === 403 ? 'خدمة إنشاء الصور غير مفعّلة لمفتاح Gemini الحالي أو تحتاج إعداد فوترة أو صلاحية.' : 'تعذّر إنشاء الصورة الآن. تأكد من تفعيل نموذج الصور في Google AI Studio.' });
+      return send(res, status, { error: r.status === 429 ? 'وصلنا حد إنشاء الصور مؤقتاً. جرّب لاحقاً.' : r.status === 403 ? 'خدمة إنشاء الصور غير مفعّلة لمفتاح Gemini الحالي أو تحتاج إعداد فوترة أو صلاحية.' : 'تعذّر إنشاء الصورة الآن. تأكد من تفعيل نموذج الصور في Google AI Studio.' });
     }
     const parts = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts || [];
     const imagePart = parts.find(x => x && (x.inlineData || x.inline_data) && typeof ((x.inlineData || x.inline_data).data) === 'string');
