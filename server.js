@@ -742,7 +742,7 @@ http.createServer(async (req, res) => {
          conversation_sync_note: 'مسارات المزامنة وإعدادات Supabase موجودة؛ لم يُنفّذ اختبار قراءة وكتابة بحساب مستخدم ضمن فحص الصحة.'
        },
        agent: {
-         planner: !!GEMINI_KEY, execution: !!GEMINI_KEY, execution_mode: 'bounded_allowlist',
+         planner: !!GEMINI_KEY, execution: !!GEMINI_KEY, execution_mode: 'bounded_multi_step',
          file_workspace: supabaseConfigured, file_workspace_persistent: true,
          file_workspace_bucket: WORK_BUCKET, file_workspace_max_files: WORK_MAX_FILES,
          file_workspace_max_bytes: WORK_MAX_BYTES
@@ -755,8 +755,8 @@ http.createServer(async (req, res) => {
          workspace: { configured: supabaseConfigured, private_storage: true, max_files: WORK_MAX_FILES, max_bytes: WORK_MAX_BYTES, verified: false },
          memory: { local: true, cloud_profile_sync: supabaseConfigured, cross_device_verified: false },
          voice: { browser_speech_input: true, browser_speech_output: true, realtime_conversation: false },
-         documents: { pdf_read: true, docx_read: true, word_export: 'html-compatible', presentation_export: 'html', native_pptx_export: false, native_pdf_export: false },
-         agent: { planning: !!GEMINI_KEY, autonomous_execution: !!GEMINI_KEY, safe_tools: ['google_search','private_file_storage'], arbitrary_code_execution: false }
+         documents: { pdf_read: true, docx_read: true, word_export: 'native_docx', presentation_export: 'native_pptx', native_docx_export: true, native_xlsx_export: true, native_pptx_export: true, native_pdf_export: false },
+         agent: { planning: !!GEMINI_KEY, multi_step_execution: !!GEMINI_KEY, autonomous_execution: false, safe_tools: ['google_search','private_file_storage','docx_export','xlsx_export','pptx_export'], arbitrary_code_execution: false }
        },
        provider: p, model: p === 'gemini' ? GEMINI_MODEL : p === 'claude' ? CLAUDE_MODEL : null,
        models: p ? [p] : [], time: new Date().toISOString()
