@@ -5,6 +5,7 @@ const http = require('http'), fs = require('fs'), path = require('path'), crypto
 const mammoth = require('mammoth');
 const { createOfficeArtifact, MIME: OFFICE_MIME } = require('./agent/documents');
 const { createDailyLimiter, getTrustedClientIp, verifySupabaseBearer } = require('./lib/security');
+const { buildIntelligenceContext } = require('./agent/intelligence');
 
 const PORT = process.env.PORT || 3000;
 const LIMIT = +process.env.DAILY_LIMIT || 40;
@@ -701,9 +702,11 @@ async function chat(req, res) {
   const msgs = normalize(b.messages);
   if (!msgs.length) return send(res, 400, { error: 'رسائل غير صالحة' });
   if (p === 'claude' && msgs.some(m => m.files)) return send(res, 400, { error: 'المرفقات تحتاج Gemini' });
+  const intelligenceContext = buildIntelligenceContext(msgs);
+  const systemText = SAQR_SYSTEM + '\n\n' + intelligenceContext;
   try {
-    if (b.stream) return await streamChat(p, msgs, req, res);
-    send(res, 200, { text: p === 'gemini' ? await callGemini(msgs) : await callClaude(msgs, SAQR_SYSTEM), model: p === 'gemini' ? GEMINI_MODEL : CLAUDE_MODEL });
+    if (b.stream) return await streamChat(p, msgs, req, res, systemText);
+    send(res, 200, { text: p === 'gemini' ? await callGemini(msgs, systemText) : await callClaude(msgs, systemText), model: p === 'gemini' ? GEMINI_MODEL : CLAUDE_MODEL });
   } catch (e) {
     console.error(e.message);
     if (res.headersSent) return;
@@ -713,13 +716,13 @@ async function chat(req, res) {
 }
 
 const sse = (res, o) => res.write('data: ' + JSON.stringify(o) + '\n\n');
-async function streamChat(p, msgs, req, res) {
+async function streamChat(p, msgs, req, res, systemText = SAQR_SYSTEM) {
   const head = { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache, no-transform', 'x-accel-buffering': 'no' };
-  if (p === 'claude') { const t = await callClaude(msgs, SAQR_SYSTEM); res.writeHead(200, head); sse(res, { t }); sse(res, { done: true }); return res.end(); }
+  if (p === 'claude') { const t = await callClaude(msgs, systemText); res.writeHead(200, head); sse(res, { t }); sse(res, { done: true }); return res.end(); }
   const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 90000);
   res.on('close', () => { if (!res.writableEnded) ctl.abort(); });
   try {
-    const r = await geminiFetch('streamGenerateContent?alt=sse', msgs, ctl.signal, SAQR_SYSTEM);   // أخطاء ما قبل البث تُعالج في chat()
+    const r = await geminiFetch('streamGenerateContent?alt=sse', msgs, ctl.signal, systemText);   // أخطاء ما قبل البث تُعالج في chat()
     res.writeHead(200, head);
     const rd = r.body.getReader(), dec = new TextDecoder();
     let buf = '', any = false;
