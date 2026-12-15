@@ -867,13 +867,12 @@ function relevantMemory(limit=8){
   if(!query.size)return [];
   return S.mem.map((m,i)=>{
     const terms=memoryTerms(m&&m.t);let score=0,hits=0;
-    for(c
-
-onst [term,weight] of query)if(terms.has(term)){score+=weight;hits++}
+    for(const [term,weight] of query)if(terms.has(term)){score+=weight;hits++}
     return{m,i,score,hits,coverage:hits/query.size};
   }).filter(x=>x.score>=2).sort((a,b)=>b.score-a.score||b.coverage-a.coverage||b.i-a.i).slice(0,Math.max(0,Math.min(12,limit))).map(x=>x.m);
 }
 const memText=()=>{if(!S.memOn||!S.mem.length)return "";const selected=relevantMemory();return selected.length?"\\nذاكرة المستخدم المحفوظة ذات الصلة بالسؤال (استخدم المرتبط فقط ولا تعرضها دون حاجة): "+selected.map(m=>m.t).join("؛ "):"";};
+
 const dismissedMemorySuggestions=new Set();
 function memorySuggestionCandidate(value){
   const t=String(value||"").trim().replace(/\s+/g," ");
@@ -899,6 +898,7 @@ function showMemorySuggestion(value){
   actions.append(accept,reject);card.append(title,body,quote,actions);log.appendChild(card);
   $("scroll").scrollTop=$("scroll").scrollHeight;
 }
+
 const SAQR_INTELLIGENCE="قبل صياغة كل إجابة، افهم المقصود والسياق والهدف، واربط السؤال بما قاله المستخدم سابقاً في المحادثة دون تكرار أو افتراض. استنتج تفضيلات التواصل والاهتمامات فقط من أدلة واضحة ومتكررة أو مما صرّح به المستخدم؛ لا تخمّن العمر أو المنطقة أو القبيلة أو المعتقد أو أي سمة حساسة، ولا تعرض الاستنتاج كحقيقة. خصّص مستوى التفصيل والنبرة والأمثلة وفق ما ظهر من تفضيلاته، وتذكّر التعليمات والقيود التي ذكرها في السياق المتاح. تحقّق من الحسابات والأسماء والتواريخ والحقائق قبل الجزم، واستخدم البحث أو الأدوات المتاحة عندما تتطلب المعلومة حداثة أو مصدراً؛ إذا لم تتوفر أداة أو معلومة فقل ذلك بوضوح ولا تختلق. افصل بين الحقيقة والرأي والتقدير، واذكر درجة عدم اليقين عند الحاجة. راجع الإجابة سريعاً قبل إرسالها: هل أجابت الطلب مباشرة؟ هل فيها تناقض أو معلومة غير مسندة؟ هل توجد خطوة عملية مفيدة؟ كن مبدعاً في الحلول مع المحافظة على الواقعية والأمان. لا تكشف سلسلة التفكير الداخلية؛ قدّم النتيجة وأسباباً موجزة عند فائدتها. ابدأ بالجواب، واختصر في البسيط، وتوسّع في المعقد، واسأل سؤالاً واحداً فقط إذا كان نقص المعلومات يمنع إجابة صحيحة.";
 const sysP=p=>(p||MODES[S.mode])+" "+dial()+" "+SAQR_INTELLIGENCE+memText();
 function ctx(sys,files){let h=S.hist.slice(-16).map(m=>({role:m.role,content:m.content}));while(h.length&&h[0].role!=="user")h.shift();if(h.length)h[0]={role:"user",content:"[تعليمات: "+sys+"]\n\n"+h[0].content};
