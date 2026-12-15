@@ -122,4 +122,9 @@ if (!html.includes('function memorySuggestionCandidate(value)') || !html.include
 if (!html.includes('حفظ في الذاكرة') || !html.includes('تجاهل')) throw new Error('Memory suggestions must require explicit approval or dismissal');
 if (!html.includes('dismissedMemorySuggestions') || !html.includes('S.mem.push({id:Date.now(),t:t.slice(0,300)})')) throw new Error('Memory suggestion acceptance and dismissal state is missing');
 if (!html.includes('كلمة المرور') || !html.includes('رقم الهوية') || !html.includes('بطاقة الائتمان')) throw new Error('Sensitive memory suggestion exclusions are missing');
+
+if (!html.includes('resetPasswordForEmail') || !html.includes('PASSWORD_RECOVERY') || !html.includes('function passwordRecoverySheet()')) throw new Error('Email password recovery flow is missing');
+if (!html.includes('auth.updateUser({password:pass.value})') || !html.includes('كلمتا المرور غير متطابقتين')) throw new Error('Password recovery must validate and save the new password');
+if (!html.includes('authOAuth("apple")') || !html.includes('authOAuth("google")')) throw new Error('Google and Apple OAuth entry points must both be available');
+
 console.log('SAQR checks passed: syntax, protected API gates, Saudi guidance, unique Studio menu, CSS variables, CORS, and Studio features.');

@@ -647,6 +647,7 @@ if(authClient){
     authUser=session&&session.user||null;
     if($("drw")&&$("drw").classList.contains("open"))drawer();
     if(authUser) Promise.resolve().then(()=>{syncCloud();loadCloudMemory()});
+    if(_event==="PASSWORD_RECOVERY") Promise.resolve().then(()=>passwordRecoverySheet());
   });
   authClient.auth.getSession().then(({data,error})=>{
     if(!error){
@@ -1251,10 +1252,31 @@ function loginSheet(){sheet("الحساب وتسجيل الدخول",b=>{
   };
   btn(b,"تسجيل الدخول",()=>runAuth("login"),"fill");
   btn(b,"إنشاء حساب جديد",()=>runAuth("signup"));
+  btn(b,"نسيت كلمة المرور؟",async()=>{
+    if(!authClient){toast("خدمة الحسابات غير متاحة");return}
+    const em=email.value.trim();if(!em||!email.validity.valid){toast("اكتب بريدك الإلكتروني أولاً");email.focus();return}
+    try{const {error}=await authClient.auth.resetPasswordForEmail(em,{redirectTo:location.origin});if(error)throw error;toast("أرسلنا رابط إعادة تعيين كلمة المرور إلى بريدك")}
+    catch(e){toast(authError(e))}
+  });
   const sep=document.createElement("div");sep.className="sep";sep.textContent="أو";b.appendChild(sep);
   btn(b,"المتابعة عبر Google",()=>authOAuth("google"));
-  const hint=document.createElement("p");hint.className="note";hint.textContent="يمكنك الدخول باستخدام Google أو البريد الإلكتروني وكلمة المرور.";b.appendChild(hint);
+  btn(b,"المتابعة عبر Apple",()=>authOAuth("apple"));
+  const hint=document.createElement("p");hint.className="note";hint.textContent="يمكنك الدخول بالبريد أو Google أو Apple. قد يتطلب Google وApple تفعيل المزوّد وإعداد بياناته في Supabase قبل الاستخدام.";b.appendChild(hint);
 })}
+function passwordRecoverySheet(){
+  if(!authClient)return;
+  sheet("تعيين كلمة مرور جديدة",b=>{
+    const note=document.createElement("p");note.className="note";note.textContent="اختر كلمة مرور جديدة لحسابك في صقر.";b.appendChild(note);
+    const pass=document.createElement("input");pass.className="si";pass.type="password";pass.autocomplete="new-password";pass.placeholder="كلمة المرور الجديدة (8 أحرف على الأقل)";b.appendChild(pass);
+    const confirm=document.createElement("input");confirm.className="si";confirm.type="password";confirm.autocomplete="new-password";confirm.placeholder="تأكيد كلمة المرور";confirm.style.marginTop="10px";b.appendChild(confirm);
+    btn(b,"حفظ كلمة المرور",async()=>{
+      if(pass.value.length<8){toast("كلمة المرور لازم تكون 8 أحرف على الأقل");return}
+      if(pass.value!==confirm.value){toast("كلمتا المرور غير متطابقتين");return}
+      try{const {error}=await authClient.auth.updateUser({password:pass.value});if(error)throw error;closeAll();toast("تم تحديث كلمة المرور بنجاح")}
+      catch(e){toast(authError(e))}
+    },"fill");
+  });
+}
 function authError(e){const m=String(e&&e.message||"");if(/Invalid login credentials/i.test(m))return"البريد أو كلمة المرور غير صحيحة.";if(/Email not confirmed/i.test(m))return"أكد بريدك الإلكتروني أولاً.";if(/already registered/i.test(m))return"هذا البريد مسجل مسبقاً؛ جرّب تسجيل الدخول.";if(/weak password/i.test(m))return"كلمة المرور ضعيفة؛ استخدم كلمة أقوى.";return m||"تعذّر إكمال العملية."}
 async function authOAuth(provider){if(!authClient){toast("تعذّر تحميل خدمة الحسابات؛ حدّث الصفحة وحاول مرة ثانية.");return}try{const {error}=await authClient.auth.signInWithOAuth({provider,options:{redirectTo:location.origin}});if(error)throw error}catch(e){toast(authError(e))}}
 function chatText(h){return (h||S.hist).map(m=>(m.role==="user"?"أنا":"صقر")+": "+m.content).join("\n\n")}
