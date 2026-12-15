@@ -57,8 +57,9 @@ const declaredVars = new Set([...html.matchAll(/--([a-zA-Z0-9_-]+)\s*:/g)].map(x
 for (const name of new Set(usedVars)) if (!declaredVars.has(name)) throw new Error('Undefined CSS variable: --' + name);
 if (!server.includes('Content-Type, Authorization, X-Workspace-Token')) throw new Error('CORS does not allow authenticated browser requests');
 if (!server.includes('RENDER_GIT_COMMIT')) throw new Error('Missing deployed build commit diagnostics');
-if (!server.includes('conversation_sync_verified: false') || !server.includes('conversation_sync_configured: supabaseConfigured')) throw new Error('Health must distinguish configured cloud sync from verified database access');
-if (!server.includes('capabilities: {') || !server.includes('realtime_conversation: false') || !server.includes('native_pptx_export: true') || !server.includes('native_docx_export: true') || !server.includes('native_xlsx_export: true') || !server.includes('native_pdf_export: false') || !server.includes('cross_device_verified: false')) throw new Error('Health must expose truthful capability availability and verification states');
+if (!server.includes("url.pathname === '/api/health'") || !server.includes("service: 'saqr'") || server.includes('conversation_sync_verified: false')) throw new Error('Public health endpoint must remain minimal and unauthenticated');
+if (!server.includes("return typeof o === 'string' && ALLOWED.includes(o)")) throw new Error('CORS must allow only exact ALLOWED_ORIGINS entries');
+if (!server.includes('Content-Security-Policy')) throw new Error('Content-Security-Policy header is missing');
 if (!server.includes('noFreeImageQuota') || !server.includes('الحصة المتاحة صفر') || !server.includes('إعادة المحاولة لن تحل المشكلة')) throw new Error('Image generation must explain zero free-tier quota accurately');
 if (!server.includes("url.pathname === '/api/account/diagnostics'") || !server.includes('database_read_verified: databaseReadVerified') || !html.includes('فحص اتصال الحساب والمزامنة')) throw new Error('Account connection diagnostics are missing from the API or settings UI');
 if (!server.includes("'cache-control': 'no-store'")) throw new Error('Static assets may remain cached after deployment');
