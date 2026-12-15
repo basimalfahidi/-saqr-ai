@@ -27,15 +27,21 @@ const overlay = {
   }
 };
 const menuListeners = Object.create(null);
+const menuAttrs = Object.create(null);
 const menu = {
-  setAttribute() {},
+  setAttribute: (name, value) => { menuAttrs[name] = value; },
   addEventListener: (name, fn) => { menuListeners[name] = fn; }
 };
 const bodyClasses = new Set();
 const context = {
   document: {
     body: { classList: {
+      add: name => bodyClasses.add(name),
       remove: name => bodyClasses.delete(name),
+      toggle: name => {
+        if (bodyClasses.has(name)) { bodyClasses.delete(name); return false; }
+        bodyClasses.add(name); return true;
+      },
       contains: name => bodyClasses.has(name)
     }},
     getElementById: id => id === 'menu' ? menu : null,
@@ -56,16 +62,25 @@ const context = {
 vm.createContext(context);
 vm.runInContext(openMatch[0] + '\n' + mountMatch[0], context, { timeout: 1000 });
 
-for (const action of actions) {
+assert.equal(menuAttrs['aria-expanded'], 'false', 'mobile menu must start closed');
+menuListeners.click();
+assert.equal(bodyClasses.has('saqr-menu-open'), true, 'menu button did not open the mobile sidebar');
+assert.equal(menuAttrs['aria-expanded'], 'true', 'menu aria-expanded did not update when opened');
+menuListeners.click();
+assert.equal(bodyClasses.has('saqr-menu-open'), false, 'menu button did not close the mobile sidebar');
+assert.equal(menuAttrs['aria-expanded'], 'false', 'menu aria-expanded did not update when closed');
+
+menuListeners.click();
+listeners['settings:click']();
+assert.equal(bodyClasses.has('saqr-menu-open'), false, 'selecting a sidebar action did not close the mobile menu');
+assert.equal(calls.settings, 1, 'settings button did not call settings()');
+assert.equal(overlay.hidden, false, 'settings overlay remained hidden');
+assert.equal(classes.has('open'), true, 'settings overlay did not receive open class');
+
+for (const action of actions.filter(action => action !== 'settings')) {
   listeners[action + ':click']();
-  if (action === 'settings') {
-    assert.equal(calls.settings, 1, 'settings button did not call settings()');
-    assert.equal(overlay.hidden, false, 'settings overlay remained hidden');
-    assert.equal(classes.has('open'), true, 'settings overlay did not receive open class');
-  } else {
-    const expected = action === 'account' ? 'login' : action;
-    assert.equal(calls[expected], 1, action + ' button did not dispatch');
-  }
+  const expected = action === 'account' ? 'login' : action;
+  assert.equal(calls[expected], 1, action + ' button did not dispatch');
 }
 
-console.log('SAQR UI smoke tests passed: all seven sidebar actions dispatch; settings overlay becomes visible immediately.');
+console.log('SAQR UI smoke tests passed: mobile menu opens/closes; settings opens overlay; all seven sidebar actions dispatch.');
