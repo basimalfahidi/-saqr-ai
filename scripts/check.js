@@ -22,8 +22,8 @@ for (const route of ['chat', 'liveSearchRoute', 'imageGenerationRoute', 'agentPl
   if (!pattern.test(server)) throw new Error('Missing authentication gate: ' + route);
 }
 if (!server.includes("url.pathname === '/api/agent/run'") || !server.includes("arbitrary_code_execution: false")) throw new Error('Safe in-app agent route or execution boundary is missing');
-if (!server.includes('const fileIntent = /') || !server.includes(String.raw`\b(?:create|make|save|export)\b`) || !server.includes(String.raw`'طلب المستخدم:\n' + taskText`) || !server.includes('if (fileIntent) {') || !server.includes("action: 'create_file'")) throw new Error('Explicit file requests must deterministically execute file creation');
-if (!server.includes("filename: decision && typeof decision.filename === 'string' ? decision.filename : 'saqr-output.txt'")) throw new Error('File creation must have a safe fallback filename');
+if (!server.includes('const fileIntent = /') || !server.includes(String.raw`\b(?:create|make|save|export)\b`) || !server.includes(String.raw`'طلب المستخدم:\n' + taskText`) || !server.includes('if (fileIntent && !createdFiles.length)') || !server.includes('saveAgentArtifact')) throw new Error('Explicit file requests must deterministically execute file creation');
+if (!server.includes("if (!filename) filename = 'saqr-output.txt'")) throw new Error('File creation must have a safe fallback filename');
 if (!html.includes('API_BASE+\"/api/agent/run\"')) throw new Error('In-app agent UI is not connected to the execution endpoint');
 if (!html.includes('search.addEventListener')) throw new Error('Missing Studio tool search filter');
 if (!html.includes('function openL(el){if(!el)return;el.hidden=false;el.classList.remove("open");void el.offsetWidth;el.classList.add("open")}')) throw new Error('Settings sheets must open synchronously without animation-frame dependency');
@@ -58,7 +58,7 @@ for (const name of new Set(usedVars)) if (!declaredVars.has(name)) throw new Err
 if (!server.includes('Content-Type, Authorization, X-Workspace-Token')) throw new Error('CORS does not allow authenticated browser requests');
 if (!server.includes('RENDER_GIT_COMMIT')) throw new Error('Missing deployed build commit diagnostics');
 if (!server.includes('conversation_sync_verified: false') || !server.includes('conversation_sync_configured: supabaseConfigured')) throw new Error('Health must distinguish configured cloud sync from verified database access');
-if (!server.includes('capabilities: {') || !server.includes('realtime_conversation: false') || !server.includes('native_pptx_export: false') || !server.includes('cross_device_verified: false')) throw new Error('Health must expose truthful capability availability and verification states');
+if (!server.includes('capabilities: {') || !server.includes('realtime_conversation: false') || !server.includes('native_pptx_export: true') || !server.includes('native_docx_export: true') || !server.includes('native_xlsx_export: true') || !server.includes('native_pdf_export: false') || !server.includes('cross_device_verified: false')) throw new Error('Health must expose truthful capability availability and verification states');
 if (!server.includes('noFreeImageQuota') || !server.includes('الحصة المتاحة صفر') || !server.includes('إعادة المحاولة لن تحل المشكلة')) throw new Error('Image generation must explain zero free-tier quota accurately');
 if (!server.includes("url.pathname === '/api/account/diagnostics'") || !server.includes('database_read_verified: databaseReadVerified') || !html.includes('فحص اتصال الحساب والمزامنة')) throw new Error('Account connection diagnostics are missing from the API or settings UI');
 if (!server.includes("'cache-control': 'no-store'")) throw new Error('Static assets may remain cached after deployment');
