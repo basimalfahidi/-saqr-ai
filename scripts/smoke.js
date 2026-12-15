@@ -44,10 +44,8 @@ async function waitForHealth(base, child) {
   try {
     const healthResponse = await waitForHealth(base, child);
     const health = await healthResponse.json();
-    if (!health.ok || health.service !== 'saqr' || !health.agent || health.agent.execution !== false)
-      throw new Error('Health endpoint payload is invalid');
-    if (health.status !== 'degraded' || health.auth.conversation_sync !== false || health.auth.conversation_sync_verified !== false)
-      throw new Error('Health must not report unconfigured or unverified cloud sync as ready');
+    if (!health.ok || health.service !== 'saqr' || Object.keys(health).some(key => !['ok','service','build','time'].includes(key)))
+      throw new Error('Health endpoint must expose only the minimal public status without authentication');
     if (!health.capabilities || health.capabilities.voice.realtime_conversation !== false ||
         health.capabilities.documents.native_docx_export !== true ||
         health.capabilities.documents.native_xlsx_export !== true ||
