@@ -105,15 +105,11 @@ for (const action of actions.filter(action => action !== 'settings')) {
 const routerStart = html.indexOf('function detectAutonomousIntent(value){');
 const routerEnd = html.indexOf('\nfunction go(', routerStart);
 assert(routerStart >= 0 && routerEnd > routerStart, 'natural-language tool router is missing');
-const intentContext = {S:{hist:[]}};
-vm.createContext(intentContext);
-vm.runInContext(html.slice(routerStart, routerEnd) + '; this.detectAutonomousIntent = detectAutonomousIntent;', intentContext);
-const detectIntent = intentContext.detectAutonomousIntent;
+const detectIntent = (value, history=[]) => vm.runInNewContext(html.slice(routerStart, routerEnd) + '; detectAutonomousIntent', {S:{hist:history}})(value);
 const imageIntent = detectIntent('يا صقر صمم لي شعار احترافي');
 assert.equal(imageIntent.type, 'image', 'image requests should route automatically');
-intentContext.S.hist.push({role:'assistant',imageId:'img-test'});
-assert.equal(detectIntent('أضف سماء جبلية للصورة').type, 'image_edit', 'image edit requests should route to the previous image');
-assert.equal(detectIntent('غيّر خلفية الصورة إلى جبال').type, 'image_edit', 'image edits that mention image or background should use the previous image');
+assert.equal(detectIntent('أضف سماء جبلية للصورة',[{role:'assistant',imageId:'img-test'}]).type, 'image_edit', 'image edit requests should route to the previous image');
+assert.equal(detectIntent('غيّر خلفية الصورة إلى جبال',[{role:'assistant',imageId:'img-test'}]).type, 'image_edit', 'image edits that mention image or background should use the previous image');
 assert(html.includes('function renderGeneratedImage(col,id,mime){'), 'generated images should render inline in chat history');
 assert.match(html, /requestBody.reference_image=reference_image/, 'image edits should send the previous image as a reference');
 assert.match(srv, /Edit the provided reference image according to the requested changes/, 'server should send reference images to Gemini for editing');
