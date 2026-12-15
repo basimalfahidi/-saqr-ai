@@ -1806,6 +1806,7 @@ function toolsSheet(){
   b.appendChild(grid);
  });
  const tools=[
+  ["bot","وكيل صقر","نفّذ المهام، ابحث، وأنشئ ملفات نصية بأمان",()=>runAgentPlan()],
   ["globe","البحث والمصادر","بحث مباشر عن المعلومات الحديثة والمصادر",()=>liveSearch()],
   ["image","إنشاء الصور","حوّل وصفك إلى صورة",()=>imageGen()],
   ["file-text","الملفات وفهم الصور","ارفع PDF أو Word أو صورة واسأل صقر عنها",()=>{$("fi").click();closeAll()}],
@@ -1823,7 +1824,7 @@ function toolsSheet(){
   ["calculator","الأدوات اليومية","حاسبة وتحويل وحدات وتركيز ومصروفات وغيرها",dailyHub]
  ];
  sheet("أدوات صقر",b=>{
-  const intro=document.createElement("p");intro.className="note";intro.textContent="15 أداة أساسية فقط. وتقدر تسأل صقر مباشرة من المحادثة عن أي موضوع؛ ما تحتاج تختار أداة لكل سؤال.";b.appendChild(intro);
+  const intro=document.createElement("p");intro.className="note";intro.textContent="16 أداة أساسية فقط. وتقدر تسأل صقر مباشرة من المحادثة عن أي موضوع؛ ما تحتاج تختار أداة لكل سؤال.";b.appendChild(intro);
   const search=document.createElement("input");search.className="si";search.type="search";search.placeholder="ابحث عن أداة…";search.setAttribute("aria-label","ابحث عن أداة");b.appendChild(search);
   const grid=document.createElement("div");grid.className="grid";
   tools.forEach(([ico,name,desc,fn],index)=>{
