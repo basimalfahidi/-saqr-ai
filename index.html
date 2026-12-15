@@ -814,7 +814,7 @@ async function SHIM(msgs,onDelta){
 const askText=m=>SHIM(m).then(r=>r.text);
 const MEM_STOP=new Set(["هذا","هذه","ذلك","تلك","على","الى","إلى","من","في","عن","مع","كان","كانت","يكون","تكون","انا","أنا","انت","أنت","هو","هي","هم","هن","ما","ماذا","كيف","ليش","لماذا","هل","ثم","او","أو","و","يا","ابي","أبغى","ابغى","ابي","عندي","عندي","عندك","كل","بعض","بعد","قبل","اذا","إذا","لكن","لأن","لان","الذي","التي","اللي","هو","هي","قد","تم","لا","نعم"]);
 function memoryTerms(value){
-  return new Set(String(value||"").toLowerCase().normalize("NFKD").replace(/[\u064B-\\u065F\u0670\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").split(/[^\p{L}\p{N}]+/u).filter(t=>t.length>2&&!MEM_STOP.has(t)));
+  return new Set(String(value||"").toLowerCase().normalize("NFKD").replace(/[\p{M}\u0640]/gu,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").split(/[^\p{L}\p{N}]+/u).filter(t=>t.length>2&&!MEM_STOP.has(t)));
 }
 function relevantMemory(limit=8){
   if(!Array.isArray(S.mem)||!S.mem.length)return [];
