@@ -17,10 +17,12 @@ const wordExport = html.slice(wordStart, wordEnd);
 if (wordExport.includes('<script') || wordExport.includes('</script>')) throw new Error('Word export must not embed scripts in the main application');
 if (!wordExport.includes("'+body+'</body></html>'")) throw new Error('Word export HTML is not closed correctly');
 if (html.includes('SAQR 3.0 — complete workspace shell')) throw new Error('Conflicting experimental desktop shell CSS must not return');
-for (const route of ['chat', 'liveSearchRoute', 'imageGenerationRoute', 'agentPlan', 'workspaceCreate']) {
+for (const route of ['chat', 'liveSearchRoute', 'imageGenerationRoute', 'agentPlan', 'agentRun', 'workspaceCreate']) {
   const pattern = new RegExp('async function ' + route + '\\(req, res\\)\\s*\\{\\s*const auth = await requireApiUser\\(req, res\\);\\s*if \\(!auth\\) return;');
   if (!pattern.test(server)) throw new Error('Missing authentication gate: ' + route);
 }
+if (!server.includes("url.pathname === '/api/agent/run'") || !server.includes("arbitrary_code_execution: false")) throw new Error('Safe in-app agent route or execution boundary is missing');
+if (!html.includes('API_BASE+\"/api/agent/run\"')) throw new Error('In-app agent UI is not connected to the execution endpoint');
 if (!html.includes('search.addEventListener')) throw new Error('Missing Studio tool search filter');
 if (!html.includes('function openL(el){if(!el)return;el.hidden=false;el.classList.remove("open");void el.offsetWidth;el.classList.add("open")}')) throw new Error('Settings sheets must open synchronously without animation-frame dependency');
 if (!html.includes('#ov{z-index:1300;pointer-events:none}#ov.open{pointer-events:auto}')) throw new Error('Settings sheet overlay must remain above the workspace and accept clicks');
