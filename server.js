@@ -457,7 +457,7 @@ async function agentRun(req, res) {
   const taskText = b.task.trim();
   const fileIntent = /(?:\b(?:create|make|save|export)\b.{0,60}\bfile\b|\bfile\b.{0,60}\b(?:create|make|save|export)\b|(?:أنشئ|انشئ|إنشاء|انشاء|سو[ّ]?|اعمل|جهّز|جهز|احفظ|صدّر|صدر|حوّل|حول).{0,90}(?:ملف|وورد|اكسل|إكسل|بوربوينت|عرض تقديمي|pdf)|(?:ملف|كملف).{0,70}(?:نصّي|نصي|وورد|ورد|اكسل|إكسل|بوربوينت|عرض تقديمي|pdf|txt|md|csv|json)|(?:احفظ|نزّل|نزل).{0,50}(?:الخطة|النص|المحتوى|النتيجة))/iu.test(taskText);
   if (fileIntent && !SUPABASE_URL) return send(res, 503, { error: 'إنشاء الملفات يحتاج إعداد التخزين السحابي في Supabase' });
-  const history = [{ role: 'user', content: 'طلب المستخدم:\\n' + taskText + (fileIntent ? '\\nإذا احتجت بحثاً فابحث أولاً، ثم أنشئ الملف المطلوب في خطوة لاحقة.' : ''), files }];
+  const history = [{ role: 'user', content: 'طلب المستخدم:\n' + taskText + (fileIntent ? '\\nإذا احتجت بحثاً فابحث أولاً، ثم أنشئ الملف المطلوب في خطوة لاحقة.' : ''), files }];
   const steps = [], toolsUsed = [], createdFiles = [], allSources = [];
   let finalAnswer = '';
   let searches = 0;
