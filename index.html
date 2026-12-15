@@ -1447,6 +1447,22 @@ function settings(){sheet("الإعدادات",b=>{
   add.onclick=()=>{const v=inp.value.trim();if(!v)return;if(S.mem.length>=40){toast("وصلت للحد الأقصى للذاكرة (40 معلومة)");return}S.mem.push({id:Date.now(),t:v});inp.value="";save();saveCloudMemory();fill()};w.append(inp,add);b.appendChild(w);
   sec(b,"الحساب والاستخدام");const p=document.createElement("p");p.className="note";p.textContent=(authUser?"حسابك مسجل · الذاكرة والمحادثات تتزامن":"ضيف · سجّل الدخول لمزامنة بياناتك بين الأجهزة")+".\nمرحلة صقرك: "+ST[stage()][1]+" · الريش: "+S.tm+(S.streak>1?" · أيام متتالية: "+S.streak:"");b.appendChild(p);
   if(!PREVIEW)fetch(API_BASE+"/api/usage").then(r=>r.json()).then(u=>{p.textContent+="\nاستخدامك اليوم: "+u.used+" من "+u.limit+" رسالة"}).catch(()=>{});
+   if(authUser){
+     const result=document.createElement("p");result.className="note";result.style.marginTop="8px";b.appendChild(result);
+     btn(b,"فحص اتصال الحساب والمزامنة",async()=>{
+       const action=b.querySelector("button:last-of-type");
+       if(action){action.disabled=true;action.textContent="جارٍ فحص الاتصال…"}
+       result.textContent="نفحص صلاحيات قاعدة البيانات والتخزين الخاص بدون تعديل أي بيانات…";
+       try{
+         const r=await fetch(API_BASE+"/api/account/diagnostics",{headers:await apiAuthHeaders()});
+         let j={};try{j=await r.json()}catch(e){}
+         if(!r.ok)throw new Error(j.error||"تعذّر فحص الحساب");
+         const c=j.checks||{}, labels=[["conversations_read","المحادثات"],["messages_read","الرسائل"],["tool_data_read","بيانات الأدوات"],["private_storage_list","التخزين الخاص"]];
+         result.textContent=labels.map(([k,label])=>label+": "+(c[k]&&c[k].ok?"متاح":"يحتاج مراجعة")).join(" · ")+"\n"+(j.database_read_verified?"صلاحيات قراءة قاعدة البيانات مؤكدة.":"بعض صلاحيات قاعدة البيانات تحتاج مراجعة.")+" "+(j.private_storage_verified?"التخزين الخاص متاح.":"التخزين الخاص يحتاج مراجعة.")+"\nهذا الفحص لا يختبر الكتابة أو المزامنة بين جهازين.";
+       }catch(e){result.textContent=e.message||"تعذّر إكمال الفحص"}
+       finally{if(action){action.disabled=false;action.textContent="فحص اتصال الحساب والمزامنة"}}
+     });
+   }
   if(installEv)btn(b,"تثبيت التطبيق على جهازك",async()=>{installEv.prompt();installEv=null;closeAll()});
   else{const n=document.createElement("p");n.className="note";n.style.marginTop="8px";n.textContent="لتثبيت التطبيق: من متصفحك اختر «إضافة إلى الشاشة الرئيسية».";b.appendChild(n)}
   btn(b,"تصدير المحادثة الحالية",()=>{closeAll();exportChat()});
