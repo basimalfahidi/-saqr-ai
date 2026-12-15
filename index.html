@@ -381,11 +381,89 @@ body{letter-spacing:0}
 @media(prefers-reduced-motion:reduce){.home-prompt{transition:none}}
 
 
-</style>
+
+/* SAQR 3.0 — refined workspace */
+#saqr-sidebar{display:none}
+.sb-brand{display:flex;align-items:center;gap:12px;padding:8px 6px 24px}
+.sb-brand>span:last-child{display:flex;flex-direction:column;gap:2px}
+.sb-brand b{font:800 16px "Poppins","Tajawal",sans-serif;letter-spacing:.16em;direction:ltr}
+.sb-brand small{font-size:11px;color:var(--mu)}
+.sb-mark{width:40px;height:40px;display:grid;place-items:center;border-radius:13px;background:var(--tx);flex:none}
+.sb-mark i{width:24px;height:24px;display:block;background:var(--on);-webkit-mask:var(--logo) center/contain no-repeat;mask:var(--logo) center/contain no-repeat}
+.sb-new{width:100%;min-height:48px;display:flex;align-items:center;justify-content:center;gap:9px;border:1px solid var(--tx);border-radius:14px;background:var(--tx);color:var(--on);font-weight:700}
+.sb-plus{font-size:21px;line-height:1;font-weight:400}
+.sb-label{font-size:11px;color:var(--mu);font-weight:700;padding:27px 10px 9px}
+.sb-nav{display:grid;gap:4px}
+.sb-nav button{width:100%;min-height:44px;display:flex;align-items:center;gap:12px;padding:0 12px;border:1px solid transparent;border-radius:12px;background:transparent;text-align:start;font-size:14px;color:var(--tx)}
+.sb-nav button:hover{background:var(--chip)}
+.sb-ico{width:20px;height:20px;display:grid;place-items:center;color:var(--mu)}
+.sb-ico svg{width:19px;height:19px}
+.sb-label-bottom{padding-top:28px}
+.sb-bottom{margin-top:auto;border-top:1px solid var(--line);padding:16px 7px 4px;display:grid;grid-template-columns:8px 1fr;align-items:center;gap:4px 9px;color:var(--mu);font-size:12px}
+.sb-bottom small{grid-column:2;font-size:10px;letter-spacing:.08em}
+.sb-status{width:7px;height:7px;border-radius:50%;background:var(--tx)}
+#top{min-height:62px}
+#scroll{scroll-behavior:smooth}
+#log.empty{gap:18px}
+#log.empty .hero{max-width:680px;margin:0 auto 8px;text-align:center}
+#log.empty .hero .mk{width:82px;height:82px;padding:19px;border:1px solid var(--line);border-radius:25px;background:var(--sf);box-sizing:border-box}
+#log.empty .hero b{font-size:25px}
+.home-tagline{font-size:13px}
+.home-hint{max-width:470px;margin-inline:auto}
+.home-prompts{gap:10px}
+.home-prompt{min-height:72px;border-radius:17px;border:1px solid var(--line);background:var(--sf);padding:13px 15px;transition:background .18s,border-color .18s,transform .18s}
+.home-prompt:hover{background:var(--chip);border-color:var(--mu);transform:translateY(-1px)}
+.home-prompt-icon{width:34px;height:34px;border-radius:11px;background:var(--chip)}
+#f{border-radius:25px;border-color:color-mix(in srgb,var(--tx) 15%,var(--line));box-shadow:0 8px 32px rgba(0,0,0,.07)}
+:root[data-theme="dark"] #f{box-shadow:0 8px 34px rgba(0,0,0,.42)}
+@media(min-width:1000px){
+ body{background:var(--bg)}
+ #app{display:grid;grid-template-columns:280px minmax(0,1fr);grid-template-rows:66px minmax(0,1fr) auto;min-height:100dvh;height:100dvh;max-height:100dvh}
+ #saqr-sidebar{grid-column:1;grid-row:1/4;display:flex;flex-direction:column;min-width:0;padding:25px 18px 18px;background:var(--sf);border-inline-start:1px solid var(--line);overflow:auto}
+ #top{grid-column:2;grid-row:1;padding-inline:24px;background:var(--bg);border-bottom:1px solid var(--line)}
+ #top #menu{display:none}
+ .ttl{justify-content:flex-start}
+ #scroll{grid-column:2;grid-row:2;padding:24px clamp(24px,4vw,64px) 22px}
+ #log{max-width:850px}
+ #dock{grid-column:2;grid-row:3;max-width:920px;padding:0 28px calc(16px + env(safe-area-inset-bottom,0px))}
+ #dock::before{inset:-34px 0 auto;height:34px}
+}
+@media(min-width:1000px) and (max-width:1200px){
+ #app{grid-template-columns:248px minmax(0,1fr)}
+ #saqr-sidebar{padding-inline:14px}
+}
+@media(max-width:999px){
+ #saqr-sidebar{display:none}
+ #top{min-height:56px}
+ #log.empty .hero .mk{width:68px;height:68px;padding:15px;border-radius:21px}
+ #log.empty .hero b{font-size:21px}
+}
+@media(prefers-reduced-motion:reduce){
+ #scroll{scroll-behavior:auto}
+ .home-prompt{transition:none}
+}
+\n</style>
 </head>
 <body>
 <div class="ovl" id="dro" hidden><aside class="drw" id="drw"></aside></div>
-<div id="app">
+<div id="app">\n<aside id="saqr-sidebar" aria-label="التنقل الرئيسي">
+  <div class="sb-brand"><span class="sb-mark"><i></i></span><span><b>SAQR AI</b><small>مساحة ذكاءك</small></span></div>
+  <button class="sb-new" type="button" data-saqr-action="new"><span class="sb-plus">＋</span> محادثة جديدة</button>
+  <div class="sb-label">مساحتك</div>
+  <nav class="sb-nav">
+    <button type="button" data-saqr-action="history"><span class="sb-ico" data-icon="messages-square"></span><span>المحادثات</span></button>
+    <button type="button" data-saqr-action="tools"><span class="sb-ico" data-icon="grid-2x2"></span><span>أدوات صقر</span></button>
+    <button type="button" data-saqr-action="saved"><span class="sb-ico" data-icon="bookmark"></span><span>المفضلة</span></button>
+  </nav>
+  <div class="sb-label sb-label-bottom">الحساب</div>
+  <nav class="sb-nav">
+    <button type="button" data-saqr-action="settings"><span class="sb-ico" data-icon="sliders-horizontal"></span><span>الإعدادات</span></button>
+    <button type="button" data-saqr-action="account"><span class="sb-ico" data-icon="user-round"></span><span>الحساب والملف الشخصي</span></button>
+    <button type="button" data-saqr-action="about"><span class="sb-ico" data-icon="info"></span><span>عن صقر</span></button>
+  </nav>
+  <div class="sb-bottom"><span class="sb-status"></span><span>صقر جاهز لمساعدتك</span><small>SAQR AI · 3.0</small></div>
+</aside>
+
 <header id="top">
   <button class="ib" id="menu" aria-label="القائمة"></button>
   <div class="ttl" id="ttl"><span class="av"><i></i></span><div><b>SAQR AI</b><small><i></i><span id="sub">جاهز</span></small></div></div>
@@ -1319,6 +1397,26 @@ function toolsSheet(){
  });
 }
 
+
+(function mountSaqrWorkspace(){
+ const actions={
+  new:()=>newChat(),
+  history:()=>drawer(),
+  tools:()=>discover(),
+  saved:()=>favs(),
+  settings:()=>settings(),
+  account:()=>{if(typeof authUser!=="undefined"&&authUser)profileSheet();else loginSheet()},
+  about:()=>about()
+ };
+ document.querySelectorAll("[data-saqr-action]").forEach(button=>{
+  const action=button.getAttribute("data-saqr-action");
+  button.addEventListener("click",()=>{if(actions[action])actions[action]()});
+ });
+ document.querySelectorAll("#saqr-sidebar [data-icon]").forEach(node=>{
+  const name=node.getAttribute("data-icon");
+  node.innerHTML=ic(name,20);
+ });
+})();
 </script>
 </body>
 </html>
