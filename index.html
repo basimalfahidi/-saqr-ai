@@ -1311,6 +1311,38 @@ function exportBackup(){
     toast("جهزنا نسخة احتياطية من محادثاتك وذاكرتك")
   }catch(e){toast("تعذّر إنشاء النسخة الاحتياطية")}
 }
+function restoreBackupFile(file){
+  if(!file)return;
+  if(file.size>10*1024*1024){toast("حجم النسخة الاحتياطية أكبر من 10MB");return}
+  file.text().then(raw=>{
+    const data=JSON.parse(raw);
+    if(!data||data.app!=="SAQR AI"||data.version!==1||!Array.isArray(data.conversations)||!Array.isArray(data.memory)||!data.current_chat||!Array.isArray(data.current_chat.messages))throw new Error("نسخة صقر غير معروفة أو تالفة");
+    if(data.conversations.length>500||data.memory.length>200)throw new Error("النسخة الاحتياطية تتجاوز الحدود المسموحة");
+    const cleanMessages=(items)=>{
+      if(!Array.isArray(items)||items.length>500)throw new Error("عدد الرسائل في إحدى المحادثات غير صالح");
+      return items.map(m=>{
+        if(!m||!["user","assistant"].includes(m.role)||typeof m.content!=="string"||m.content.length>20000)throw new Error("توجد رسالة غير صالحة داخل النسخة");
+        const out={role:m.role,content:m.content};if(m.fav===true)out.fav=true;return out;
+      });
+    };
+    const imported=[];const ids=new Set();
+    for(const [i,c] of data.conversations.entries()){
+      if(!c||typeof c.title!=="string")throw new Error("بيانات محادثة غير صالحة");
+      const id=typeof c.id==="string"&&c.id.length<=100?c.id:"restore-"+Date.now().toString(36)+"-"+i;
+      if(ids.has(id))continue;ids.add(id);
+      const hist=cleanMessages(c.messages);if(!hist.length)continue;
+      const rawDate=c.updated_at;const ts=typeof rawDate==="number"?rawDate:(Date.parse(rawDate)||Date.now());
+      imported.push({id,title:c.title.slice(0,120)||"محادثة مستعادة",pin:c.pinned===true,ts,hist});
+    }
+    const current=cleanMessages(data.current_chat.messages);
+    if(current.length){const id=typeof data.current_chat.id==="string"&&data.current_chat.id.length<=100?data.current_chat.id:"restore-current-"+Date.now().toString(36);if(!ids.has(id)){ids.add(id);imported.push({id,title:"المحادثة الحالية المستعادة",pin:false,ts:Date.now(),hist:current})}}
+    const byId=new Map((S.oasis||[]).map(x=>[x.id,x]));for(const conv of imported)byId.set(conv.id,conv);
+    S.oasis=[...byId.values()].sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,500);
+    const mem=new Set((S.mem||[]).map(x=>String(x.t||"").trim().toLocaleLowerCase("ar")));
+    for(const item of data.memory){if(!item||typeof item.text!=="string")continue;const t=item.text.trim().slice(0,300),key=t.toLocaleLowerCase("ar");if(t&&!mem.has(key)&&S.mem.length<40){S.mem.push({id:Date.now()+S.mem.length,t});mem.add(key)}}
+    save();saveCloudMemory();render();toast("تمت استعادة "+imported.length+" محادثة ودمج الذاكرة بنجاح");
+  }).catch(e=>toast(e.message||"تعذّرت قراءة النسخة الاحتياطية"));
+}
 function exportChatWord(h){
   const messages=h||S.hist;if(!messages.length){toast("ما فيه محادثة للتصدير");return}
   const body=messages.map(m=>'<section><h2>'+(m.role==="user"?"أنا":"صقر")+'</h2><p>'+htmlEscape(m.content).replace(/\n/g,"<br>")+'</p></section>').join("");
@@ -1355,6 +1387,8 @@ function settings(){sheet("الإعدادات",b=>{
   else{const n=document.createElement("p");n.className="note";n.style.marginTop="8px";n.textContent="لتثبيت التطبيق: من متصفحك اختر «إضافة إلى الشاشة الرئيسية».";b.appendChild(n)}
   btn(b,"تصدير المحادثة الحالية",()=>{closeAll();exportChat()});
   btn(b,"إنشاء نسخة احتياطية لكل المحادثات",()=>{exportBackup()});
+  const restoreInput=document.createElement("input");restoreInput.type="file";restoreInput.accept="application/json,.json";restoreInput.hidden=true;restoreInput.onchange=()=>{const file=restoreInput.files&&restoreInput.files[0];restoreBackupFile(file);restoreInput.value=""};b.appendChild(restoreInput);
+  btn(b,"استعادة نسخة احتياطية",()=>restoreInput.click());
   btn(b,"حذف كل بياناتي من هذا الجهاز",()=>{if(confirm("سيتم حذف كل المحادثات والإعدادات والذاكرة من هذا الجهاز. متأكد؟")){try{localStorage.removeItem("nakhla")}catch(e){}location.reload()}},"red")})}
 function about(){sheet("عن صقر",b=>{const logo=document.createElement("div");logo.className="hero";const mark=document.createElement("i");mark.className="mk";const name=document.createElement("b");name.textContent="SAQR AI";logo.append(mark,name);b.appendChild(logo);sec(b,"مساعدك الذكي");const p=document.createElement("p");p.className="note";p.textContent="صقر مساعد ذكاء اصطناعي صُمّم ليكون رفيقك في المحادثة والكتابة والتعلّم والبرمجة.";b.appendChild(p);sec(b,"المؤسس والمطور");const credit=document.createElement("p");credit.className="note";credit.style.fontSize="17px";credit.style.fontWeight="700";credit.textContent="باسم الفهيدي";b.appendChild(credit);const role=document.createElement("p");role.className="note";role.textContent="مؤسس ومطور SAQR AI · المملكة العربية السعودية";b.appendChild(role);const v=document.createElement("p");v.className="note";v.textContent="الإصدار 3.0";b.appendChild(v)})}
 function newChat(){if(busy)return;save();S.hist=[];S.sid=null;editIdx=null;$("edtag").hidden=true;errMsg=null;save();render();closeAll()}
