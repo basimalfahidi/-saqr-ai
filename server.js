@@ -162,10 +162,40 @@ async function supabaseRest(user, token, table, query, method, body) {
   }
   return data;
 }
+const ACCOUNT_DATA_KEYS = new Set(['tasks','notes','projects','habits','goals','decks','expenses','tracker','settings']);
+async function accountDataRoute(req, res, user, token) {
+  try {
+    if (req.method === 'GET') {
+      const rows = await supabaseRest(user, token, 'saqr_user_data',
+        'select=data_key,data,updated_at&user_id=eq.' + encodeURIComponent(user.id), 'GET');
+      return send(res, 200, { ok: true, data: Object.fromEntries((rows || []).map(r => [r.data_key, r.data])), updated_at: (rows || []).reduce((v,r) => !v || r.updated_at > v ? r.updated_at : v, null) });
+    }
+    if (req.method === 'PUT') {
+      let b; try { b = JSON.parse(await readBody(req)); } catch { return send(res, 400, { error: 'بيانات المزامنة غير صالحة' }); }
+      const key = b && b.key;
+      if (!ACCOUNT_DATA_KEYS.has(key) || !Object.prototype.hasOwnProperty.call(b, 'data')) return send(res, 400, { error: 'نوع بيانات الحساب غير مدعوم' });
+      if (JSON.stringify(b.data).length > 262144) return send(res, 413, { error: 'حجم بيانات الأداة يتجاوز 256 كيلوبايت' });
+      const r = await fetch(SUPABASE_URL + '/rest/v1/saqr_user_data?on_conflict=user_id,data_key', {
+        method: 'POST',
+        headers: { apikey: SUPABASE_ANON_KEY, authorization: 'Bearer ' + token, 'content-type': 'application/json', prefer: 'resolution=merge-duplicates,return=representation' },
+        body: JSON.stringify({ user_id: user.id, data_key: key, data: b.data, updated_at: new Date().toISOString() }),
+        signal: AbortSignal.timeout(12000)
+      });
+      const raw = await r.text(); let result = null; try { result = raw ? JSON.parse(raw) : null; } catch {}
+      if (!r.ok) { const e = new Error(result && (result.message || result.hint) || 'Supabase user data upsert failed'); e.status = r.status; throw e; }
+      return send(res, 200, { ok: true, key, updated_at: result && result[0] && result[0].updated_at || new Date().toISOString() });
+    }
+    return send(res, 405, { error: 'طريقة الطلب غير مدعومة' });
+  } catch (e) {
+    console.error('account data: ' + e.message);
+    return send(res, 502, { error: 'تعذّر مزامنة بيانات الأدوات الآن. تأكد من تشغيل تحديث قاعدة البيانات.' });
+  }
+}
 async function accountRoute(req, res, url) {
   const auth = await authenticatedUser(req);
   if (auth.error) return send(res, auth.status, { error: auth.error });
   const { user, token } = auth;
+  if (url.pathname === '/api/account/data') return accountDataRoute(req, res, user, token);
   if (url.pathname === '/api/account/me' && req.method === 'GET')
     return send(res, 200, { ok: true, user: { id: user.id, email: user.email || null, created_at: user.created_at || null } });
   try {
@@ -488,7 +518,7 @@ http.createServer(async (req, res) => {
   cors(req, res);
   const url = new URL(req.url, 'http://x');
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
-  if (url.pathname === '/api/account/me' || url.pathname === '/api/conversations' || /^\/api\/conversations\/[0-9a-f-]{36}\/messages$/i.test(url.pathname)) return accountRoute(req, res, url);
+  if (url.pathname === '/api/account/me' || url.pathname === '/api/account/data' || url.pathname === '/api/conversations' || /^\/api\/conversations\/[0-9a-f-]{36}\/messages$/i.test(url.pathname)) return accountRoute(req, res, url);
   if (req.method === 'POST' && url.pathname === '/api/search') return liveSearchRoute(req, res);
   if (req.method === 'POST' && url.pathname === '/api/images/generate') return imageGenerationRoute(req, res);
   if (req.method === 'POST' && url.pathname === '/api/chat') return chat(req, res);
