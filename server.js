@@ -446,6 +446,9 @@ async function imageGenerationRoute(req, res) {
   try { b = JSON.parse(await readBody(req)); } catch (e) { return send(res, e.message === 'big' ? 413 : 400, { error: 'طلب إنشاء الصورة غير صالح' }); }
   const prompt = typeof (b && b.prompt) === 'string' ? b.prompt.trim() : '';
   if (!prompt || prompt.length > 1800) return send(res, 400, { error: 'اكتب وصفاً للصورة (حتى 1800 حرف)' });
+  const ref = b.reference_image && typeof b.reference_image === 'object' ? b.reference_image : null;
+  if (ref && (typeof ref.data !== 'string' || ref.data.length > 7 * 1024 * 1024 || !/^[A-Za-z0-9+/=]+$/.test(ref.data) || !['image/png','image/jpeg','image/webp'].includes(ref.mime_type)))
+    return send(res, 400, { error: 'الصورة المرجعية غير صالحة أو حجمها أكبر من الحد المسموح' });
   if (!GEMINI_KEY) return send(res, 503, { error: 'إنشاء الصور يحتاج GEMINI_API_KEY على الخادم' });
   const model = process.env.GEMINI_IMAGE_MODEL || 'gemini-3.1-flash-image';
   const ratio = ['1:1', '16:9', '9:16', '4:3', '3:4'].includes(b.aspect_ratio) ? b.aspect_ratio : '1:1';
@@ -454,7 +457,10 @@ async function imageGenerationRoute(req, res) {
       method: 'POST', signal: AbortSignal.timeout(150000),
       headers: { 'content-type': 'application/json', 'x-goog-api-key': GEMINI_KEY },
       body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: 'Generate one polished image from this description. Return an image, not instructions. Description: ' + prompt }] }],
+        contents: [{ role: 'user', parts: [
+          ...(ref ? [{ inlineData: { mimeType: ref.mime_type, data: ref.data } }] : []),
+          { text: (ref ? 'Edit the provided reference image according to the requested changes. Preserve all aspects not mentioned by the user. Return the edited image, not instructions. Changes: ' : 'Generate one polished, professional image from this description. Respect the subject, composition, mood, and details requested. Return an image, not instructions. Description: ') + prompt }
+        ] }],
         generationConfig: { responseModalities: ['TEXT', 'IMAGE'], imageConfig: { aspectRatio: ratio, imageSize: '1K' } }
       })
     });

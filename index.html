@@ -1056,7 +1056,7 @@ function render(pop){const log=$("log");log.textContent="";log.classList.toggle(
   S.hist.forEach((m,i)=>{
     if(m.role==="user"){const o=userRow(m,pop&&i===S.hist.length-1);if(!busy)uacts(o.col,i);return}
     if(m.council){const[box]=cards(m.council);log.appendChild(box);const l=document.createElement("div");l.className="lab";l.textContent="الخلاصة";log.appendChild(l)}
-    const o=botRow(m.content,true);acts(o.col,m,i,i===S.hist.length-1)});
+    const o=botRow(m.content,true);if(m.imageId)renderGeneratedImage(o.col,m.imageId,m.imageMime);acts(o.col,m,i,i===S.hist.length-1)});
   if(queued)userRow({content:queued.text,att:queued.files.map(f=>({n:f.n}))},true,true);
   const last=S.hist[S.hist.length-1];
   if(errMsg&&last&&last.role==="user"&&!busy){const e=document.createElement("div");e.className="err";e.innerHTML="<span></span><button>إعادة المحاولة</button>";e.firstChild.textContent=errMsg;e.querySelector("button").onclick=()=>{errMsg=null;run(null)};log.appendChild(e)}
@@ -1107,6 +1107,9 @@ function detectAutonomousIntent(value){
   const hasVisualWord=/(?:صورة|صور|تصميم|رسمة|رسومات|خلفية|بوستر|ملصق|شعار)/i.test(x);
   const asksForVisual=/(?:أبي|ابي|أبغى|ابغى|أريد|ودي|سو[ّي]|أنشئ|انشئ|اصنع|ارسم|صمّم|صمم|ولّد|ولد|ابتكر|توليد|سوي|جهّز|جهز|اعمل|سوّ|ابغاك)/i.test(x);
   const isVisualAnalysis=/(?:حلل|حلّل|اشرح|صف|اوصف|اقرأ|ترجم|استخرج|وش في|ماذا في|ما الذي في)/i.test(x);
+  const isImageEdit=/(?:عدّل|عدل|غيّر|غير|بدّل|بدل|خلّ|خلي|اجعل|أضف|اضف|احذف|شيل|ارفع|خفف|زد)/i.test(x);
+  const isNewImageRequest=/(?:أنشئ|انشئ|اصنع|ارسم|صمّم|صمم|ولّد|ولد|ابتكر|توليد)/i.test(x);
+  if(!isNewImageRequest&&isImageEdit&&Array.isArray(S.hist)&&S.hist.some(m=>m&&m.imageId))return {type:"image_edit",prompt:x};
   if(hasVisualWord&&asksForVisual&&!isVisualAnalysis){
     const prompt=x.replace(/^(?:يا صقر[،,: ]*)?(?:من فضلك[،,: ]*)?(?:أنشئ|انشئ|اصنع|صمّم|صمم|ارسم|ولّد|ولد|سو[ّي]|ابتكر|توليد)\s*(?:لي\s*)?/i,"").trim();
     return {type:"image",prompt:prompt||x};
@@ -1149,7 +1152,7 @@ function executeLocalToolIntent(intent,original){
 function go(x){x=(x||"").trim();if(!x&&!pend.length)return;if(!x)x="حلّل هذا الملف ولخّص أهم ما فيه";
   const intent=detectAutonomousIntent(x);
   if(intent&&(intent.type==="task"||intent.type==="note")&&!busy&&!pend.length){executeLocalToolIntent(intent,x);return}
-  if(intent&&intent.type==="image"&&!busy&&!pend.length){imageGen(intent.prompt);return}
+  if(intent&&(intent.type==="image"||intent.type==="image_edit")&&!busy&&!pend.length){imageGen(intent.prompt,intent.type==="image_edit");return}
   if(intent&&intent.type==="search"&&!busy&&!pend.length){liveSearch(intent.query);return}
   if(busy){if(queued){toast("عندك رسالة بالانتظار");return}queued={text:x,files:pend.slice()};pend=[];drawPend();t.value="";grow();slashHide();setSend();render();return}
   const files=pend.slice();pend=[];drawPend();t.value="";grow();slashHide();
@@ -1267,25 +1270,36 @@ function saqrStudioFocus(){
   });
 }
 
-async function imageGen(promptText){
+const generatedImageMemory=new Map();let imageDbPromise=null;
+function imageDb(){if(!("indexedDB" in window))return Promise.reject(new Error("التخزين المحلي للصور غير مدعوم"));if(!imageDbPromise)imageDbPromise=new Promise((resolve,reject)=>{const q=indexedDB.open("saqr-generated-images",1);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains("images"))q.result.createObjectStore("images")};q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});return imageDbPromise}
+async function storeGeneratedImage(id,blob){generatedImageMemory.set(id,blob);try{const db=await imageDb();await new Promise((resolve,reject)=>{const tx=db.transaction("images","readwrite");tx.objectStore("images").put(blob,id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}catch(e){console.warn("SAQR image persistence:",e.message)}}
+async function getGeneratedImage(id){if(generatedImageMemory.has(id))return generatedImageMemory.get(id);const db=await imageDb();return new Promise((resolve,reject)=>{const q=db.transaction("images","readonly").objectStore("images").get(id);q.onsuccess=()=>resolve(q.result||null);q.onerror=()=>reject(q.error)})}
+function renderGeneratedImage(col,id,mime){const wrap=document.createElement("div");wrap.style.cssText="margin-top:12px;display:grid;gap:8px";const status=document.createElement("p");status.className="note";status.textContent="جاري تحميل الصورة…";wrap.appendChild(status);col.appendChild(wrap);getGeneratedImage(id).then(blob=>{if(!blob||!wrap.isConnected){if(wrap.isConnected)status.textContent="الصورة غير متاحة على هذا الجهاز.";return}const url=URL.createObjectURL(blob),img=document.createElement("img");img.src=url;img.alt="صورة أنشأها صقر";img.loading="lazy";img.style.cssText="display:block;width:100%;max-height:560px;object-fit:contain;border:1px solid var(--line);border-radius:16px;background:var(--chip)";status.remove();wrap.appendChild(img);const row=document.createElement("div");row.style.cssText="display:flex;gap:8px;flex-wrap:wrap";btn(row,"تنزيل الصورة",()=>download("saqr-image."+({"image/jpeg":"jpg","image/webp":"webp","image/png":"png"}[mime]||"png"),blob));btn(row,"فتح الصورة",()=>window.open(url,"_blank","noopener"));wrap.appendChild(row)}).catch(()=>{if(wrap.isConnected)status.textContent="تعذّر تحميل الصورة المحفوظة."})}
+async function imageGen(promptText,editPrevious){
   const prompt=typeof promptText==="string"&&promptText.trim()?promptText.trim():window.prompt("وش الصورة اللي تبي صقر ينشئها؟");
   if(!prompt||!prompt.trim())return;
-  closeAll();toast("صقر يرسم صورتك… قد يأخذ وقتاً");
+  closeAll();toast("صقر يجهّز الصورة وينشئها…");
   try{
-    const r=await fetch(API_BASE+"/api/images/generate",{method:"POST",headers:await apiAuthHeaders({"Content-Type":"application/json"}),body:JSON.stringify({prompt:prompt.trim(),aspect_ratio:"1:1"})});
-    let j={};try{j=await r.json()}catch(e){}
-    if(!r.ok)throw new Error(j.error||"تعذّر إنشاء الصورة");
-    const mime=j.image&&j.image.mime_type||"image/png";
-    const bytes=Uint8Array.from(atob(j.image.data),x=>x.charCodeAt(0));
-    const blob=new Blob([bytes],{type:mime}),url=URL.createObjectURL(blob);
-    sheet("صورتك من صقر",b=>{
-      const img=document.createElement("img");img.src=url;img.alt="صورة أنشأها صقر";img.style.cssText="display:block;width:100%;max-height:58vh;object-fit:contain;border-radius:16px;background:var(--chip);";
-      b.appendChild(img);
-      btn(b,"تنزيل الصورة",()=>download("saqr-image."+({"image/jpeg":"jpg","image/webp":"webp","image/png":"png"}[mime]||"png"),blob),"fill");
-      btn(b,"إنشاء صورة ثانية",()=>{closeAll();setTimeout(imageGen,350)});
-      btn(b,"إغلاق",()=>closeAll());
-    });
-    setTimeout(()=>URL.revokeObjectURL(url),300000);
+    let reference_image=null;
+    if(editPrevious){
+      const previous=[...S.hist].reverse().find(m=>m&&m.imageId);
+      if(!previous)throw new Error("ما لقيت صورة سابقة لتعديلها");
+      const source=await getGeneratedImage(previous.imageId);
+      if(!source)throw new Error("الصورة السابقة غير متاحة على هذا الجهاز");
+      const raw=new Uint8Array(await source.arrayBuffer());let binary="";
+      for(let i=0;i<raw.length;i+=0x8000)binary+=String.fromCharCode(...raw.subarray(i,i+0x8000));
+      reference_image={mime_type:source.type||previous.imageMime||"image/png",data:btoa(binary)};
+    }
+    const requestBody={prompt:prompt.trim(),aspect_ratio:"1:1"};
+    if(reference_image)requestBody.reference_image=reference_image;
+    const r=await fetch(API_BASE+"/api/images/generate",{method:"POST",headers:await apiAuthHeaders({"Content-Type":"application/json"}),body:JSON.stringify(requestBody)});
+    let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||"تعذّر إنشاء الصورة");
+    if(!j.image||typeof j.image.data!=="string")throw new Error("وصل رد بدون ملف صورة صالح");
+    const mime=j.image.mime_type||"image/png",bytes=Uint8Array.from(atob(j.image.data),x=>x.charCodeAt(0)),blob=new Blob([bytes],{type:mime}),id="img-"+Date.now()+"-"+Math.random().toString(36).slice(2,10);
+    await storeGeneratedImage(id,blob);
+    S.hist.push({role:"user",content:prompt.trim()});
+    S.hist.push({role:"assistant",content:(j.text&&j.text.trim()?j.text.trim()+"\\n\\n":"")+(editPrevious?"تم تعديل الصورة حسب طلبك وعرض النسخة الجديدة هنا.":"تم إنشاء الصورة وعرضها هنا. تقدر تطلب تعديلها برسالة جديدة."),imageId:id,imageMime:mime});
+    save();render();toast("تم إنشاء الصورة 🦅");
   }catch(e){toast(e.message||"تعذّر إنشاء الصورة")}
 }
 async function liveSearch(queryText){

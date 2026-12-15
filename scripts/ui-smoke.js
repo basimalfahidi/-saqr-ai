@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 
 const html = fs.readFileSync('index.html', 'utf8');
+const srv = fs.readFileSync('server.js', 'utf8');
 const openMatch = html.match(/function openL\(el\)\{[^}]*\}/);
 const mountMatch = html.match(/\(function mountSaqrWorkspace\(\)\s*\{[\s\S]*?\}\)\(\);/);
 assert(openMatch, 'openL function is missing');
@@ -104,9 +105,15 @@ for (const action of actions.filter(action => action !== 'settings')) {
 const routerStart = html.indexOf('function detectAutonomousIntent(value){');
 const routerEnd = html.indexOf('\nfunction go(', routerStart);
 assert(routerStart >= 0 && routerEnd > routerStart, 'natural-language tool router is missing');
-const detectIntent = vm.runInNewContext(html.slice(routerStart, routerEnd) + '; detectAutonomousIntent');
+const detectIntent = (value, history=[]) => vm.runInNewContext(html.slice(routerStart, routerEnd) + '; detectAutonomousIntent', {S:{hist:history}})(value);
 const imageIntent = detectIntent('يا صقر صمم لي شعار احترافي');
 assert.equal(imageIntent.type, 'image', 'image requests should route automatically');
+assert.equal(detectIntent('أضف سماء جبلية للصورة',[{role:'assistant',imageId:'img-test'}]).type, 'image_edit', 'image edit requests should route to the previous image');
+assert.equal(detectIntent('غيّر خلفية الصورة إلى جبال',[{role:'assistant',imageId:'img-test'}]).type, 'image_edit', 'image edits that mention image or background should use the previous image');
+assert(html.includes('function renderGeneratedImage(col,id,mime){'), 'generated images should render inline in chat history');
+assert.match(html, /requestBody.reference_image=reference_image/, 'image edits should send the previous image as a reference');
+assert.match(srv, /Edit the provided reference image according to the requested changes/, 'server should send reference images to Gemini for editing');
+assert(html.includes('indexedDB.open("saqr-generated-images",1)'), 'generated images should persist outside localStorage');
 assert.equal(detectIntent('ابحث لي عن آخر أخبار الذكاء الاصطناعي').type, 'search', 'explicit web searches should route automatically');
 assert.equal(detectIntent('حلل الصورة واشرح لي محتواها'), null, 'image analysis must not be mistaken for image generation');
 assert.equal(detectIntent('اشرح لي كيف أبحث عن وظيفة'), null, 'general advice about searching must stay in chat');

@@ -53,6 +53,9 @@ async function waitForHealth(base, child) {
         health.capabilities.agent.autonomous_execution !== false)
       throw new Error('Capability diagnostics must accurately distinguish implemented from unavailable features');
 
+    const imageResponse = await fetch(base + '/api/images/generate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt: 'a falcon' }) });
+    if (![401, 503].includes(imageResponse.status)) throw new Error('Image generation endpoint must reject unauthenticated or unconfigured requests');
+
     const diagnosticsResponse = await fetch(base + '/api/account/diagnostics');
     if (![401, 503].includes(diagnosticsResponse.status))
       throw new Error('Account diagnostics endpoint must reject unauthenticated or unconfigured requests');
