@@ -103,6 +103,7 @@ textarea::placeholder{color:var(--mu)}
 @media (hover:hover){#send:hover{opacity:.85}}
 .fine{margin:7px 0 0;text-align:center;font-size:11.5px;color:var(--mu)}
 .ovl{position:fixed;inset:0;z-index:20;background:var(--scrim);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity .25s;display:flex}
+.ovl[hidden]{display:none!important}
 .ovl.open{opacity:1}
 .drw{width:min(320px,86vw);height:100%;background:var(--bg);border-inline-end:1px solid var(--line);padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;flex-direction:column;gap:6px;transform:translateX(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
 .ovl.open .drw{transform:none}
