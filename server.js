@@ -407,7 +407,7 @@ async function agentSearch(query) {
   const answer = textOf(j).trim();
   const meta = j.candidates && j.candidates[0] && j.candidates[0].groundingMetadata;
   const chunks = meta && Array.isArray(meta.groundingChunks) ? meta.groundingChunks : [];
-  const sources = chunks.map(x => x.web).filter(x => x && x.uri).slice(0, 8).map(x => ({ title: String(x.title || x.uri).slice(0, 200), url: x.uri }));
+  const sources = chunks.map(x => x.web).filter(x => x && typeof x.uri === 'string' && /^https:\/\//i.test(x.uri)).slice(0, 8).map(x => ({ title: String(x.title || x.uri).slice(0, 200), url: x.uri }));
   if (!answer) throw new UpstreamError('agent search empty', 502);
   return { answer, sources };
 }
@@ -455,7 +455,7 @@ async function agentRun(req, res) {
     return send(res, 400, { error: 'معرّف مساحة العمل غير صالح' });
   const workspaceId = requestedWorkspace || crypto.randomUUID();
   const taskText = b.task.trim();
-  const fileIntent = /(?:\\b(?:create|make|save|export)\\b.{0,60}\\bfile\\b|\\bfile\\b.{0,60}\\b(?:create|make|save|export)\\b|(?:أنشئ|انشئ|إنشاء|انشاء|سو[ّ]?|اعمل|جهّز|جهز|احفظ|صدّر|صدر|حوّل|حول).{0,90}(?:ملف|وورد|اكسل|إكسل|بوربوينت|عرض تقديمي|pdf)|(?:ملف|كملف).{0,70}(?:نصّي|نصي|وورد|ورد|اكسل|إكسل|بوربوينت|عرض تقديمي|pdf|txt|md|csv|json)|(?:احفظ|نزّل|نزل).{0,50}(?:الخطة|النص|المحتوى|النتيجة))/iu.test(taskText);
+  const fileIntent = /(?:\b(?:create|make|save|export)\b.{0,60}\bfile\b|\bfile\b.{0,60}\b(?:create|make|save|export)\b|(?:أنشئ|انشئ|إنشاء|انشاء|سو[ّ]?|اعمل|جهّز|جهز|احفظ|صدّر|صدر|حوّل|حول).{0,90}(?:ملف|وورد|اكسل|إكسل|بوربوينت|عرض تقديمي|pdf)|(?:ملف|كملف).{0,70}(?:نصّي|نصي|وورد|ورد|اكسل|إكسل|بوربوينت|عرض تقديمي|pdf|txt|md|csv|json)|(?:احفظ|نزّل|نزل).{0,50}(?:الخطة|النص|المحتوى|النتيجة))/iu.test(taskText);
   if (fileIntent && !SUPABASE_URL) return send(res, 503, { error: 'إنشاء الملفات يحتاج إعداد التخزين السحابي في Supabase' });
   const history = [{ role: 'user', content: 'طلب المستخدم:\\n' + taskText + (fileIntent ? '\\nإذا احتجت بحثاً فابحث أولاً، ثم أنشئ الملف المطلوب في خطوة لاحقة.' : ''), files }];
   const steps = [], toolsUsed = [], createdFiles = [], allSources = [];
