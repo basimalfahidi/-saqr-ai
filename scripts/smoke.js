@@ -64,8 +64,13 @@ async function waitForHealth(base, child) {
 
     const manifestResponse = await fetch(base + '/manifest.webmanifest');
     const manifest = await manifestResponse.json();
-    if (!manifestResponse.ok || !(manifest.icons || []).some(icon => icon.src === 'icon.svg'))
-      throw new Error('PWA manifest does not reference the original falcon icon');
+    if (!manifestResponse.ok || !(manifest.icons || []).some(icon => icon.src === 'icon-180.webp') || !(manifest.icons || []).some(icon => icon.src === 'icon-512.webp'))
+      throw new Error('PWA manifest does not reference the installable app icons');
+
+    const lightIconResponse = await fetch(base + '/icon-light.svg');
+    const lightIconSvg = await lightIconResponse.text();
+    if (!lightIconResponse.ok || !lightIconSvg.includes("fill='#000'") || !(lightIconResponse.headers.get('content-type') || '').includes('image/svg+xml'))
+      throw new Error('Light-theme favicon variant is not served correctly');
 
     for (const iconPath of ['/icon-180.webp', '/icon-512.webp']) {
       const icon = await fetch(base + iconPath);
