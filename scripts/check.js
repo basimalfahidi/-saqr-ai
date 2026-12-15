@@ -97,3 +97,8 @@ if (!html.includes('if(!query.size)return []')) throw new Error('Memory retrieva
 if (!html.includes('score>=2') || !html.includes('coverage-a.coverage')) throw new Error('Memory retrieval must rank relevant notes and filter weak matches');
 if (!html.includes('slice(0,40)') || !html.includes('slice(0,300)')) throw new Error('Existing memory capacity limits must remain intact');
 console.log('SAQR checks passed: syntax, protected API gates, Saudi guidance, unique Studio menu, CSS variables, CORS, and Studio features.');
+
+if (!html.includes('function memorySuggestionCandidate(value)') || !html.includes('function showMemorySuggestion(value)')) throw new Error('Explicit memory suggestion flow is missing');
+if (!html.includes('حفظ في الذاكرة') || !html.includes('تجاهل')) throw new Error('Memory suggestions must require explicit approval or dismissal');
+if (!html.includes('dismissedMemorySuggestions') || !html.includes('S.mem.push({id:Date.now(),t:t.slice(0,300)})')) throw new Error('Memory suggestion acceptance and dismissal state is missing');
+if (!html.includes('كلمة المرور') || !html.includes('رقم الهوية') || !html.includes('بطاقة الائتمان')) throw new Error('Sensitive memory suggestion exclusions are missing');
