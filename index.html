@@ -727,19 +727,37 @@ S.lang="ar";
 const $=id=>document.getElementById(id),t=$("t");
 let cloudSyncTimer=null,cloudSyncBusy=false,cloudSyncAgain=false;
 const TOOL_DATA_MAP={tasks:'saqr_tasks_v1',notes:'saqr_notes_v1',expenses:'saqr_expenses_v1',goals:'saqr_goals_v1',habits:'saqr_habits_v1'};
-let toolSyncTimer=null,toolSyncBusy=false,toolSyncAgain=false;
+const toolSyncTimers=new Map(),toolSyncPending=new Map(),toolSyncBusyKeys=new Set();
 function readToolData(key){try{const x=JSON.parse(localStorage.getItem(TOOL_DATA_MAP[key])||"[]");return Array.isArray(x)?x:[]}catch(e){return[]}}
 function writeToolData(key,data){try{localStorage.setItem(TOOL_DATA_MAP[key],JSON.stringify(data))}catch(e){toast("تعذّر حفظ بيانات الأداة على الجهاز")}}
 function scheduleToolSync(key,data){
   if(!authUser||!TOOL_DATA_MAP[key])return;
-  clearTimeout(toolSyncTimer);
-  toolSyncTimer=setTimeout(async()=>{
-    try{
-      const {data:session}=await authClient.auth.getSession(),token=session&&session.session&&session.session.access_token;
-      if(!token||!authUser)return;
-      await cloudRequest('/api/account/data','PUT',{key,data},token);
-    }catch(e){console.warn('SAQR tool sync:',e.message);toast("تعذرت مزامنة الأداة؛ بياناتك محفوظة على الجهاز")}
-  },650);
+  const uid=authUser.id;
+  let snapshot;
+  try{snapshot=JSON.parse(JSON.stringify(data))}catch(e){console.warn('SAQR tool sync snapshot:',e.message);return}
+  toolSyncPending.set(key,{uid,data:snapshot});
+  clearTimeout(toolSyncTimers.get(key));
+  toolSyncTimers.set(key,setTimeout(()=>flushToolSync(key),650));
+}
+async function flushToolSync(key){
+  if(toolSyncBusyKeys.has(key))return;
+  const pending=toolSyncPending.get(key);
+  if(!pending)return;
+  toolSyncPending.delete(key);
+  clearTimeout(toolSyncTimers.get(key));toolSyncTimers.delete(key);
+  toolSyncBusyKeys.add(key);
+  try{
+    const {data:session,error}=await authClient.auth.getSession(),token=session&&session.session&&session.session.access_token;
+    if(error||!token||!authUser||authUser.id!==pending.uid)return;
+    await cloudRequest('/api/account/data','PUT',{key,data:pending.data},token);
+  }catch(e){console.warn('SAQR tool sync:',e.message);toast("تعذرت مزامنة الأداة؛ بياناتك محفوظة على الجهاز")}
+  finally{
+    toolSyncBusyKeys.delete(key);
+    if(toolSyncPending.has(key)&&authUser&&authUser.id===toolSyncPending.get(key).uid){
+      clearTimeout(toolSyncTimers.get(key));
+      toolSyncTimers.set(key,setTimeout(()=>flushToolSync(key),0));
+    }
+  }
 }
 async function syncCloudToolData(){
   if(!authClient||!authUser)return;
