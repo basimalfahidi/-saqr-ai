@@ -39,7 +39,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 #log{display:flex;flex-direction:column;gap:20px;min-height:100%;justify-content:flex-end;max-width:780px;margin:0 auto;width:100%}
 #log.empty{justify-content:center}
 .hero{display:flex;flex-direction:column;align-items:center;gap:12px;margin-bottom:4px}
-.hero .mk{width:72px;height:72px}.hero b{font:800 22px "Poppins",sans-serif;letter-spacing:.3em;direction:ltr;margin-inline-end:-.3em}
+.hero .mk{width:72px;height:72px}.welcome-logo{width:72px;height:72px;display:block;object-fit:contain}.hero b{font:800 22px "Poppins",sans-serif;letter-spacing:.3em;direction:ltr;margin-inline-end:-.3em}
 .r{display:flex;gap:10px;align-items:flex-start;max-width:100%}
 .r.u{align-self:flex-end}
 .col{display:flex;flex-direction:column;align-items:flex-start;min-width:0;max-width:calc(100% - 44px);gap:6px}
@@ -103,7 +103,7 @@ textarea::placeholder{color:var(--mu)}
 @media (hover:hover){#send:hover{opacity:.85}}
 .fine{margin:7px 0 0;text-align:center;font-size:11.5px;color:var(--mu)}
 .ovl{position:fixed;inset:0;z-index:20;background:var(--scrim);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity .25s;display:flex}
-.ovl[hidden]{display:none!important}
+.ovl[hidden]{display:none!important}#dro{pointer-events:none}#dro .drw{pointer-events:auto}#ov{pointer-events:none}#ov.open{pointer-events:auto}
 .ovl.open{opacity:1}
 .drw{width:min(320px,86vw);height:100%;background:var(--bg);border-inline-end:1px solid var(--line);padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;flex-direction:column;gap:6px;transform:translateX(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
 .ovl.open .drw{transform:none}
@@ -438,7 +438,7 @@ body{letter-spacing:0}
  body.saqr-menu-open #saqr-sidebar{display:flex}
  body.saqr-menu-open::before{content:"";position:fixed;inset:0;background:rgba(0,0,0,.42);z-index:999}
  #top{min-height:56px}
- #log.empty .hero .mk{width:68px;height:68px;padding:15px;border-radius:21px}
+ #log.empty .hero .mk{width:68px;height:68px;padding:15px;border-radius:21px}#log.empty .hero .welcome-logo{width:76px;height:76px;object-fit:contain}
  #log.empty .hero b{font-size:21px}
 }
 @media(prefers-reduced-motion:reduce){
@@ -827,7 +827,7 @@ function theme(){const d=S.theme==="dark"||(S.theme==="auto"&&matchMedia("(prefe
 function mt(){const m=$("mtag");m.hidden=S.mode==="عام";m.textContent="الوضع: "+S.mode+"  ✕"}
 function openL(el){el.hidden=false;requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add("open")))}
 function closeL(el){el.classList.remove("open");setTimeout(()=>{if(!el.classList.contains("open"))el.hidden=true},320)}
-const wide=()=>matchMedia("(min-width:900px)").matches,closeSide=()=>{if(!wide())closeL($("dro"))},closeAll=()=>{closeSide();closeL($("ov"))};
+const wide=()=>matchMedia("(min-width:1000px)").matches,closeSide=()=>{if(!wide())closeL($("dro"))},closeAll=()=>{closeSide();closeL($("ov"))};
 const avatar=s=>{const a=document.createElement("span");a.className="av s";a.innerHTML="<i></i>";return a};
 function botRow(txt,html,pop){const r=document.createElement("div");r.className="r b"+(pop?" pop":"");const col=document.createElement("div");col.className="col";const bb=document.createElement("div");bb.className="bb";if(html)bb.innerHTML=md(txt);else bb.textContent=txt;col.appendChild(bb);r.append(avatar(),col);$("log").appendChild(r);return{r,col,bb}}
 function userRow(m,pop,q){const r=document.createElement("div");r.className="r u"+(pop?" pop":"")+(q?" q":"");const col=document.createElement("div");col.className="col";const bb=document.createElement("div");bb.className="bb";bb.textContent=m.content;col.appendChild(bb);
@@ -872,7 +872,7 @@ function uacts(col,i){const a=document.createElement("div");a.className="acts";a
 function startEdit(i){if(busy)return;editIdx=i;t.value=S.hist[i].content;grow();$("edtag").hidden=false;t.focus();setSend()}
 function greet(){
   const hr=document.createElement("div");hr.className="hero";
-  hr.innerHTML='<i class="mk" aria-hidden="true"></i><b>SAQR AI</b>';
+  hr.innerHTML='<img class="welcome-logo" src="./icon.svg" alt="شعار صقر"><b>SAQR AI</b>';
   const tagline=document.createElement("small");tagline.className="home-tagline";
   tagline.textContent="ذكاء يفهمك. وإنجاز يبدأ من سؤالك.";
   hr.appendChild(tagline);$("log").appendChild(hr);
@@ -1280,7 +1280,7 @@ $("log").addEventListener("click",e=>{const b=e.target.closest("[data-cp]");if(!
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEv=e});
 try{navigator.serviceWorker&&navigator.serviceWorker.register("sw.js",{updateViaCache:"none"})}catch(e){}
 
-const mq=matchMedia("(min-width:900px)");
+const mq=matchMedia("(min-width:1000px)");
 function layout(){const d=$("dro");if(mq.matches){d.hidden=false;d.classList.add("open");drawer(true)}else{d.classList.remove("open");d.hidden=true}}
 if(mq.addEventListener)mq.addEventListener("change",layout);else mq.addListener(layout);
 layout();theme();render();if(!PREVIEW)warm();
