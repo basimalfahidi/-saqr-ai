@@ -1278,6 +1278,9 @@ async function runAgentPlan(){
     if(Array.isArray(j.steps)&&j.steps.length){
       result+="\n\n### خطوات التنفيذ\n"+j.steps.map((step,i)=>(i+1)+". "+({search:"بحث ويب",create_file:"إنشاء ملف",answer:"صياغة النتيجة"}[step.action]||step.action)+" — "+(step.status==="completed"?"اكتملت":step.status==="skipped_limit"?"تجاوز حد الأداة":"تم التحقق")).join("\n");
     }
+    if(Array.isArray(j.sources)&&j.sources.length){
+      result+="\\n\\n### المصادر\\n"+j.sources.slice(0,8).map((source,i)=>(i+1)+". ["+String(source.title||"مصدر").replace(/[\\[\\]]/g,"").slice(0,140)+"]("+String(source.url||"").replace(/[()\\s]/g,"")+")").join("\\n");
+    }
     S.hist.push({role:"user",content:"[مهمة الوكيل] "+task.trim()});
     S.hist.push({role:"assistant",content:result||"اكتملت المهمة."});
     pend=[];drawPend();save();render();
