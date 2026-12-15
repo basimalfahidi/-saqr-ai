@@ -4,6 +4,7 @@
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), net = require('net');
 const mammoth = require('mammoth');
 const { createOfficeArtifact, MIME: OFFICE_MIME } = require('./agent/documents');
+const { createDailyLimiter, getTrustedClientIp, getBearerToken } = require('./lib/security');
 
 const PORT = process.env.PORT || 3000;
 const LIMIT = +process.env.DAILY_LIMIT || 40;
@@ -45,22 +46,10 @@ function cors(req, res) {
   }
 }
 
-const hits = new Map();
-const dayKey = identity => identity + '|' + new Date().toISOString().slice(0, 10);
-function limited(userId, ip) {
-  const identity = typeof userId === 'string' && userId ? 'user:' + userId : 'ip:' + (ip || 'unknown');
-  const k = dayKey(identity), n = (hits.get(k) || 0) + 1;
-  hits.set(k, n);
-  if (hits.size > 5000) { const day = new Date().toISOString().slice(0, 10); for (const x of hits.keys()) if (!x.endsWith(day)) hits.delete(x); }
-  return n > LIMIT;
-}
-// خلف Render، تكون آخر قيمة أضافها البروكسي الموثوق هي عنوان العميل؛ لا نأخذ أول قيمة القابلة للتزوير.
-const getIp = req => {
-  const forwarded = String(req.headers['x-forwarded-for'] || '').split(',').map(x => x.trim()).filter(x => net.isIP(x));
-  if (forwarded.length) return forwarded[forwarded.length - 1];
-  const remote = String(req.socket.remoteAddress || '').trim();
-  return net.isIP(remote) ? remote : 'unknown';
-};
+const limiter = createDailyLimiter(LIMIT);
+const limited = (userId, ip) => limiter.isLimited(userId, ip);
+// نستخدم آخر عنوان IP صالح أضافه البروكسي الموثوق، وليس أول قيمة يرسلها العميل.
+const getIp = getTrustedClientIp;
 
 // دمج الرسائل المتتالية بنفس الدور، وضمان البداية برسالة مستخدم. المرفقات تبقى للرسالة الأخيرة فقط.
 function normalize(msgs) {
@@ -133,9 +122,8 @@ const provider = () => GEMINI_KEY ? 'gemini' : CLAUDE_KEY ? 'claude' : null;
 
 async function authenticatedUser(req) {
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return { error: 'تسجيل الدخول غير مهيأ على الخادم', status: 503 };
-  const h = req.headers.authorization || '';
-  const token = h.startsWith('Bearer ') ? h.slice(7).trim() : '';
-  if (!token || token.length > 8192) return { error: 'يلزم تسجيل الدخول', status: 401 };
+  const token = getBearerToken(req.headers.authorization);
+  if (!token) return { error: 'يلزم تسجيل الدخول', status: 401 };
   try {
     const r = await fetch(SUPABASE_URL + '/auth/v1/user', {
       headers: { apikey: SUPABASE_ANON_KEY, authorization: 'Bearer ' + token },
@@ -743,7 +731,11 @@ http.createServer(async (req, res) => {
       time: new Date().toISOString()
     });
   }
-  if (req.method === 'GET' && url.pathname === '/api/usage') return send(res, 200, { used: Math.min(hits.get(dayKey(getIp(req))) || 0, LIMIT), limit: LIMIT });
+  if (req.method === 'GET' && url.pathname === '/api/usage') {
+    const auth = await requireApiUser(req, res);
+    if (!auth) return;
+    return send(res, 200, { used: limiter.getUsed(auth.user.id, getIp(req)), limit: LIMIT });
+  }
   if (req.method !== 'GET') return send(res, 405, { error: 'غير مسموح' });
   const name = STATIC[url.pathname];
   if (!name) return send(res, 404, { error: 'غير موجود' });
