@@ -59,7 +59,11 @@ for (const icon of manifest.icons || []) {
   const iconPath = icon.src.startsWith('./') ? icon.src.slice(2) : icon.src;
   if (!fs.existsSync(iconPath)) throw new Error('Missing PWA icon asset: ' + iconPath);
 }
-if (!fs.existsSync('icon.svg')) throw new Error('Missing original SAQR logo asset');
+if (!fs.existsSync('icon.svg') || !fs.existsSync('icon-light.svg')) throw new Error('Missing original SAQR logo variants');
+const lightFalcon = fs.readFileSync('icon-light.svg', 'utf8');
+if (!lightFalcon.includes("<path fill='#000' fill-rule='evenodd'") || !lightFalcon.includes("viewBox='0 0 512 512'")) throw new Error('Light favicon must preserve the original falcon path in black on transparency');
+if (!manifest.icons.some(icon => icon.src === 'icon-180.webp') || !manifest.icons.some(icon => icon.src === 'icon-512.webp')) throw new Error('PWA manifest must use installed app icons with backgrounds for reliable contrast');
+if (!html.includes('icon-light.svg') || !html.includes('media="(prefers-color-scheme: light)"') || !html.includes('media="(prefers-color-scheme: dark)"')) throw new Error('Browser favicon must adapt to the operating-system color scheme');
 if (!pkg.engines || !pkg.engines.node) throw new Error('Node engine is not declared');
 if (!html.includes('أدوات صقر') || !html.includes('const dial=')) throw new Error('Missing unified Tools navigation or Saudi dialect guidance');
 for (const designToken of ['SAQR 3.0 — visual refinement', '100dvh', 'env(safe-area-inset-top', 'env(safe-area-inset-bottom', 'prefers-reduced-motion:reduce', 'fonts.googleapis.com']) {
