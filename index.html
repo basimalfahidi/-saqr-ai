@@ -433,7 +433,9 @@ body{letter-spacing:0}
  #saqr-sidebar{padding-inline:14px}
 }
 @media(max-width:999px){
- #saqr-sidebar{display:none}
+ #saqr-sidebar{display:none;position:fixed;inset:0 0 0 auto;width:min(320px,86vw);height:100dvh;z-index:1000;flex-direction:column;padding:calc(22px + env(safe-area-inset-top,0px)) 18px calc(18px + env(safe-area-inset-bottom,0px));background:var(--sf);border-inline-start:1px solid var(--line);box-shadow:-24px 0 60px rgba(0,0,0,.18);overflow-y:auto}
+ body.saqr-menu-open #saqr-sidebar{display:flex}
+ body.saqr-menu-open::before{content:"";position:fixed;inset:0;background:rgba(0,0,0,.42);z-index:999}
  #top{min-height:56px}
  #log.empty .hero .mk{width:68px;height:68px;padding:15px;border-radius:21px}
  #log.empty .hero b{font-size:21px}
@@ -1410,9 +1412,14 @@ function toolsSheet(){
   account:()=>{if(typeof authUser!=="undefined"&&authUser)profileSheet();else loginSheet()},
   about:()=>about()
  };
+ const mobileMenu=document.getElementById("menu");
+ if(mobileMenu){
+  mobileMenu.addEventListener("click",()=>document.body.classList.toggle("saqr-menu-open"));
+  document.addEventListener("keydown",event=>{if(event.key==="Escape")document.body.classList.remove("saqr-menu-open")});
+ }
  document.querySelectorAll("[data-saqr-action]").forEach(button=>{
   const action=button.getAttribute("data-saqr-action");
-  button.addEventListener("click",()=>{if(actions[action])actions[action]()});
+  button.addEventListener("click",()=>{document.body.classList.remove("saqr-menu-open");if(actions[action])actions[action]()});
  });
  document.querySelectorAll("#saqr-sidebar [data-icon]").forEach(node=>{
   const name=node.getAttribute("data-icon");
