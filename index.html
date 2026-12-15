@@ -1252,22 +1252,31 @@ async function saveAgentFiles(){
   }catch(e){toast(e.message||"تعذّر حفظ الملفات")}
 }
 async function runAgentPlan(){
-  const task=prompt("وش تبي صقر ينجز؟ يقدر يجاوب، يبحث بالويب، أو ينشئ لك ملفاً نصياً.");if(!task||!task.trim())return;
+  const task=prompt("وش تبي صقر ينجز؟ يقدر يبحث بالويب، ينفذ عدة خطوات آمنة، وينشئ ملفات Word وExcel وPowerPoint أو ملفات نصية.");
+  if(!task||!task.trim())return;
   const files=pend.map(f=>({name:f.n,mime:f.m,data:f.data}));
-  closeAll();toast("صقر ينفّذ المهمة…");
+  let workspaceId="";
   try{
-    const r=await fetch(API_BASE+"/api/agent/run",{method:"POST",headers:await apiAuthHeaders({"Content-Type":"application/json"}),body:JSON.stringify({task:task.trim(),files})});
+    workspaceId=localStorage.getItem("saqr_agent_workspace_v1")||"";
+    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(workspaceId)){
+      workspaceId=crypto.randomUUID();
+      localStorage.setItem("saqr_agent_workspace_v1",workspaceId);
+    }
+  }catch(e){workspaceId=""}
+  closeAll();toast("صقر يخطط وينفّذ المهمة…");
+  try{
+    const r=await fetch(API_BASE+"/api/agent/run",{method:"POST",headers:await apiAuthHeaders({"Content-Type":"application/json"}),body:JSON.stringify({task:task.trim(),files,workspace_id:workspaceId})});
     let j={};try{j=await r.json()}catch(e){}
     if(!r.ok)throw new Error(j.error||"تعذّر تنفيذ المهمة");
+    const filesOut=Array.isArray(j.files)?j.files:(j.file?[j.file]:[]);
     let result=String(j.answer||"");
-    if(j.action==="create_file"){
-      result="## "+(j.summary||"تم إنشاء الملف")+
-        "\n\n**الملف:** "+j.file.name+" ("+j.file.size+" بايت)"+
-        (j.file.download_url?"\n\n[تنزيل الملف]("+j.file.download_url+")":"\n\nتم حفظ الملف في مساحة صقر الخاصة.")+
-        "\n\n**الحماية:** أنشأ صقر ملفاً جديداً فقط؛ لم يستبدل ملفات سابقة ولم يشغّل محتواه.";
-    }else if(j.action==="search"){
-      result="## نتيجة بحث صقر\n\n"+(j.answer||"")+
-        (Array.isArray(j.sources)&&j.sources.length?"\n\n### المصادر\n"+j.sources.map(x=>"- ["+String(x.title||"مصدر").replace(/[\[\]]/g,"")+"]("+x.url+")").join("\n"):"");
+    if(filesOut.length){
+      result="## "+(j.summary||"تم تنفيذ المهمة وحفظ الملفات")+
+        "\n\n"+filesOut.map(f=>"**"+f.name+"** ("+f.size+" بايت)"+(f.download_url?"\n[تنزيل الملف]("+f.download_url+")":"\nمحفوظ في مساحة صقر الخاصة.")).join("\n\n")+
+        "\n\n**الحماية:** أنشأ صقر ملفات جديدة فقط؛ لم يستبدل ملفات سابقة ولم يشغّل محتواها.";
+    }
+    if(Array.isArray(j.steps)&&j.steps.length){
+      result+="\n\n### خطوات التنفيذ\n"+j.steps.map((step,i)=>(i+1)+". "+({search:"بحث ويب",create_file:"إنشاء ملف",answer:"صياغة النتيجة"}[step.action]||step.action)+" — "+(step.status==="completed"?"اكتملت":step.status==="skipped_limit"?"تجاوز حد الأداة":"تم التحقق")).join("\n");
     }
     S.hist.push({role:"user",content:"[مهمة الوكيل] "+task.trim()});
     S.hist.push({role:"assistant",content:result||"اكتملت المهمة."});
