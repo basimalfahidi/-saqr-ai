@@ -527,7 +527,39 @@ http.createServer(async (req, res) => {
   if (url.pathname.startsWith('/api/agent/workspaces/')) return workspaceRoute(req, res, url);
   if (req.method === 'GET' && url.pathname === '/api/health') {
     const p = provider();
-    return send(res, 200, { ok: true, service: 'saqr', build: { commit: process.env.RENDER_GIT_COMMIT || null }, auth: { configured: !!(SUPABASE_URL && SUPABASE_ANON_KEY), conversation_sync: false, conversation_sync_configured: !!(SUPABASE_URL && SUPABASE_ANON_KEY), conversation_sync_verified: false, conversation_sync_note: 'إعدادات الاتصال موجودة؛ لم يتم فحص صلاحيات قاعدة البيانات في هذا الفحص.' }, agent: { planner: !!GEMINI_KEY, execution: false, file_workspace: !!(SUPABASE_URL && SUPABASE_ANON_KEY), file_workspace_persistent: true, file_workspace_bucket: WORK_BUCKET, file_workspace_max_files: WORK_MAX_FILES, file_workspace_max_bytes: WORK_MAX_BYTES }, provider: p, model: p === 'gemini' ? GEMINI_MODEL : p === 'claude' ? CLAUDE_MODEL : null, models: p ? [p] : [], time: new Date().toISOString() });
+    const supabaseConfigured = !!(SUPABASE_URL && SUPABASE_ANON_KEY);
+     const imageModel = process.env.GEMINI_IMAGE_MODEL || 'gemini-3.1-flash-image';
+     return send(res, 200, {
+       ok: true, service: 'saqr',
+       status: p && supabaseConfigured ? 'ready' : 'degraded',
+       build: { commit: process.env.RENDER_GIT_COMMIT || null },
+       auth: {
+         configured: supabaseConfigured,
+         conversation_sync: supabaseConfigured,
+         conversation_sync_configured: supabaseConfigured,
+         conversation_sync_verified: false,
+         conversation_sync_note: 'مسارات المزامنة وإعدادات Supabase موجودة؛ لم يُنفّذ اختبار قراءة وكتابة بحساب مستخدم ضمن فحص الصحة.'
+       },
+       agent: {
+         planner: !!GEMINI_KEY, execution: false,
+         file_workspace: supabaseConfigured, file_workspace_persistent: true,
+         file_workspace_bucket: WORK_BUCKET, file_workspace_max_files: WORK_MAX_FILES,
+         file_workspace_max_bytes: WORK_MAX_BYTES
+       },
+       capabilities: {
+         chat: { available: !!p, provider: p, streaming: p === 'gemini' },
+         live_search: { available: !!GEMINI_KEY, provider: GEMINI_KEY ? 'gemini-google-search-grounding' : null },
+         image_generation: { configured: !!GEMINI_KEY, model: GEMINI_KEY ? imageModel : null, verified: false },
+         attachments: { images: true, pdf: true, word_docx: true, max_files_per_message: 3, verified: false },
+         workspace: { configured: supabaseConfigured, private_storage: true, max_files: WORK_MAX_FILES, max_bytes: WORK_MAX_BYTES, verified: false },
+         memory: { local: true, cloud_profile_sync: supabaseConfigured, cross_device_verified: false },
+         voice: { browser_speech_input: true, browser_speech_output: true, realtime_conversation: false },
+         documents: { pdf_read: true, docx_read: true, word_export: 'html-compatible', presentation_export: 'html', native_pptx_export: false, native_pdf_export: false },
+         agent: { planning: !!GEMINI_KEY, autonomous_execution: false }
+       },
+       provider: p, model: p === 'gemini' ? GEMINI_MODEL : p === 'claude' ? CLAUDE_MODEL : null,
+       models: p ? [p] : [], time: new Date().toISOString()
+     });
   }
   if (req.method === 'GET' && url.pathname === '/api/usage') return send(res, 200, { used: Math.min(hits.get(dayKey(getIp(req))) || 0, LIMIT), limit: LIMIT });
   if (req.method !== 'GET') return send(res, 405, { error: 'غير مسموح' });
