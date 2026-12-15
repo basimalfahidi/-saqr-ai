@@ -60,6 +60,7 @@ if (!server.includes('RENDER_GIT_COMMIT')) throw new Error('Missing deployed bui
 if (!server.includes("url.pathname === '/api/health'") || !server.includes("service: 'saqr'") || server.includes('conversation_sync_verified: false')) throw new Error('Public health endpoint must remain minimal and unauthenticated');
 if (!server.includes("return typeof o === 'string' && ALLOWED.includes(o)")) throw new Error('CORS must allow only exact ALLOWED_ORIGINS entries');
 if (!server.includes('Content-Security-Policy')) throw new Error('Content-Security-Policy header is missing');
+if (/limited\\((?:ip|getIp\\(req\\))\\)/.test(server) || !server.includes('limited(auth.user.id')) throw new Error('Every authenticated API rate limit must be keyed by user id');
 if (!server.includes('noFreeImageQuota') || !server.includes('الحصة المتاحة صفر') || !server.includes('إعادة المحاولة لن تحل المشكلة')) throw new Error('Image generation must explain zero free-tier quota accurately');
 if (!server.includes("url.pathname === '/api/account/diagnostics'") || !server.includes('database_read_verified: databaseReadVerified') || !html.includes('فحص اتصال الحساب والمزامنة')) throw new Error('Account connection diagnostics are missing from the API or settings UI');
 if (!server.includes("'cache-control': 'no-store'")) throw new Error('Static assets may remain cached after deployment');
