@@ -120,6 +120,8 @@ if (!html.includes('.welcome-logo{background:transparent;filter:invert(1)}')) th
 if (!html.includes(':root[data-theme="dark"] .welcome-logo{filter:none}')) throw new Error('Original white logo must remain white in dark theme');
 if (!html.includes('#log.empty::before') || !html.includes('mask:var(--logo) center/contain no-repeat')) throw new Error('Subtle watermark must reuse the original falcon mark');
 if (!html.includes('function memorySuggestionCandidate(value)') || !html.includes('function showMemorySuggestion(value)')) throw new Error('Explicit memory suggestion flow is missing');
+if (!html.includes('function setMemoryAccount(uid)') || !html.includes('setMemoryAccount(session&&session.user&&session.user.id||null)')) throw new Error('Memory must be isolated when the signed-in account changes');
+if (!html.includes('data.user.id!==uid||!authUser||authUser.id!==uid')) throw new Error('Cloud memory loading must reject stale account responses');
 if (!html.includes('حفظ في الذاكرة') || !html.includes('تجاهل')) throw new Error('Memory suggestions must require explicit approval or dismissal');
 if (!html.includes('dismissedMemorySuggestions') || !html.includes('S.mem.push({id:Date.now(),t:t.slice(0,300)})')) throw new Error('Memory suggestion acceptance and dismissal state is missing');
 if (!html.includes('كلمة المرور') || !html.includes('رقم الهوية') || !html.includes('بطاقة الائتمان')) throw new Error('Sensitive memory suggestion exclusions are missing');
