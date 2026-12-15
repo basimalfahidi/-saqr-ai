@@ -191,11 +191,33 @@ async function accountDataRoute(req, res, user, token) {
     return send(res, 502, { error: 'تعذّر مزامنة بيانات الأدوات الآن. تأكد من تشغيل تحديث قاعدة البيانات.' });
   }
 }
+async function accountDiagnosticsRoute(res, user, token) {
+  const userId = encodeURIComponent(user.id);
+  const checks = await Promise.allSettled([
+    supabaseRest(user, token, 'conversations', 'select=id&user_id=eq.' + userId + '&limit=1', 'GET'),
+    supabaseRest(user, token, 'messages', 'select=id&user_id=eq.' + userId + '&limit=1', 'GET'),
+    supabaseRest(user, token, 'saqr_user_data', 'select=data_key&user_id=eq.' + userId + '&limit=1', 'GET'),
+    storageRequest(token, 'POST', 'object/list/' + encodeURIComponent(WORK_BUCKET), { prefix: user.id + '/', limit: 1, offset: 0 })
+  ]);
+  const names = ['conversations_read', 'messages_read', 'tool_data_read', 'private_storage_list'];
+  const result = Object.fromEntries(names.map((name, i) => [name, {
+    ok: checks[i].status === 'fulfilled',
+    status: checks[i].status === 'fulfilled' ? 'available' : 'permission_or_connection_error'
+  }]));
+  const databaseReadVerified = result.conversations_read.ok && result.messages_read.ok && result.tool_data_read.ok;
+  return send(res, 200, {
+    ok: true, checks: result, database_read_verified: databaseReadVerified,
+    private_storage_verified: result.private_storage_list.ok,
+    note: 'هذا فحص قراءة وصلاحيات فقط؛ لا ينشئ بيانات ولا يختبر الكتابة أو المزامنة بين جهازين.'
+  });
+}
+
 async function accountRoute(req, res, url) {
   const auth = await authenticatedUser(req);
   if (auth.error) return send(res, auth.status, { error: auth.error });
   const { user, token } = auth;
   if (url.pathname === '/api/account/data') return accountDataRoute(req, res, user, token);
+  if (url.pathname === '/api/account/diagnostics' && req.method === 'GET') return accountDiagnosticsRoute(res, user, token);
   if (url.pathname === '/api/account/me' && req.method === 'GET')
     return send(res, 200, { ok: true, user: { id: user.id, email: user.email || null, created_at: user.created_at || null } });
   try {
@@ -518,7 +540,7 @@ http.createServer(async (req, res) => {
   cors(req, res);
   const url = new URL(req.url, 'http://x');
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
-  if (url.pathname === '/api/account/me' || url.pathname === '/api/account/data' || url.pathname === '/api/conversations' || /^\/api\/conversations\/[0-9a-f-]{36}\/messages$/i.test(url.pathname)) return accountRoute(req, res, url);
+  if (url.pathname === '/api/account/me' || url.pathname === '/api/account/data' || url.pathname === '/api/account/diagnostics' || url.pathname === '/api/conversations' || /^\/api\/conversations\/[0-9a-f-]{36}\/messages$/i.test(url.pathname)) return accountRoute(req, res, url);
   if (req.method === 'POST' && url.pathname === '/api/search') return liveSearchRoute(req, res);
   if (req.method === 'POST' && url.pathname === '/api/images/generate') return imageGenerationRoute(req, res);
   if (req.method === 'POST' && url.pathname === '/api/chat') return chat(req, res);
