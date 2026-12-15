@@ -1,7 +1,7 @@
 // خادم صقر (Render). يحتاج Node.js 20 أو أحدث وحزمة mammoth لاستخراج نص ملفات Word.
 // الواجهة على GitHub Pages تتصل بهذا الخادم. المزوّد الافتراضي: Google Gemini (مستوى مجاني).
 // يدعم: رد متدفق (SSE)، صور وPDF، عدّاد الاستخدام. لا يُستخدم OpenAI إطلاقاً.
-const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
+const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), net = require('net');
 const mammoth = require('mammoth');
 const { createOfficeArtifact, MIME: OFFICE_MIME } = require('./agent/documents');
 
@@ -49,14 +49,21 @@ function cors(req, res) {
 }
 
 const hits = new Map();
-const dayKey = ip => ip + '|' + new Date().toISOString().slice(0, 10);
-function limited(ip) {
-  const k = dayKey(ip), n = (hits.get(k) || 0) + 1;
+const dayKey = identity => identity + '|' + new Date().toISOString().slice(0, 10);
+function limited(userId, ip) {
+  const identity = typeof userId === 'string' && userId ? 'user:' + userId : 'ip:' + (ip || 'unknown');
+  const k = dayKey(identity), n = (hits.get(k) || 0) + 1;
   hits.set(k, n);
   if (hits.size > 5000) { const day = new Date().toISOString().slice(0, 10); for (const x of hits.keys()) if (!x.endsWith(day)) hits.delete(x); }
   return n > LIMIT;
 }
-const getIp = req => (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+// خلف Render، تكون آخر قيمة أضافها البروكسي الموثوق هي عنوان العميل؛ لا نأخذ أول قيمة القابلة للتزوير.
+const getIp = req => {
+  const forwarded = String(req.headers['x-forwarded-for'] || '').split(',').map(x => x.trim()).filter(x => net.isIP(x));
+  if (forwarded.length) return forwarded[forwarded.length - 1];
+  const remote = String(req.socket.remoteAddress || '').trim();
+  return net.isIP(remote) ? remote : 'unknown';
+};
 
 // دمج الرسائل المتتالية بنفس الدور، وضمان البداية برسالة مستخدم. المرفقات تبقى للرسالة الأخيرة فقط.
 function normalize(msgs) {
@@ -310,7 +317,7 @@ async function storageRequest(token, method, endpoint, body, extraHeaders) {
 async function workspaceCreate(req, res) {
   const auth = await requireApiUser(req, res); if (!auth) return;
   if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
-  if (limited(getIp(req))) return send(res, 429, { error: 'وصلت الحد اليومي. ارجع بكرة 🦅' });
+  if (limited(auth.user.id, getIp(req))) return send(res, 429, { error: 'وصلت الحد اليومي. ارجع بكرة 🦅' });
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return send(res, 503, { error: 'التخزين السحابي غير مهيأ' });
   return send(res, 201, { ok: true, workspace_id: crypto.randomUUID(), permanent: true, limits: { files: WORK_MAX_FILES, total_bytes: WORK_MAX_BYTES } });
 }
@@ -549,7 +556,7 @@ async function agentPlan(req, res) {
   if (!auth) return;
   if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
   const ip = getIp(req);
-  if (limited(ip)) return send(res, 429, { error: 'وصلت الحد اليومي. ارجع بكرة 🦅' });
+  if (limited(auth.user.id, ip)) return send(res, 429, { error: 'وصلت الحد اليومي. ارجع بكرة 🦅' });
   let b;
   try { b = JSON.parse(await readBody(req)); } catch (e) { return send(res, e.message === 'big' ? 413 : 400, { error: 'طلب غير صالح' }); }
   if (!b || typeof b.task !== 'string' || !b.task.trim() || b.task.length > 5000) return send(res, 400, { error: 'اكتب المهمة بوضوح (حتى 5000 حرف)' });
