@@ -4,7 +4,7 @@
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const mammoth = require('mammoth');
 const { createOfficeArtifact, MIME: OFFICE_MIME } = require('./agent/documents');
-const { createDailyLimiter, getTrustedClientIp, getBearerToken } = require('./lib/security');
+const { createDailyLimiter, getTrustedClientIp, verifySupabaseBearer } = require('./lib/security');
 
 const PORT = process.env.PORT || 3000;
 const LIMIT = +process.env.DAILY_LIMIT || 40;
@@ -121,19 +121,7 @@ async function callClaude(msgs, systemText) {
 const provider = () => GEMINI_KEY ? 'gemini' : CLAUDE_KEY ? 'claude' : null;
 
 async function authenticatedUser(req) {
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return { error: 'تسجيل الدخول غير مهيأ على الخادم', status: 503 };
-  const token = getBearerToken(req.headers.authorization);
-  if (!token) return { error: 'يلزم تسجيل الدخول', status: 401 };
-  try {
-    const r = await fetch(SUPABASE_URL + '/auth/v1/user', {
-      headers: { apikey: SUPABASE_ANON_KEY, authorization: 'Bearer ' + token },
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!r.ok) return { error: 'جلسة الدخول غير صالحة أو منتهية', status: 401 };
-    const user = await r.json();
-    if (!user || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(user.id || '')) return { error: 'تعذر التحقق من الحساب', status: 401 };
-    return { user, token };
-  } catch { return { error: 'تعذر الاتصال بخدمة الحسابات', status: 502 }; }
+  return verifySupabaseBearer(req.headers.authorization, { url: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY });
 }
 async function requireApiUser(req, res) {
   const auth = await authenticatedUser(req);
