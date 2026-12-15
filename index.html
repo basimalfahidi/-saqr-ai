@@ -1105,7 +1105,7 @@ $("fi").onchange=e=>{addFiles([...e.target.files]);e.target.value=""};
 $("down").onclick=scroll;$("scroll").addEventListener("scroll",()=>{$("down").hidden=near()},{passive:true});
 $("log").addEventListener("click",e=>{const b=e.target.closest("[data-cp]");if(!b)return;const c=b.closest(".cb").querySelector("code").textContent;navigator.clipboard.writeText(c).then(()=>{b.textContent="تم النسخ";setTimeout(()=>b.textContent="نسخ",1500)}).catch(()=>{b.textContent="تعذّر"})});
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEv=e});
-try{navigator.serviceWorker&&navigator.serviceWorker.register("sw.js")}catch(e){}
+try{navigator.serviceWorker&&navigator.serviceWorker.register("sw.js",{updateViaCache:"none"})}catch(e){}
 
 const mq=matchMedia("(min-width:900px)");
 function layout(){const d=$("dro");if(mq.matches){d.hidden=false;d.classList.add("open");drawer(true)}else{d.classList.remove("open");d.hidden=true}}
