@@ -127,4 +127,10 @@ if (!html.includes('resetPasswordForEmail') || !html.includes('PASSWORD_RECOVERY
 if (!html.includes('auth.updateUser({password:pass.value})') || !html.includes('كلمتا المرور غير متطابقتين')) throw new Error('Password recovery must validate and save the new password');
 if (!html.includes('authOAuth("apple")') || !html.includes('authOAuth("google")')) throw new Error('Google and Apple OAuth entry points must both be available');
 
+
+if (!html.includes('function restoreBackupFile(file)') || !html.includes('استعادة نسخة احتياطية')) throw new Error('Backup restore action is missing');
+if (!html.includes('file.size>10*1024*1024') || !html.includes('data.app!=="SAQR AI"') || !html.includes('data.version!==1')) throw new Error('Backup restore must validate size, app identity, and version');
+if (!html.includes('const cleanMessages=(items)=>') || !html.includes('S.oasis=[...byId.values()]')) throw new Error('Backup restore must validate messages and merge conversations safely');
+if (!html.includes('S.mem.length<40') || !html.includes('saveCloudMemory()')) throw new Error('Backup restore must preserve memory limits and cloud sync');
+
 console.log('SAQR checks passed: syntax, protected API gates, Saudi guidance, unique Studio menu, CSS variables, CORS, and Studio features.');
