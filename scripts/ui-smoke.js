@@ -101,4 +101,14 @@ for (const action of actions.filter(action => action !== 'settings')) {
   assert.equal(calls[expected], 1, action + ' button did not dispatch');
 }
 
+const routerStart = html.indexOf('function detectAutonomousIntent(value){');
+const routerEnd = html.indexOf('\nfunction go(', routerStart);
+assert(routerStart >= 0 && routerEnd > routerStart, 'natural-language tool router is missing');
+const detectIntent = vm.runInNewContext(html.slice(routerStart, routerEnd) + '; detectAutonomousIntent');
+const imageIntent = detectIntent('يا صقر صمم لي شعار احترافي');
+assert.equal(imageIntent.type, 'image', 'image requests should route automatically');
+assert.equal(detectIntent('ابحث لي عن آخر أخبار الذكاء الاصطناعي').type, 'search', 'explicit web searches should route automatically');
+assert.equal(detectIntent('حلل الصورة واشرح لي محتواها'), null, 'image analysis must not be mistaken for image generation');
+assert.equal(detectIntent('اشرح لي كيف أبحث عن وظيفة'), null, 'general advice about searching must stay in chat');
+
 console.log('SAQR UI smoke tests passed: mobile menu opens/closes; settings opens overlay; all seven sidebar actions dispatch.');
