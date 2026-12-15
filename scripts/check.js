@@ -142,3 +142,11 @@ if (!html.includes('const cleanMessages=(items)=>') || !html.includes('S.oasis=[
 if (!html.includes('S.mem.length<40') || !html.includes('saveCloudMemory()')) throw new Error('Backup restore must preserve memory limits and cloud sync');
 
 console.log('SAQR checks passed: syntax, protected API gates, Saudi guidance, unique Studio menu, CSS variables, CORS, and Studio features.');
+
+
+const office = fs.readFileSync('agent/documents.js', 'utf8');
+if (!office.includes('createOfficeArtifact') || !office.includes("'.docx'") || !office.includes("'.xlsx'") || !office.includes("'.pptx'")) throw new Error('Native Office artifact generators are missing');
+if (!server.includes('bounded_multi_step') || !server.includes('for (let turn = 0; turn < 5; turn++)') || !server.includes('async function agentSearch')) throw new Error('Bounded multi-step agent loop is missing');
+if (!server.includes('existing_files_modified: false') || !server.includes('arbitrary_code_execution: false')) throw new Error('Agent safety boundaries are missing');
+if (!server.includes('typeof b.workspace_id === \'string\'')) throw new Error('Agent workspace continuity is missing');
+if (!html.includes('saqr_agent_workspace_v1')) throw new Error('Agent workspace ID must persist across tasks on this device');
