@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 const ROOT = process.cwd();
 const TASK = process.env.SAQR_AGENT_TASK || "";
 const API_KEY = process.env.GEMINI_API_KEY || "";
-const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const MAX_TURNS = 12;
 const MAX_FILE = 120_000;
 if (!API_KEY) throw new Error("Missing GEMINI_API_KEY repository secret.");
