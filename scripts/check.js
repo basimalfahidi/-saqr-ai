@@ -22,7 +22,7 @@ for (const route of ['chat', 'liveSearchRoute', 'imageGenerationRoute', 'agentPl
   if (!pattern.test(server)) throw new Error('Missing authentication gate: ' + route);
 }
 if (!server.includes("url.pathname === '/api/agent/run'") || !server.includes("arbitrary_code_execution: false")) throw new Error('Safe in-app agent route or execution boundary is missing');
-if (!server.includes('const fileIntent = /') || !server.includes('if (fileIntent) {') || !server.includes("action: 'create_file'")) throw new Error('Explicit file requests must deterministically execute file creation');
+if (!server.includes('const fileIntent = /') || !server.includes('\\\\b(?:create|make|save|export)\\\\b') || !server.includes("'طلب المستخدم:\\n' + taskText") || !server.includes('if (fileIntent) {') || !server.includes("action: 'create_file'")) throw new Error('Explicit file requests must deterministically execute file creation');
 if (!server.includes("filename: decision && typeof decision.filename === 'string' ? decision.filename : 'saqr-output.txt'")) throw new Error('File creation must have a safe fallback filename');
 if (!html.includes('API_BASE+\"/api/agent/run\"')) throw new Error('In-app agent UI is not connected to the execution endpoint');
 if (!html.includes('search.addEventListener')) throw new Error('Missing Studio tool search filter');
