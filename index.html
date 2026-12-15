@@ -1264,7 +1264,7 @@ function warm(){const tm=setTimeout(()=>{if(!warmed){warmShown=true;$("ttl").cla
   fetch(API_BASE+"/api/health").then(r=>r.json()).then(()=>{warmed=true;clearTimeout(tm);$("ttl").classList.remove("warm");$("sub").textContent="جاهز";if(warmShown)toast("صقر جاهز")}).catch(()=>{clearTimeout(tm);$("ttl").classList.remove("warm");$("sub").textContent="غير متصل"})}
 // ---- تركيب الواجهة
 $("menu").innerHTML=ic("menu",24);$("nc").innerHTML=ic("edit",22);$("plus").innerHTML=ic("sliders",22);$("att").innerHTML=ic("clip",22);$("mic").innerHTML=ic("mic",22);$("down").innerHTML=ic("down",20);$("ttl").querySelector(".av").innerHTML="<i></i>";setSend();
-$("menu").onclick=()=>{if(wide())document.body.classList.toggle("sb-off");else drawer()};$("att").onclick=()=>$("fi").click();$("nc").onclick=newChat;$("plus").onclick=toolsSheet;
+$("menu").onclick=()=>{if(wide())document.body.classList.toggle("sb-off");else document.body.classList.toggle("saqr-menu-open")};$("att").onclick=()=>$("fi").click();$("nc").onclick=newChat;$("plus").onclick=toolsSheet;
 $("mic").hidden=!SR;$("mic").onclick=voice;
 $("th").onclick=()=>{S.theme=document.documentElement.dataset.theme==="dark"?"light":"dark";save();theme()};
 $("mtag").onclick=()=>{S.mode="عام";save();mt()};
@@ -1505,7 +1505,7 @@ function toolsSheet(){
  const mobileMenu=document.getElementById("menu");
  if(mobileMenu){
   mobileMenu.setAttribute("aria-expanded","false");
-  mobileMenu.addEventListener("click",()=>{const opened=document.body.classList.toggle("saqr-menu-open");mobileMenu.setAttribute("aria-expanded",String(opened));});
+  mobileMenu.addEventListener("click",()=>{mobileMenu.setAttribute("aria-expanded",String(document.body.classList.contains("saqr-menu-open")));});
   document.addEventListener("keydown",event=>{if(event.key==="Escape"){document.body.classList.remove("saqr-menu-open");mobileMenu.setAttribute("aria-expanded","false");}});
   document.addEventListener("click",event=>{if(document.body.classList.contains("saqr-menu-open")&&event.target===document.body){document.body.classList.remove("saqr-menu-open");mobileMenu.setAttribute("aria-expanded","false");}});
  }
