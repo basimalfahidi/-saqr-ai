@@ -676,7 +676,7 @@ window.addEventListener("error",function(e){
     if(!box){box=document.createElement("div");box.id="saqr-startup-error";box.style.cssText="position:fixed;inset:0;z-index:999999;background:#fff;color:#111;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:28px;text-align:center;font:16px Tajawal, sans-serif;direction:rtl";
       const title=document.createElement("b");title.textContent="تعذّر تشغيل صقر";
       const msg=document.createElement("p");msg.id="saqr-startup-message";msg.style.cssText="max-width:520px;line-height:1.8;color:#555;overflow-wrap:anywhere";
-      const btn=document.createElement("button");btn.textContent="إعادة المحاولة";btn.style.cssText="padding:12px 22px;border:0;border-radius:22px;background:#111;color:#fff;font:inherit";btn.onclick=()=>location.reload();
+      const btn=document.createElement("button");btn.textContent="إعادة المحاولة";btn.style.cssText="padding:12px 22px;border:0;border-radius:22px;background:#111;color:#fff;font:inherit";btn.addEventListener("click",()=>location.reload())
       box.append(title,msg,btn);document.body.appendChild(box);
     }
     const msg=document.getElementById("saqr-startup-message");
@@ -1015,8 +1015,8 @@ function showMemorySuggestion(value){
   const quote=document.createElement("p");quote.textContent="«"+t+"»";
   const actions=document.createElement("div");actions.className="mem-actions";
   const accept=document.createElement("button");accept.className="primary";accept.textContent="حفظ في الذاكرة";
-  accept.onclick=()=>{if(S.mem.length>=40)return toast("وصلت للحد الأقصى للذاكرة (40 معلومة)");if(!S.mem.some(m=>norm(m.t)===norm(t))){S.mem.push({id:Date.now(),t:t.slice(0,300)});save();saveCloudMemory();toast("انحفظت المعلومة في ذاكرة صقر")}card.remove()};
-  const reject=document.createElement("button");reject.textContent="تجاهل";reject.onclick=()=>{dismissedMemorySuggestions.add(t);card.remove()};
+  accept.addEventListener("click",()=>{if(S.mem.length>=40)return toast("وصلت للحد الأقصى للذاكرة (40 معلومة)");if(!S.mem.some(m=>norm(m.t)===norm(t))){S.mem.push({id:Date.now(),t:t.slice(0,300)});save();saveCloudMemory();toast("انحفظت المعلومة في ذاكرة صقر")}card.remove()})
+  const reject=document.createElement("button");reject.textContent="تجاهل";reject.addEventListener("click",()=>{dismissedMemorySuggestions.add(t);card.remove()})
   actions.append(accept,reject);card.append(title,body,quote,actions);log.appendChild(card);
   $("scroll").scrollTop=$("scroll").scrollHeight;
 }
@@ -1047,12 +1047,12 @@ function botRow(txt,html,pop){const r=document.createElement("div");r.className=
 function userRow(m,pop,q){const r=document.createElement("div");r.className="r u"+(pop?" pop":"")+(q?" q":"");const col=document.createElement("div");col.className="col";const bb=document.createElement("div");bb.className="bb";bb.textContent=m.content;col.appendChild(bb);
   if(m.att&&m.att.length){const a=document.createElement("div");a.className="att";m.att.forEach(x=>{const s=document.createElement("span");s.textContent=x.n;a.appendChild(s)});col.appendChild(a)}
   if(q){const s=document.createElement("small");s.textContent="بالانتظار…";col.appendChild(s)}r.appendChild(col);$("log").appendChild(r);return{r,col,bb}}
-function addStat(o){const s=document.createElement("button");s.className="stat";s.innerHTML="<span><i></i><b>يفكّر…</b></span><em></em>";s.onclick=()=>s.classList.toggle("open");o.col.insertBefore(s,o.bb);o.bb.hidden=true;o.stat=s;o.t0=Date.now();return o}
+function addStat(o){const s=document.createElement("button");s.className="stat";s.innerHTML="<span><i></i><b>يفكّر…</b></span><em></em>";s.addEventListener("click",()=>s.classList.toggle("open"))o.col.insertBefore(s,o.bb);o.bb.hidden=true;o.stat=s;o.t0=Date.now();return o}
 function setStat(o,txt,det){if(!o.stat)return;o.stat.querySelector("b").textContent=txt;o.stat.querySelector("em").textContent=det+" · "+Math.round((Date.now()-o.t0)/1000)+" ث"}
 function delStat(o){if(o.stat){o.stat.remove();o.stat=null}o.bb.hidden=false}
 function cards(arr){const box=document.createElement("div");box.className="council";return[box,arr.map(p=>{const c=document.createElement("div");c.className="card";const b=document.createElement("b");b.textContent=p.n;const s=document.createElement("div");s.textContent=p.t||"";c.append(b,s);box.appendChild(c);return s})]}
 function speak(x){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(x).replace(/[`*#|]/g,""));u.lang="ar-SA";speechSynthesis.speak(u)}catch(e){}}
-function actBtn(a,i,l,f,on){const b=document.createElement("button");b.innerHTML=ic(i,18);b.setAttribute("aria-label",l);b.title=l;if(on)b.className="on";b.onclick=()=>f(b);a.appendChild(b);return b}
+function actBtn(a,i,l,f,on){const b=document.createElement("button");b.innerHTML=ic(i,18);b.setAttribute("aria-label",l);b.title=l;if(on)b.className="on";b.addEventListener("click",()=>f(b))a.appendChild(b);return b}
 
 function exportSlides(raw){
   const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1068,7 +1068,7 @@ function exportSlides(raw){
     const paragraphs=body.split(/\n/).map(line=>"<p>"+esc(line.replace(/^[-*]\s+/,"• "))+"</p>").join("");
     return '<section class="slide"><div class="count">'+(i+1)+' / '+chunks.length+'</div><h1>'+esc(heading)+'</h1><div class="body">'+paragraphs+'</div><footer>SAQR AI</footer></section>';
   }).join("");
-  const html='<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>عرض من صقر</title><style>*{box-sizing:border-box}body{margin:0;background:#111;color:#111;font-family:Arial,Tahoma,sans-serif}.slide{display:none;width:min(100vw,1200px);min-height:min(70vw,675px);aspect-ratio:16/9;margin:3vh auto;padding:7%;background:#fff;position:relative;overflow:auto}.slide.active{display:block}.count{color:#777;font-size:14px}h1{font-size:clamp(26px,4vw,48px);margin:5% 0 3%;border-bottom:2px solid #ddd;padding-bottom:3%}.body{font-size:clamp(17px,2vw,26px);line-height:1.7}.body p{margin:0 0 1em;white-space:pre-wrap}footer{position:absolute;bottom:3%;left:7%;color:#888;font-size:13px}.controls{position:fixed;bottom:14px;left:0;right:0;display:flex;justify-content:center;gap:12px}.controls button{background:#fff;color:#111;border:0;border-radius:22px;padding:12px 22px;font-size:16px}@media(max-width:700px){.slide{width:94vw;min-height:68vh;aspect-ratio:auto;margin:2vh auto;padding:8%}.controls{bottom:8px}}</style><main>'+slides+'</main><div class="controls"><button id="prev">السابق</button><button id="next">التالي</button></div><script>const all=[...document.querySelectorAll(".slide")];let n=0;function show(i){n=(i+all.length)%all.length;all.forEach((x,k)=>x.classList.toggle("active",k===n))}document.getElementById("prev").onclick=()=>show(n-1);document.getElementById("next").onclick=()=>show(n+1);document.addEventListener("keydown",e=>{if(e.key==="ArrowRight")show(n-1);if(e.key==="ArrowLeft"||e.key===" ")show(n+1)});show(0);</scr'+'ipt></html>';
+  const html='<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>عرض من صقر</title><style>*{box-sizing:border-box}body{margin:0;background:#111;color:#111;font-family:Arial,Tahoma,sans-serif}.slide{display:none;width:min(100vw,1200px);min-height:min(70vw,675px);aspect-ratio:16/9;margin:3vh auto;padding:7%;background:#fff;position:relative;overflow:auto}.slide.active{display:block}.count{color:#777;font-size:14px}h1{font-size:clamp(26px,4vw,48px);margin:5% 0 3%;border-bottom:2px solid #ddd;padding-bottom:3%}.body{font-size:clamp(17px,2vw,26px);line-height:1.7}.body p{margin:0 0 1em;white-space:pre-wrap}footer{position:absolute;bottom:3%;left:7%;color:#888;font-size:13px}.controls{position:fixed;bottom:14px;left:0;right:0;display:flex;justify-content:center;gap:12px}.controls button{background:#fff;color:#111;border:0;border-radius:22px;padding:12px 22px;font-size:16px}@media(max-width:700px){.slide{width:94vw;min-height:68vh;aspect-ratio:auto;margin:2vh auto;padding:8%}.controls{bottom:8px}}</style><main>'+slides+'</main><div class="controls"><button id="prev">السابق</button><button id="next">التالي</button></div><script>const all=[...document.querySelectorAll(".slide")];let n=0;function show(i){n=(i+all.length)%all.length;all.forEach((x,k)=>x.classList.toggle("active",k===n))}document.getElementById("prev").addEventListener("click",()=>show(n-1))document.getElementById("next").addEventListener("click",()=>show(n+1))document.addEventListener("keydown",e=>{if(e.key==="ArrowRight")show(n-1);if(e.key==="ArrowLeft"||e.key===" ")show(n+1)});show(0);</scr'+'ipt></html>';
   download("saqr-presentation.html",new Blob([html],{type:"text/html;charset=utf-8"}));
   toast("جهزت عرض الشرائح بصيغة HTML");
 }
@@ -1081,7 +1081,7 @@ function acts(col,m,i,last){const a=document.createElement("div");a.className="a
   if(m.role==="assistant"&&(/(^#{1,3}\s|\bشريحة\b|عرض تقديمي|الشرائح)/m.test(m.content)||m.content.length>900))actBtn(a,"download","تنزيل كعرض HTML",()=>exportSlides(m.content));
   if(last)actBtn(a,"refresh","إعادة توليد",()=>{if(busy)return;S.hist.pop();run(null)});
   col.appendChild(a);
-  if(last&&!busy&&!errMsg){const f=document.createElement("div");f.className="fu";["اشرح أكثر","اختصر","أعطني مثالاً"].forEach(x=>{const b=document.createElement("button");b.textContent=x;b.onclick=()=>go(x);f.appendChild(b)});col.appendChild(f)}}
+  if(last&&!busy&&!errMsg){const f=document.createElement("div");f.className="fu";["اشرح أكثر","اختصر","أعطني مثالاً"].forEach(x=>{const b=document.createElement("button");b.textContent=x;b.addEventListener("click",()=>go(x))f.appendChild(b)});col.appendChild(f)}}
 function uacts(col,i){const a=document.createElement("div");a.className="acts";actBtn(a,"edit","تعديل الرسالة",()=>startEdit(i));col.appendChild(a)}
 function startEdit(i){if(busy)return;editIdx=i;t.value=S.hist[i].content;grow();$("edtag").hidden=false;t.focus();setSend()}
 function greet(){
@@ -1104,7 +1104,7 @@ function greet(){
     const b=document.createElement("button");b.type="button";b.className="home-prompt";
     b.innerHTML='<span class="home-prompt-icon">'+ic(ico,19)+'</span><span></span>';
     b.querySelector("span:last-child").textContent=label;
-    b.onclick=()=>go(prompt);g.appendChild(b);
+    b.addEventListener("click",()=>go(prompt))g.appendChild(b);
   });
   o.col.appendChild(g);
 }
@@ -1116,7 +1116,7 @@ function render(pop){const log=$("log");log.textContent="";log.classList.toggle(
     const o=botRow(m.content,true);if(m.imageId)renderGeneratedImage(o.col,m.imageId,m.imageMime);acts(o.col,m,i,i===S.hist.length-1)});
   if(queued)userRow({content:queued.text,att:queued.files.map(f=>({n:f.n}))},true,true);
   const last=S.hist[S.hist.length-1];
-  if(errMsg&&last&&last.role==="user"&&!busy){const e=document.createElement("div");e.className="err";e.innerHTML="<span></span><button>إعادة المحاولة</button>";e.firstChild.textContent=errMsg;e.querySelector("button").onclick=()=>{errMsg=null;run(null)};log.appendChild(e)}
+  if(errMsg&&last&&last.role==="user"&&!busy){const e=document.createElement("div");e.className="err";e.innerHTML="<span></span><button>إعادة المحاولة</button>";e.firstChild.textContent=errMsg;e.querySelector("button").addEventListener("click",()=>{errMsg=null;run(null)})log.appendChild(e)}
   mt();$("scroll").scrollTop=(S.hist.length||queued)?$("scroll").scrollHeight:0}
 function setSend(){const stopMode=busy&&!t.value.trim()&&!pend.length;const s=$("send");s.innerHTML=ic(stopMode?"stop":"send",20);s.classList.toggle("stop",stopMode)}
 function paint(el,txt){cancelAnimationFrame(rq);rq=requestAnimationFrame(()=>{try{let p=String(txt??"");if((p.match(/```/g)||[]).length%2)p+="\n```";el.innerHTML=md(p)}catch(e){console.error("SAQR render markdown:",e);el.textContent=String(txt??"")}follow()})}
@@ -1233,18 +1233,18 @@ async function addFiles(list){if(PREVIEW){toast("رفع الملفات يعمل 
   for(const f of list){if(pend.length>=3){toast("الحد الأقصى 3 ملفات");break}
     try{if(f.type.startsWith("image/"))pend.push(await shrink(f));else if(f.type==="application/pdf"){if(f.size>18*1024*1024){toast("ملف PDF أكبر من 18MB");continue}pend.push({n:f.name,m:"application/pdf",data:await b64(f)})}else if(f.type===wordMime||/\.docx$/i.test(f.name)){if(f.size>18*1024*1024){toast("ملف Word أكبر من 18MB");continue}pend.push({n:f.name,m:wordMime,data:await b64(f)})}else toast("المدعوم: الصور وPDF وWord بصيغة DOCX")}catch(e){toast("تعذّر قراءة الملف")}}
   drawPend();t.focus()}
-function drawPend(){const p=$("pend");p.textContent="";p.hidden=!pend.length;pend.forEach((f,i)=>{const c=document.createElement("div");c.className="pc";if(f.thumb){const im=document.createElement("img");im.src=f.thumb;c.appendChild(im)}const s=document.createElement("span");s.textContent=f.n;const x=document.createElement("button");x.innerHTML=ic("x",14);x.onclick=()=>{pend.splice(i,1);drawPend();setSend()};c.append(s,x);p.appendChild(c)});setSend()}
+function drawPend(){const p=$("pend");p.textContent="";p.hidden=!pend.length;pend.forEach((f,i)=>{const c=document.createElement("div");c.className="pc";if(f.thumb){const im=document.createElement("img");im.src=f.thumb;c.appendChild(im)}const s=document.createElement("span");s.textContent=f.n;const x=document.createElement("button");x.innerHTML=ic("x",14);x.addEventListener("click",()=>{pend.splice(i,1);drawPend();setSend()})c.append(s,x);p.appendChild(c)});setSend()}
 // ---- أوامر /
 function slashHide(){$("slash").hidden=true}
 function pick(x){S.mode=x[2];save();mt();closeAll();t.value=x[3];grow();slashHide();setSend();t.focus()}
 function slash(){const v=t.value,box=$("slash");if(!v.startsWith("/")||v.includes(" ")){box.hidden=true;return}
   const it=TOOLS.filter(x=>x[4].startsWith(v)||x[1].includes(v.slice(1)));if(!it.length){box.hidden=true;return}
-  box.textContent="";it.slice(0,6).forEach(x=>{const b=document.createElement("button");b.type="button";b.innerHTML=ic(x[0],18)+"<b></b><small></small>";b.querySelector("b").textContent=x[4];b.querySelector("small").textContent=x[5];b.onclick=()=>pick(x);box.appendChild(b)});box.hidden=false}
+  box.textContent="";it.slice(0,6).forEach(x=>{const b=document.createElement("button");b.type="button";b.innerHTML=ic(x[0],18)+"<b></b><small></small>";b.querySelector("b").textContent=x[4];b.querySelector("small").textContent=x[5];b.addEventListener("click",()=>pick(x))box.appendChild(b)});box.hidden=false}
 // ---- أوراق وقوائم
 function sheet(title,fn){const b=$("shb");b.textContent="";const g=document.createElement("div");g.className="grab";const h=document.createElement("h3");h.textContent=title;b.append(g,h);fn(b);openL($("ov"))}
-function chipRow(items,cur,on){const r=document.createElement("div");r.className="cr";items.forEach(([k,l])=>{const b=document.createElement("button");b.className="c"+(k===cur?" on":"");b.textContent=l;b.onclick=()=>{on(k);[...r.children].forEach(x=>x.classList.toggle("on",x===b))};r.appendChild(b)});return r}
+function chipRow(items,cur,on){const r=document.createElement("div");r.className="cr";items.forEach(([k,l])=>{const b=document.createElement("button");b.className="c"+(k===cur?" on":"");b.textContent=l;b.addEventListener("click",()=>{on(k);[...r.children].forEach(x=>x.classList.toggle("on",x===b))})r.appendChild(b)});return r}
 function sec(b,x){const h=document.createElement("h2");h.className="sec";h.textContent=x;b.appendChild(h)}
-const btn=(b,l,f,cls)=>{const x=document.createElement("button");x.className="btn"+(cls?" "+cls:"");x.textContent=l;x.onclick=f;b.appendChild(x);return x};
+const btn=(b,l,f,cls)=>{const x=document.createElement("button");x.className="btn"+(cls?" "+cls:"");x.textContent=l;x.addEventListener("click",f)b.appendChild(x);return x};
 const pairs=o=>Object.keys(o).map(k=>[k,k]);
 async function saveAgentFiles(){
   if(!pend.length){toast("ارفع صورة أو PDF أول");return}
@@ -1309,7 +1309,7 @@ function saqrStudioTasks(){
         const check=document.createElement("input");check.type="checkbox";check.checked=!!t.done;check.onchange=()=>{t.done=check.checked;persist();draw()};
         const text=document.createElement("span");text.style.cssText="flex:1;overflow-wrap:anywhere;"+(t.done?"text-decoration:line-through;opacity:.55":"");text.textContent=t.text+(t.due?" · "+t.due:"");
         const tag=document.createElement("small");tag.textContent=t.priority==="urgent"?"عاجلة":t.priority==="high"?"مهمة":"عادية";tag.style.color=t.priority==="urgent"?"#d55":"var(--muted)";
-        const del=document.createElement("button");del.className="btn";del.textContent="حذف";del.onclick=()=>{tasks=tasks.filter(x=>x.id!==t.id);persist();draw()};
+        const del=document.createElement("button");del.className="btn";del.textContent="حذف";del.addEventListener("click",()=>{tasks=tasks.filter(x=>x.id!==t.id);persist();draw()})
         row.append(check,text,tag,del);list.appendChild(row)})};
     name.onkeydown=e=>{if(e.key==="Enter")add.click()};draw();
     const hint=document.createElement("p");hint.className="note";hint.textContent=authUser?"المهام محفوظة على جهازك ومتزامنة مع حسابك.":"المهام محفوظة على هذا الجهاز؛ سجّل دخولك لمزامنتها.";b.appendChild(hint);
@@ -1327,8 +1327,8 @@ function saqrStudioNotes(){
     const draw=()=>{list.textContent="";if(!notes.length){const p=document.createElement("p");p.className="note";p.textContent="ما عندك ملاحظات محفوظة.";list.appendChild(p);return}
       notes.forEach((n,i)=>{const card=document.createElement("div");card.style.cssText="padding:12px 0;border-top:1px solid var(--line)";
         const h=document.createElement("b");h.textContent=n.title;const p=document.createElement("p");p.textContent=n.body;p.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0";
-        const edit=document.createElement("button");edit.className="btn";edit.textContent="تعديل";edit.onclick=()=>{title.value=n.title;body.value=n.body;notes.splice(i,1);persist();draw();body.focus()};
-        const del=document.createElement("button");del.className="btn";del.textContent="حذف";del.style.marginInlineStart="6px";del.onclick=()=>{notes.splice(i,1);persist();draw()};
+        const edit=document.createElement("button");edit.className="btn";edit.textContent="تعديل";edit.addEventListener("click",()=>{title.value=n.title;body.value=n.body;notes.splice(i,1);persist();draw();body.focus()})
+        const del=document.createElement("button");del.className="btn";del.textContent="حذف";del.style.marginInlineStart="6px";del.addEventListener("click",()=>{notes.splice(i,1);persist();draw()})
         card.append(h,p,edit,del);list.appendChild(card)})};
     draw();
     const hint=document.createElement("p");hint.className="note";hint.textContent=authUser?"الملاحظات محفوظة ومتزامنة مع حسابك.":"الملاحظات محفوظة على هذا الجهاز؛ سجّل دخولك لمزامنتها.";b.appendChild(hint);
@@ -1395,8 +1395,8 @@ async function liveSearch(queryText){
 }
 function discover(){sheet("أدوات صقر",b=>{
   sec(b,"تعمل الآن");const g=document.createElement("div");g.className="grid";
-  [["brain","المحادثة الذكية","اسأل وسولف واكتب",()=>{closeAll();t.focus()}],["globe","البحث المباشر","ابحث في الإنترنت مع المصادر",()=>liveSearch()],["mic","المحادثة الصوتية","تكلّم ويرد عليك صوتياً",()=>{closeAll();voice()}],["image","إنشاء الصور","أنشئ صورة من وصفك",()=>imageGen()],["scan","تحليل الصور","ارفع صورة وأقرأ لك ما فيها",()=>{closeAll();$("fi").click()}],["clip","ملفات PDF وWord","لخّص وحلّل ملفات PDF وWord",()=>{closeAll();$("fi").click()}]].forEach(([i,n,s,f])=>{const d=document.createElement("button");d.className="dc";d.innerHTML=ic(i,26)+"<b></b><small></small>";d.querySelector("b").textContent=n;d.querySelector("small").textContent=s;d.onclick=f;g.appendChild(d)});
-  TOOLS.forEach(x=>{const d=document.createElement("button");d.className="dc";d.innerHTML=ic(x[0],26)+"<b></b><small></small>";d.querySelector("b").textContent=x[1];d.querySelector("small").textContent=x[5];d.onclick=()=>pick(x);g.appendChild(d)});
+  [["brain","المحادثة الذكية","اسأل وسولف واكتب",()=>{closeAll();t.focus()}],["globe","البحث المباشر","ابحث في الإنترنت مع المصادر",()=>liveSearch()],["mic","المحادثة الصوتية","تكلّم ويرد عليك صوتياً",()=>{closeAll();voice()}],["image","إنشاء الصور","أنشئ صورة من وصفك",()=>imageGen()],["scan","تحليل الصور","ارفع صورة وأقرأ لك ما فيها",()=>{closeAll();$("fi").click()}],["clip","ملفات PDF وWord","لخّص وحلّل ملفات PDF وWord",()=>{closeAll();$("fi").click()}]].forEach(([i,n,s,f])=>{const d=document.createElement("button");d.className="dc";d.innerHTML=ic(i,26)+"<b></b><small></small>";d.querySelector("b").textContent=n;d.querySelector("small").textContent=s;d.addEventListener("click",f)g.appendChild(d)});
+  TOOLS.forEach(x=>{const d=document.createElement("button");d.className="dc";d.innerHTML=ic(x[0],26)+"<b></b><small></small>";d.querySelector("b").textContent=x[1];d.querySelector("small").textContent=x[5];d.addEventListener("click",()=>pick(x))g.appendChild(d)});
   b.appendChild(g);sec(b,"قريبًا");const g2=document.createElement("div");g2.className="grid";
   SOON.forEach(x=>{const d=document.createElement("div");d.className="dc soon";d.innerHTML="<span></span><small>غير مربوط بخدمة بعد</small>";d.firstChild.textContent=x;g2.appendChild(d)});b.appendChild(g2)})}
 function plansSheet(){sheet("الباقات",b=>{
@@ -1418,11 +1418,11 @@ async function profileSheet(){
     const title=document.createElement("div");title.className="profile-name";title.textContent=meta.display_name||user.email?.split("@")[0]||"مستخدم صقر";
     const emailText=document.createElement("div");emailText.className="profile-email";emailText.textContent=user.email||"";
     const upload=document.createElement("input");upload.type="file";upload.accept="image/png,image/jpeg,image/webp";upload.hidden=true;
-    const change=document.createElement("button");change.className="profile-action";change.textContent="تغيير الصورة الشخصية";change.onclick=()=>upload.click();
+    const change=document.createElement("button");change.className="profile-action";change.textContent="تغيير الصورة الشخصية";change.addEventListener("click",()=>upload.click())
     upload.onchange=async()=>{const file=upload.files&&upload.files[0];if(!file)return;if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>3*1024*1024){toast("اختر صورة PNG أو JPG أو WebP بحجم أقل من 3MB");return}change.disabled=true;change.textContent="جارٍ رفع الصورة…";try{const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";const path=user.id+"/avatar."+ext;const {error:upErr}=await authClient.storage.from("avatars").upload(path,file,{upsert:true,contentType:file.type,cacheControl:"3600"});if(upErr)throw upErr;const {data:pub}=authClient.storage.from("avatars").getPublicUrl(path);const url=pub.publicUrl+"?v="+Date.now();const {error:metaErr}=await authClient.auth.updateUser({data:{...meta,avatar_url:url}});if(metaErr)throw metaErr;photo.textContent="";const img=document.createElement("img");img.src=url;img.alt="الصورة الشخصية";photo.appendChild(img);toast("تم تحديث صورتك الشخصية")}catch(e){toast("تعذّر رفع الصورة: "+(e.message||"تحقق من إعدادات مساحة الصور"))}finally{change.disabled=false;change.textContent="تغيير الصورة الشخصية";upload.value=""}};
     hero.append(photo,title,emailText,change,upload);b.appendChild(hero);
     const fields=document.createElement("div");fields.className="profile-fields";const lab=document.createElement("label");lab.textContent="الاسم الظاهر";const name=document.createElement("input");name.value=meta.display_name||"";name.maxLength=50;name.placeholder="اكتب اسمك";fields.append(lab,name);b.appendChild(fields);
-    const saveName=document.createElement("button");saveName.className="profile-action primary";saveName.textContent="حفظ التعديلات";saveName.onclick=async()=>{const v=name.value.trim();if(!v){toast("اكتب اسمًا صحيحًا");return}saveName.disabled=true;try{const {error:e}=await authClient.auth.updateUser({data:{...meta,display_name:v}});if(e)throw e;title.textContent=v;toast("تم حفظ اسمك")}catch(e){toast(e.message||"تعذّر حفظ الاسم")}finally{saveName.disabled=false}};b.appendChild(saveName);
+    const saveName=document.createElement("button");saveName.className="profile-action primary";saveName.textContent="حفظ التعديلات";saveName.addEventListener("click",async()=>{const v=name.value.trim();if(!v){toast("اكتب اسمًا صحيحًا");return}saveName.disabled=true;try{const {error:e}=await authClient.auth.updateUser({data:{...meta,display_name:v}});if(e)throw e;title.textContent=v;toast("تم حفظ اسمك")}catch(e){toast(e.message||"تعذّر حفظ الاسم")}finally{saveName.disabled=false}})b.appendChild(saveName);
     const info=document.createElement("div");info.className="profile-meta";const created=document.createElement("span");created.textContent="تاريخ إنشاء الحساب";const date=document.createElement("b");date.textContent=new Date(user.created_at).toLocaleDateString("ar-SA");info.append(created,date);b.appendChild(info);
     const hint=document.createElement("p");hint.className="note";hint.textContent="صورتك واسمك مرتبطان بحسابك، ويمكنك استخدامهما عند تسجيل الدخول من أجهزتك.";b.appendChild(hint);
   });
@@ -1566,9 +1566,9 @@ function shareSheet(m){sheet("مشاركة",b=>{
   btn(b,"تصدير نسخة JSON",()=>{closeAll();exportChat(S.hist,"json")})})}
 function favs(){sheet("المفضلة",b=>{const it=[];S.oasis.forEach(c=>c.hist.forEach(m=>{if(m.fav)it.push([c,m])}));
   if(!it.length){const p=document.createElement("p");p.className="empty";p.textContent="ما عندك ردود مفضلة بعد.\nاضغط على النجمة تحت أي رد.";b.appendChild(p);return}
-  it.forEach(([c,m])=>{const r=document.createElement("button");r.className="row";r.innerHTML=ic("star",20)+"<span></span>";r.querySelector("span").textContent=m.content.slice(0,90);r.onclick=()=>{if(busy)return;save();S.hist=c.hist;S.sid=c.id;render();closeAll()};b.appendChild(r)})})}
+  it.forEach(([c,m])=>{const r=document.createElement("button");r.className="row";r.innerHTML=ic("star",20)+"<span></span>";r.querySelector("span").textContent=m.content.slice(0,90);r.addEventListener("click",()=>{if(busy)return;save();S.hist=c.hist;S.sid=c.id;render();closeAll()})b.appendChild(r)})})}
 function chatOpts(c,after){sheet("خيارات المحادثة",b=>{
-  const w=document.createElement("div");w.className="in";const inp=document.createElement("input");inp.className="si";inp.value=c.title;const sv=document.createElement("button");sv.textContent="حفظ";sv.onclick=()=>{c.title=inp.value.trim()||c.title;save();closeAll();after&&after()};w.append(inp,sv);b.appendChild(w);
+  const w=document.createElement("div");w.className="in";const inp=document.createElement("input");inp.className="si";inp.value=c.title;const sv=document.createElement("button");sv.textContent="حفظ";sv.addEventListener("click",()=>{c.title=inp.value.trim()||c.title;save();closeAll();after&&after()})w.append(inp,sv);b.appendChild(w);
   btn(b,c.pin?"إلغاء التثبيت":"تثبيت في الأعلى",()=>{c.pin=!c.pin;save();closeAll();after&&after()});
   btn(b,"تصدير كملف نصي",()=>{closeAll();exportChat(c.hist)});
   btn(b,"حذف المحادثة",()=>{if(busy)return;S.oasis=S.oasis.filter(z=>z.id!==c.id);if(S.sid===c.id){S.sid=null;S.hist=[];render()}save();closeAll();after&&after()},"red")})}
@@ -1578,9 +1578,9 @@ function settings(){sheet("الإعدادات",b=>{
   sec(b,"لهجة صقر");const ln=document.createElement("p");ln.className="note";ln.style.marginTop="8px";ln.textContent="صقر يتحدث باللهجة السعودية فقط، في المحادثة والردود الصوتية. ويمكنه تقديم ترجمة باللغة التي تطلبها.";b.appendChild(ln);sec(b,"ذاكرة صقر");const mp=document.createElement("p");mp.className="note";mp.textContent=authUser?"ملاحظاتك محفوظة مع حسابك وتنتقل معك بين أجهزتك. لا تضف كلمات مرور أو معلومات شديدة الحساسية.":"اكتب ما تبغى صقر يتذكره عنك، مثل: أحب الردود المختصرة. تنحفظ على جهازك فقط، فلا تكتب معلومات حساسة.";mp.textContent="احفظ هنا المعلومات والتفضيلات التي تريد من صقر تذكرها. يمكنك تعديلها أو حذفها أو إيقاف الذاكرة متى شئت. لا تحفظ كلمات المرور أو المعلومات الحساسة.";b.appendChild(mp);
   b.appendChild(chipRow([["on","مفعّلة"],["off","موقوفة"]],S.memOn?"on":"off",k=>{S.memOn=k==="on";save();saveCloudMemory()}));
   const list=document.createElement("div");list.style.marginTop="10px";b.appendChild(list);
-  const fill=()=>{list.textContent="";S.mem.forEach(n=>{const r=document.createElement("div");r.className="mem";const s=document.createElement("span");s.textContent=n.t;const x=document.createElement("button");x.innerHTML=ic("trash",18);x.onclick=()=>{S.mem=S.mem.filter(z=>z.id!==n.id);save();saveCloudMemory();fill()};r.append(s,x);list.appendChild(r)})};fill();
+  const fill=()=>{list.textContent="";S.mem.forEach(n=>{const r=document.createElement("div");r.className="mem";const s=document.createElement("span");s.textContent=n.t;const x=document.createElement("button");x.innerHTML=ic("trash",18);x.addEventListener("click",()=>{S.mem=S.mem.filter(z=>z.id!==n.id);save();saveCloudMemory();fill()})r.append(s,x);list.appendChild(r)})};fill();
   const w=document.createElement("div");w.className="in";const inp=document.createElement("input");inp.className="si";inp.placeholder="أضف معلومة أو تفضيلاً يتذكره صقر";inp.maxLength=300;const add=document.createElement("button");add.textContent="إضافة";
-  add.onclick=()=>{const v=inp.value.trim();if(!v)return;if(S.mem.length>=40){toast("وصلت للحد الأقصى للذاكرة (40 معلومة)");return}S.mem.push({id:Date.now(),t:v});inp.value="";save();saveCloudMemory();fill()};w.append(inp,add);b.appendChild(w);
+  add.addEventListener("click",()=>{const v=inp.value.trim();if(!v)return;if(S.mem.length>=40){toast("وصلت للحد الأقصى للذاكرة (40 معلومة)");return}S.mem.push({id:Date.now(),t:v});inp.value="";save();saveCloudMemory();fill()})w.append(inp,add);b.appendChild(w);
   sec(b,"الحساب والاستخدام");const p=document.createElement("p");p.className="note";p.textContent=(authUser?"حسابك مسجل · الذاكرة والمحادثات تتزامن":"ضيف · سجّل الدخول لمزامنة بياناتك بين الأجهزة")+".\nمرحلة صقرك: "+ST[stage()][1]+" · الريش: "+S.tm+(S.streak>1?" · أيام متتالية: "+S.streak:"");b.appendChild(p);
   if(!PREVIEW)fetch(API_BASE+"/api/usage").then(r=>r.json()).then(u=>{p.textContent+="\nاستخدامك اليوم: "+u.used+" من "+u.limit+" رسالة"}).catch(()=>{});
    if(authUser){
@@ -1610,8 +1610,8 @@ function about(){sheet("عن صقر",b=>{const logo=document.createElement("div"
 function newChat(){if(busy)return;save();S.hist=[];S.sid=null;editIdx=null;$("edtag").hidden=true;errMsg=null;save();render();closeAll()}
 function drawer(keep){const d=$("drw");d.textContent="";
   const h=document.createElement("div");h.className="dh";h.innerHTML='<i class="mk"></i><span>SAQR AI</span>';
-  const x=document.createElement("button");x.className="ib";x.innerHTML=ic("x",22);x.setAttribute("aria-label","إغلاق");x.onclick=closeSide;h.appendChild(x);
-  const mkRow=(i,l,f,badge,cls)=>{const r=document.createElement("button");r.className="row"+(cls?" "+cls:"");r.innerHTML=ic(i,21)+"<span></span>"+(badge?"<small>"+badge+"</small>":"");r.querySelector("span").textContent=l;r.onclick=f;return r};
+  const x=document.createElement("button");x.className="ib";x.innerHTML=ic("x",22);x.setAttribute("aria-label","إغلاق");x.addEventListener("click",closeSide)h.appendChild(x);
+  const mkRow=(i,l,f,badge,cls)=>{const r=document.createElement("button");r.className="row"+(cls?" "+cls:"");r.innerHTML=ic(i,21)+"<span></span>"+(badge?"<small>"+badge+"</small>":"");r.querySelector("span").textContent=l;r.addEventListener("click",f)return r};
   const via=f=>()=>{closeSide();setTimeout(f,wide()?0:340)};
   const inp=document.createElement("input");inp.className="si";inp.placeholder="ابحث في المحادثات";inp.value=sideQ;
   const list=document.createElement("div");list.className="cl";
@@ -1621,25 +1621,25 @@ function drawer(keep){const d=$("drw");d.textContent="";
   const fill=()=>{const f=inp.value;list.textContent="";const it=S.oasis.filter(c=>!f||c.title.includes(f)||c.hist.some(m=>m.content.includes(f))).sort((a,b)=>(b.pin?1:0)-(a.pin?1:0)||b.ts-a.ts);
     if(!it.length){const e=document.createElement("p");e.className="empty";e.textContent=S.oasis.length?"ما لقيت نتائج":"ما عندك محادثات بعد";list.appendChild(e);return}
     it.forEach(c=>{const r=document.createElement("div");r.className="ci2"+(c.id===S.sid?" act":"");const tt=document.createElement("div");tt.className="tt";const b=document.createElement("b");if(c.pin)b.innerHTML=ic("pin",14);const sp=document.createElement("span");sp.textContent=c.title;b.appendChild(sp);const s=document.createElement("small");s.textContent=new Date(c.ts).toLocaleDateString("ar")+" · "+c.hist.length+" رسالة";tt.append(b,s);
-      tt.onclick=()=>{if(busy)return;save();S.hist=c.hist;S.sid=c.id;render();closeAll()};
-      const mo=document.createElement("button");mo.innerHTML=ic("dots",20);mo.setAttribute("aria-label","خيارات");mo.onclick=()=>{closeSide();setTimeout(()=>chatOpts(c,()=>{}),wide()?0:340)};
+      tt.addEventListener("click",()=>{if(busy)return;save();S.hist=c.hist;S.sid=c.id;render();closeAll()})
+      const mo=document.createElement("button");mo.innerHTML=ic("dots",20);mo.setAttribute("aria-label","خيارات");mo.addEventListener("click",()=>{closeSide();setTimeout(()=>chatOpts(c,()=>{}),wide()?0:340)})
       r.append(tt,mo);list.appendChild(r)})};
   sideFill=fill;inp.oninput=()=>{sideQ=inp.value;fill()};fill();if(!keep)openL($("dro"))}
 function warm(){const tm=setTimeout(()=>{if(!warmed){warmShown=true;$("ttl").classList.add("warm");$("sub").textContent="يتجهّز…";toast("صقر يتجهّز… قد ياخذ نصف دقيقة")}},2500);
   fetch(API_BASE+"/api/health").then(r=>r.json()).then(()=>{warmed=true;clearTimeout(tm);$("ttl").classList.remove("warm");$("sub").textContent="جاهز";if(warmShown)toast("صقر جاهز")}).catch(()=>{clearTimeout(tm);$("ttl").classList.remove("warm");$("sub").textContent="غير متصل"})}
 // ---- تركيب الواجهة
 $("menu").innerHTML=ic("menu",24);$("nc").innerHTML=ic("edit",22);$("plus").innerHTML=ic("sliders",22);$("att").innerHTML=ic("clip",22);$("mic").innerHTML=ic("mic",22);$("down").innerHTML=ic("down",20);$("ttl").querySelector(".av").innerHTML="<i></i>";setSend();
-$("att").onclick=()=>$("fi").click();$("nc").onclick=newChat;$("plus").onclick=toolsSheet;
-$("mic").hidden=!SR;$("mic").onclick=voice;
-$("th").onclick=()=>{S.theme=document.documentElement.dataset.theme==="dark"?"light":"dark";save();theme()};
-$("mtag").onclick=()=>{S.mode="عام";save();mt()};
-$("edtag").onclick=()=>{editIdx=null;$("edtag").hidden=true;t.value="";grow();setSend()};
-$("dro").onclick=e=>{if(e.target===$("dro"))closeSide()};$("ov").onclick=e=>{if(e.target===$("ov"))closeL($("ov"))};
+$("att").addEventListener("click",()=>$("fi").click())$("nc").addEventListener("click",newChat)$("plus").addEventListener("click",toolsSheet)
+$("mic").hidden=!SR;$("mic").addEventListener("click",voice)
+$("th").addEventListener("click",()=>{S.theme=document.documentElement.dataset.theme==="dark"?"light":"dark";save();theme()})
+$("mtag").addEventListener("click",()=>{S.mode="عام";save();mt()})
+$("edtag").addEventListener("click",()=>{editIdx=null;$("edtag").hidden=true;t.value="";grow();setSend()})
+$("dro").addEventListener("click",e=>{if(e.target===$("dro"))closeSide()})$("ov").addEventListener("click",e=>{if(e.target===$("ov"))closeL($("ov"))})
 $("f").onsubmit=e=>{e.preventDefault();if(busy&&!t.value.trim()&&!pend.length)stop();else go(t.value)};
 t.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();go(t.value)}};
 t.oninput=()=>{grow();slash();setSend()};
 $("fi").onchange=e=>{addFiles([...e.target.files]);e.target.value=""};
-$("down").onclick=scroll;$("scroll").addEventListener("scroll",()=>{$("down").hidden=near()},{passive:true});
+$("down").addEventListener("click",scroll)$("scroll").addEventListener("scroll",()=>{$("down").hidden=near()},{passive:true});
 $("log").addEventListener("click",e=>{const b=e.target.closest("[data-cp]");if(!b)return;const c=b.closest(".cb").querySelector("code").textContent;navigator.clipboard.writeText(c).then(()=>{b.textContent="تم النسخ";setTimeout(()=>b.textContent="نسخ",1500)}).catch(()=>{b.textContent="تعذّر"})});
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEv=e});
 try{navigator.serviceWorker&&navigator.serviceWorker.register("sw.js",{updateViaCache:"none"})}catch(e){}
@@ -1734,7 +1734,7 @@ function saqrStudioExpenses(){
       entries.forEach((x,i)=>{const row=document.createElement("div");row.style.cssText="display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)";
         const text=document.createElement("span");text.style.flex="1";text.textContent=x.category+(x.note?" · "+x.note:"")+" · "+new Date(x.date).toLocaleDateString("ar-SA");
         const price=document.createElement("b");price.textContent=x.amount.toLocaleString("en-US",{maximumFractionDigits:2})+" ر.س";
-        const del=document.createElement("button");del.className="btn";del.textContent="حذف";del.onclick=()=>{entries.splice(i,1);save();draw()};row.append(text,price,del);list.appendChild(row)})};
+        const del=document.createElement("button");del.className="btn";del.textContent="حذف";del.addEventListener("click",()=>{entries.splice(i,1);save();draw()})row.append(text,price,del);list.appendChild(row)})};
     draw();const hint=document.createElement("p");hint.className="note";hint.textContent=(authUser?"سجل محفوظ ومتزامن مع حسابك. ":"سجل محفوظ على هذا الجهاز فقط. ")+"ليس مرتبطاً بحساب بنكي ولا يقدم استشارات مالية.";b.appendChild(hint);
   });
 }
@@ -1755,7 +1755,7 @@ function saqrStudioCalc(){
     const result=document.createElement("div");result.style.cssText="font-size:26px;font-weight:700;padding:18px 4px;overflow-wrap:anywhere";result.textContent="النتيجة تظهر هنا";
     const run=()=>{try{const v=calculate(input.value);result.textContent=new Intl.NumberFormat("en-US",{maximumFractionDigits:10}).format(v)}catch(e){result.textContent=e.message}};
     const row=document.createElement("div");row.style.cssText="display:flex;gap:8px;flex-wrap:wrap";
-    ["+","−","×","÷","(",")","."].forEach(op=>{const bt=document.createElement("button");bt.className="btn";bt.textContent=op;bt.onclick=()=>{input.value+=({"−":"-","×":"*","÷":"/"}[op]||op);input.focus()};row.appendChild(bt)});
+    ["+","−","×","÷","(",")","."].forEach(op=>{const bt=document.createElement("button");bt.className="btn";bt.textContent=op;bt.addEventListener("click",()=>{input.value+=({"−":"-","×":"*","÷":"/"}[op]||op);input.focus()})row.appendChild(bt)});
     const go=btn(b,"احسب",run,"fill");b.append(input,row,result,go);
     input.onkeydown=e=>{if(e.key==="Enter")run()};
     const hint=document.createElement("p");hint.className="note";hint.textContent="يدعم الجمع والطرح والضرب والقسمة والأقواس. مثال: (250*3)+15";b.appendChild(hint);
@@ -1781,11 +1781,11 @@ function saqrStudioTracker(kind){
     const draw=()=>{list.textContent="";if(!items.length){const empty=document.createElement("p");empty.className="note";empty.textContent="ما أضفت أي شيء حتى الآن.";list.appendChild(empty)}
       items.forEach((it,i)=>{const row=document.createElement("div");row.style.cssText="display:flex;align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid var(--line)";
         const label=document.createElement("span");label.textContent=it.name;label.style.cssText="flex:1;overflow-wrap:anywhere;"+(it.done?"text-decoration:line-through;opacity:.55":"");
-        const toggle=document.createElement("button");toggle.className="btn";toggle.textContent=it.done?"تم ✓":"إنجاز";toggle.onclick=()=>{items[i].done=!items[i].done;persist();draw()};
-        const del=document.createElement("button");del.className="btn";del.textContent="حذف";del.onclick=()=>{items.splice(i,1);persist();draw()};
+        const toggle=document.createElement("button");toggle.className="btn";toggle.textContent=it.done?"تم ✓":"إنجاز";toggle.addEventListener("click",()=>{items[i].done=!items[i].done;persist();draw()})
+        const del=document.createElement("button");del.className="btn";del.textContent="حذف";del.addEventListener("click",()=>{items.splice(i,1);persist();draw()})
         row.append(label,toggle,del);list.appendChild(row)})};
     const addItem=()=>{const name=inp.value.trim();if(!name)return;if(items.length>=50){toast("الحد الأقصى 50 عنصر");return}items.unshift({name,done:false,created:Date.now()});inp.value="";persist();draw()};
-    add.onclick=addItem;inp.onkeydown=e=>{if(e.key==="Enter")addItem()};draw();
+    add.addEventListener("click",addItem)inp.onkeydown=e=>{if(e.key==="Enter")addItem()};draw();
     const foot=document.createElement("p");foot.className="note";foot.style.marginTop="12px";foot.textContent="البيانات محلية على هذا الجهاز وليست مزامنة مع حسابك.";b.appendChild(foot);
   });
 }
@@ -1820,7 +1820,7 @@ function toolsSheet(){
    ["target","متابعة الأهداف",()=>saqrStudioTracker("goals")]
   ];
   const grid=document.createElement("div");grid.className="grid";
-  entries.forEach(([ico,name,fn])=>{const d=document.createElement("button");d.className="dc";d.innerHTML=saqrIcon(ico,24)+"<b></b>";d.querySelector("b").textContent=name;d.onclick=fn;grid.appendChild(d)});
+  entries.forEach(([ico,name,fn])=>{const d=document.createElement("button");d.className="dc";d.innerHTML=saqrIcon(ico,24)+"<b></b>";d.querySelector("b").textContent=name;d.addEventListener("click",fn)grid.appendChild(d)});
   b.appendChild(grid);
  });
  const tools=[
@@ -1848,7 +1848,7 @@ function toolsSheet(){
   tools.forEach(([ico,name,desc,fn],index)=>{
    const d=document.createElement("button");d.className="dc";d.dataset.toolName=name;
    d.innerHTML=saqrIcon(ico,24)+"<b></b><small></small>";
-   d.querySelector("b").textContent=(index+1)+". "+name;d.querySelector("small").textContent=desc;d.onclick=fn;grid.appendChild(d);
+   d.querySelector("b").textContent=(index+1)+". "+name;d.querySelector("small").textContent=desc;d.addEventListener("click",fn)grid.appendChild(d);
   });
   search.addEventListener("input",()=>{const q=search.value.trim().toLocaleLowerCase("ar");grid.querySelectorAll(".dc").forEach(card=>{card.hidden=!!q&&!card.textContent.toLocaleLowerCase("ar").includes(q)})});
   b.appendChild(grid);
