@@ -1818,12 +1818,13 @@ function toolsSheet(){
   ["folder-kanban","المشاريع","مساحات مستقلة لتنظيم مشاريعي",()=>saqrProjects()],
   ["files","المستندات","إنشاء المستندات وتحريرها وتصديرها",()=>saqrDocStudio()],
   ["presentation","العروض التقديمية","بناء عرض منظم بشرائح ومحتوى جاهز",()=>saqrStudioAsk("العروض التقديمية","أنشئ عرضاً تقديمياً متكاملاً، اقترح هيكل الشرائح وعناوينها ومحتوى كل شريحة وملاحظات المتحدث.")],
+  ["bot","الوكيل التنفيذي","نفّذ مهمة مستقلة: إجابة أو بحث مباشر أو إنشاء ملف قابل للتنزيل",()=>runAgentPlan()],
   ["chart-no-axes-combined","تحليل البيانات","فهم وتنظيم بيانات JSON وCSV",()=>saqrDataLab()],
   ["notebook-pen","الملاحظات","دوّن أفكارك وملاحظاتك محلياً",()=>saqrStudioNotes()],
   ["calculator","الأدوات اليومية","حاسبة وتحويل وحدات وتركيز ومصروفات وغيرها",dailyHub]
  ];
  sheet("أدوات صقر",b=>{
-  const intro=document.createElement("p");intro.className="note";intro.textContent="15 أداة أساسية فقط. وتقدر تسأل صقر مباشرة من المحادثة عن أي موضوع؛ ما تحتاج تختار أداة لكل سؤال.";b.appendChild(intro);
+  const intro=document.createElement("p");intro.className="note";intro.textContent="16 أداة أساسية فقط. وتقدر تسأل صقر مباشرة من المحادثة عن أي موضوع؛ ما تحتاج تختار أداة لكل سؤال.";b.appendChild(intro);
   const search=document.createElement("input");search.className="si";search.type="search";search.placeholder="ابحث عن أداة…";search.setAttribute("aria-label","ابحث عن أداة");b.appendChild(search);
   const grid=document.createElement("div");grid.className="grid";
   tools.forEach(([ico,name,desc,fn],index)=>{
