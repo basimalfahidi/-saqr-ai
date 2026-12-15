@@ -560,7 +560,7 @@ body{letter-spacing:0}
 </aside>
 
 <header id="top">
-  <button class="ib" id="menu" aria-label="القائمة"></button>
+  <button class="ib" id="menu" type="button" aria-label="القائمة" aria-controls="saqr-sidebar" aria-expanded="false"></button>
   <div class="ttl" id="ttl"><span class="av"><i></i></span><div><b>SAQR AI</b><small><i></i><span id="sub">جاهز</span></small></div></div>
   <button class="ib" id="nc" aria-label="محادثة جديدة"></button>
   <button class="ib" id="th" aria-label="تبديل الوضع الداكن والفاتح"></button>
@@ -661,7 +661,13 @@ download:'<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',
 down:'<path d="M6 9l6 6 6-6"/>',
 clip:'<path d="M21 11l-9 9a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"/>',
 brain:'<path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V5a2 2 0 0 0-3-1zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1"/>'};
-const ic=(n,s)=>'<svg width="'+(s||22)+'" height="'+(s||22)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+IC[n]+'</svg>';
+IC["messages-square"]='<path d="M21 15a4 4 0 0 1-4 4H7l-4 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/>';
+IC["grid-2x2"]='<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/>';
+IC.bookmark='<path d="M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4z"/>';
+IC["sliders-horizontal"]=IC.sliders;
+IC["user-round"]=IC.user;
+IC.info='<circle cx="12" cy="12" r="10"/><path d="M12 11v5M12 7h.01"/>';
+const ic=(n,s)=>'<svg width="'+(s||22)+'" height="'+(s||22)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(IC[n]||IC.compass)+'</svg>';
 var sideFill=null,sideQ="";
 const SAUDI="تحدّث باللهجة السعودية الطبيعية المناسبة للسياق، لا تكدّس كلمات محلية ولا تتصنّعها. افهم التعابير اليومية والسياق الاجتماعي السعودي، وميّز بين الأسلوب الودي والرسمي والمهني والعائلي، واختر ألفاظاً محترمة ومناسبة للمقام. لا تفترض منطقة المستخدم أو قبيلته أو عمره أو معتقده، ولا تعمّم عادات منطقة على كل السعودية؛ إذا اختلفت العادات أو كان السياق غير واضح فاسأل بلطف أو وضّح الاختلاف. استخدم المصطلحات المحلية بدقة، واكتب التواريخ والأوقات والعملات وفق السياق السعودي عند الحاجة (الريال السعودي والتوقيت المحلي والتقويم الهجري/الميلادي)، ولا تخترع أنظمة أو إجراءات حكومية أو أسعاراً أو معلومات محلية. في المسائل الرسمية والحقوقية والطبية والمالية كن دقيقاً ومحايداً وميّز المعلومة المؤكدة عن الرأي، واذكر متى يلزم التحقق من مصدر رسمي حديث. احترم الخصوصية والعادات، وتجنب الصور النمطية والتنميط المناطقي. القصائد والرسائل تكون سعودية طبيعية وعلى الوزن أو النبرة المطلوبة دون تكرار متكلف. استخدم الفصحى عند طلبها أو في المصطلحات التقنية، والإنجليزية عند طلب الترجمة أو الكتابة بها. لا تغيّر لغة أو لهجة المستخدم دون طلبه.";
 const dial=()=>SAUDI;
@@ -683,12 +689,12 @@ S.mem=Array.isArray(S.mem)?S.mem.filter(m=>m&&typeof m.t==="string").slice(0,12)
 if(S.sid&&!S.oasis.some(c=>c.id===S.sid))S.sid=null;
 if(!S.hist.length&&S.sid)S.sid=null;
 S.mode=typeof S.mode==="string"?S.mode:"عام";
-S.theme=["auto","light","dark"].includes(S.theme)?S.theme:"dark";if(S.theme==="auto")S.theme="dark";
+S.theme=["auto","light","dark"].includes(S.theme)?S.theme:"dark";
 S.fs=["s","m","l"].includes(S.fs)?S.fs:"m";
 S.memOn=S.memOn!==false;
 S.lang="ar";
 const $=id=>document.getElementById(id),t=$("t");
-let cloudSyncTimer=null;
+let cloudSyncTimer=null,cloudSyncBusy=false,cloudSyncAgain=false;
 const save=()=>{try{arch();if(sideFill)sideFill()}catch(e){console.error("SAQR save/archive:",e)}try{localStorage.setItem("nakhla",JSON.stringify(S))}catch(e){console.warn("SAQR local save:",e)}if(authUser){clearTimeout(cloudSyncTimer);cloudSyncTimer=setTimeout(()=>syncCloud(),700)}};
 async function cloudRequest(path,method,body,token){
   const r=await fetch(API_BASE+path,{method:method||'GET',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
@@ -756,7 +762,7 @@ async function syncCloud(){
     try{localStorage.setItem('nakhla',JSON.stringify(S))}catch(e){}
     if(sideFill)sideFill();
     if($("drw")&&$("drw").classList.contains("open"))drawer();
-    toast("تمت مزامنة محادثاتك");
+    // المزامنة التلقائية صامتة لتجنب إشعارات متكررة أثناء المحادثة.
   }catch(e){console.warn('SAQR cloud sync:',e.message);toast("تعذرت المزامنة الآن؛ محادثاتك المحلية محفوظة")}
   finally{cloudSyncBusy=false;if(cloudSyncAgain){cloudSyncAgain=false;Promise.resolve().then(()=>syncCloud())}}
 }
@@ -1135,7 +1141,7 @@ async function profileSheet(){
   });
 }
 function loginSheet(){sheet("الحساب وتسجيل الدخول",b=>{
-  const note=document.createElement("p");note.className="note";note.textContent=authUser?"حسابك مربوط بصقر. تقدر تسجل خروجك من هنا.":"أنشئ حساباً أو سجّل دخولك بالبريد. حسابك يحفظ هويتك، ومزامنة المحادثات تُفعّل في المرحلة التالية.";b.appendChild(note);
+  const note=document.createElement("p");note.className="note";note.textContent=authUser?"حسابك مربوط بصقر. تقدر تسجل خروجك من هنا.":"أنشئ حساباً أو سجّل دخولك بالبريد. حسابك يحفظ هويتك، ومزامنة المحادثات والذاكرة تعمل عند توفر اتصال الحساب.";b.appendChild(note);
   if(authUser){
     const who=document.createElement("p");who.className="note";who.style.direction="ltr";who.style.textAlign="center";who.textContent=authUser.email||"حساب مرتبط";b.appendChild(who);
     btn(b,"تسجيل الخروج",async()=>{try{const {error}=await authClient.auth.signOut();if(error)throw error;closeAll();toast("تم تسجيل الخروج")}catch(e){toast(authError(e))}},"red");
@@ -1242,7 +1248,7 @@ function settings(){sheet("الإعدادات",b=>{
   btn(b,"تصدير المحادثة الحالية",()=>{closeAll();exportChat()});
   btn(b,"إنشاء نسخة احتياطية لكل المحادثات",()=>{exportBackup()});
   btn(b,"حذف كل بياناتي من هذا الجهاز",()=>{if(confirm("سيتم حذف كل المحادثات والإعدادات والذاكرة من هذا الجهاز. متأكد؟")){try{localStorage.removeItem("nakhla")}catch(e){}location.reload()}},"red")})}
-function about(){sheet("عن صقر",b=>{const logo=document.createElement("div");logo.className="hero";const mark=document.createElement("i");mark.className="mk";const name=document.createElement("b");name.textContent="SAQR AI";logo.append(mark,name);b.appendChild(logo);sec(b,"مساعدك الذكي");const p=document.createElement("p");p.className="note";p.textContent="صقر مساعد ذكاء اصطناعي صُمّم ليكون رفيقك في المحادثة والكتابة والتعلّم والبرمجة.";b.appendChild(p);sec(b,"المؤسس والمطور");const credit=document.createElement("p");credit.className="note";credit.style.fontSize="17px";credit.style.fontWeight="700";credit.textContent="باسم الفهيدي";b.appendChild(credit);const role=document.createElement("p");role.className="note";role.textContent="مؤسس ومطور SAQR AI · المملكة العربية السعودية";b.appendChild(role);const v=document.createElement("p");v.className="note";v.textContent="الإصدار 2.0";b.appendChild(v)})}
+function about(){sheet("عن صقر",b=>{const logo=document.createElement("div");logo.className="hero";const mark=document.createElement("i");mark.className="mk";const name=document.createElement("b");name.textContent="SAQR AI";logo.append(mark,name);b.appendChild(logo);sec(b,"مساعدك الذكي");const p=document.createElement("p");p.className="note";p.textContent="صقر مساعد ذكاء اصطناعي صُمّم ليكون رفيقك في المحادثة والكتابة والتعلّم والبرمجة.";b.appendChild(p);sec(b,"المؤسس والمطور");const credit=document.createElement("p");credit.className="note";credit.style.fontSize="17px";credit.style.fontWeight="700";credit.textContent="باسم الفهيدي";b.appendChild(credit);const role=document.createElement("p");role.className="note";role.textContent="مؤسس ومطور SAQR AI · المملكة العربية السعودية";b.appendChild(role);const v=document.createElement("p");v.className="note";v.textContent="الإصدار 3.0";b.appendChild(v)})}
 function newChat(){if(busy)return;save();S.hist=[];S.sid=null;editIdx=null;$("edtag").hidden=true;errMsg=null;save();render();closeAll()}
 function drawer(keep){const d=$("drw");d.textContent="";
   const h=document.createElement("div");h.className="dh";h.innerHTML='<i class="mk"></i><span>SAQR AI</span>';
@@ -1265,7 +1271,7 @@ function warm(){const tm=setTimeout(()=>{if(!warmed){warmShown=true;$("ttl").cla
   fetch(API_BASE+"/api/health").then(r=>r.json()).then(()=>{warmed=true;clearTimeout(tm);$("ttl").classList.remove("warm");$("sub").textContent="جاهز";if(warmShown)toast("صقر جاهز")}).catch(()=>{clearTimeout(tm);$("ttl").classList.remove("warm");$("sub").textContent="غير متصل"})}
 // ---- تركيب الواجهة
 $("menu").innerHTML=ic("menu",24);$("nc").innerHTML=ic("edit",22);$("plus").innerHTML=ic("sliders",22);$("att").innerHTML=ic("clip",22);$("mic").innerHTML=ic("mic",22);$("down").innerHTML=ic("down",20);$("ttl").querySelector(".av").innerHTML="<i></i>";setSend();
-$("menu").onclick=()=>{if(wide())document.body.classList.toggle("sb-off");else document.body.classList.toggle("saqr-menu-open")};$("att").onclick=()=>$("fi").click();$("nc").onclick=newChat;$("plus").onclick=toolsSheet;
+$("att").onclick=()=>$("fi").click();$("nc").onclick=newChat;$("plus").onclick=toolsSheet;
 $("mic").hidden=!SR;$("mic").onclick=voice;
 $("th").onclick=()=>{S.theme=document.documentElement.dataset.theme==="dark"?"light":"dark";save();theme()};
 $("mtag").onclick=()=>{S.mode="عام";save();mt()};
@@ -1508,7 +1514,14 @@ function toolsSheet(){
   mobileMenu.setAttribute("aria-expanded","false");
   mobileMenu.addEventListener("click",()=>{const isOpen=document.body.classList.toggle("saqr-menu-open");mobileMenu.setAttribute("aria-expanded",String(isOpen));});
   document.addEventListener("keydown",event=>{if(event.key==="Escape"){document.body.classList.remove("saqr-menu-open");mobileMenu.setAttribute("aria-expanded","false");}});
-  document.addEventListener("click",event=>{if(document.body.classList.contains("saqr-menu-open")&&event.target===document.body){document.body.classList.remove("saqr-menu-open");mobileMenu.setAttribute("aria-expanded","false");}});
+  const sidebar=document.getElementById("saqr-sidebar");
+  document.addEventListener("click",event=>{
+   if(!document.body.classList.contains("saqr-menu-open"))return;
+   if(sidebar&&sidebar.contains(event.target))return;
+   if(mobileMenu.contains(event.target))return;
+   document.body.classList.remove("saqr-menu-open");
+   mobileMenu.setAttribute("aria-expanded","false");
+  });
  }
  document.querySelectorAll("[data-saqr-action]").forEach(button=>{
   const action=button.getAttribute("data-saqr-action");

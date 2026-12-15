@@ -8,6 +8,9 @@ const openMatch = html.match(/function openL\(el\)\{[^}]*\}/);
 const mountMatch = html.match(/\(function mountSaqrWorkspace\(\)\s*\{[\s\S]*?\}\)\(\);/);
 assert(openMatch, 'openL function is missing');
 assert(mountMatch, 'workspace action mount is missing');
+assert.doesNotMatch(html, /\$\("menu"\)\.onclick\s*=/, 'menu must not have a second competing click handler');
+assert.match(html, /id="menu"[^>]*aria-controls="saqr-sidebar"[^>]*aria-expanded="false"/, 'menu button must expose its controlled sidebar state');
+assert.match(html, /body\.saqr-menu-open #saqr-sidebar\{display:flex;transform:translateX\(0\)\}/, 'mobile sidebar open state is missing');
 
 const actions = ['new', 'history', 'tools', 'saved', 'settings', 'account', 'about'];
 const calls = Object.create(null);
@@ -30,8 +33,11 @@ const menuListeners = Object.create(null);
 const menuAttrs = Object.create(null);
 const menu = {
   setAttribute: (name, value) => { menuAttrs[name] = value; },
-  addEventListener: (name, fn) => { menuListeners[name] = fn; }
+  addEventListener: (name, fn) => { menuListeners[name] = fn; },
+  contains: target => target === menu
 };
+const sidebar = { contains: target => !!(target && target.inSidebar) };
+const documentListeners = Object.create(null);
 const bodyClasses = new Set();
 const context = {
   document: {
@@ -44,9 +50,9 @@ const context = {
       },
       contains: name => bodyClasses.has(name)
     }},
-    getElementById: id => id === 'menu' ? menu : null,
+    getElementById: id => id === 'menu' ? menu : id === 'saqr-sidebar' ? sidebar : null,
     querySelectorAll: selector => selector === '[data-saqr-action]' ? buttons : [],
-    addEventListener() {}
+    addEventListener: (name, fn) => { documentListeners[name] = fn; }
   },
   newChat: () => { calls.new = (calls.new || 0) + 1; },
   drawer: () => { calls.history = (calls.history || 0) + 1; },
@@ -70,6 +76,16 @@ menuListeners.click();
 assert.equal(bodyClasses.has('saqr-menu-open'), false, 'menu button did not close the mobile sidebar');
 assert.equal(menuAttrs['aria-expanded'], 'false', 'menu aria-expanded did not update when closed');
 
+menuListeners.click();
+documentListeners.click({target:{inSidebar:true}});
+assert.equal(bodyClasses.has('saqr-menu-open'), true, 'clicking inside the sidebar must keep it open');
+documentListeners.click({target:{outside:true}});
+assert.equal(bodyClasses.has('saqr-menu-open'), false, 'clicking outside the sidebar must close it');
+assert.equal(menuAttrs['aria-expanded'], 'false', 'outside click did not reset aria-expanded');
+menuListeners.click();
+documentListeners.keydown({key:'Escape'});
+assert.equal(bodyClasses.has('saqr-menu-open'), false, 'Escape did not close the mobile sidebar');
+assert.equal(menuAttrs['aria-expanded'], 'false', 'Escape did not reset aria-expanded');
 menuListeners.click();
 listeners['settings:click']();
 assert.equal(bodyClasses.has('saqr-menu-open'), false, 'selecting a sidebar action did not close the mobile menu');

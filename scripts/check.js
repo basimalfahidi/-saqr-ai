@@ -36,6 +36,14 @@ if (!html.includes('function saqrStudioRunCommand')) throw new Error('Missing St
 if (!html.includes('async function liveSearch(queryText)')) throw new Error('Live search cannot accept a Studio command');
 if (!html.includes('async function apiAuthHeaders')) throw new Error('Missing Supabase session header helper');
 if (!html.includes('const dial=()=>SAUDI')) throw new Error('Saudi dialect policy is missing');
+if (!html.includes('let cloudSyncTimer=null,cloudSyncBusy=false,cloudSyncAgain=false;')) throw new Error('Cloud sync state flags must be declared before syncCloud runs');
+if (html.includes('if(S.theme==="auto")S.theme="dark"')) throw new Error('Automatic theme preference must not be overwritten during startup');
+if (html.includes('$("menu").onclick=')) throw new Error('The mobile menu must have only one click handler');
+if (!html.includes('aria-controls="saqr-sidebar"') || !html.includes('aria-expanded="false"')) throw new Error('Mobile menu accessibility state is missing');
+for (const icon of ['messages-square','grid-2x2','bookmark','sliders-horizontal','user-round','info']) {
+  const escaped = icon.replace(/-/g, '-');
+  if (!html.includes('IC["' + escaped + '"]') && !html.includes('IC.' + escaped + '=')) throw new Error('Missing sidebar icon: ' + icon);
+}
 for (const feature of ['saqrStudioTracker', 'saqrStudioTasks', 'saqrStudioNotes', 'saqrStudioFocus', 'saqrStudioCalc', 'saqrStudioWordCount', 'saqrStudioExpenses', 'saqrStudioPassword', 'saqrStudioConvert', 'saqrStudioHijri', 'exportSlides', 'saqrProjects', 'saqrFlashcards', 'saqrDocStudio', 'saqrDataLab', 'saqrWritingHelper']) {
   if (!html.includes('function ' + feature + '(')) throw new Error('Missing SAQR Studio feature: ' + feature);
 }
