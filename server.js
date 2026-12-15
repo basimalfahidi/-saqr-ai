@@ -1,4 +1,4 @@
-// خادم صقر (Render). بدون مكتبات، يحتاج Node 18 أو أحدث.
+// خادم صقر (Render). يحتاج Node.js 20 أو أحدث وحزمة mammoth لاستخراج نص ملفات Word.
 // الواجهة على GitHub Pages تتصل بهذا الخادم. المزوّد الافتراضي: Google Gemini (مستوى مجاني).
 // يدعم: رد متدفق (SSE)، صور وPDF، عدّاد الاستخدام. لا يُستخدم OpenAI إطلاقاً.
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
