@@ -1205,7 +1205,75 @@ function exportChatWord(h){
 function exportChatPdf(h){
   const messages=h||S.hist;if(!messages.length){toast("ما فيه محادثة للتصدير");return}
   const body=messages.map(m=>'<section><h2>'+(m.role==="user"?"أنا":"صقر")+'</h2><p>'+htmlEscape(m.content).replace(/\n/g,"<br>")+'</p></section>').join("");
-  const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>محادثة صقر</title><style>body{font-family:Arial,Tahoma,sans-serif;direction:rtl;line-height:1.9;color:#111}h1{border-bottom:2px solid #111;padding-bottom:12px}section{margin:20px 0;padding:14px;border:1px solid #ddd;border-radius:8px;break-inside:avoid}h2{font-size:17px}p{white-space:normal}@media print{body{margin:15mm}section{break-inside:avoid}}</style></head><body><h1>محادثة SAQR AI</h1>'+body+'</body></html>';
+  const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>محادثة صقر</title><style>body{font-family:Arial,Tahoma,sans-serif;direction:rtl;line-height:1.9;color:#111}h1{border-bottom:2px solid #111;padding-bottom:12px}section{margin:20px 0;padding:14px;border:1px solid #ddd;border-radius:8px;break-inside:avoid}h2{font-size:17px}p{white-space:normal}@media print{body{margin:15mm}section{break-inside:avoid}}
+/* SAQR 3.1 — final monochrome interface refinement */
+:root{
+ --line:#e7e7e7;
+ --chip:#f4f4f4;
+ --hv:#f8f8f8;
+ --sh:0 12px 34px rgba(0,0,0,.075);
+}
+:root[data-theme="dark"]{
+ --line:#292929;
+ --chip:#171717;
+ --hv:#111;
+ --sh:0 14px 38px rgba(0,0,0,.42);
+}
+#app{isolation:isolate}
+#top{flex:none}
+.ttl{min-width:0}
+#scroll{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+#scroll::-webkit-scrollbar,.cl::-webkit-scrollbar,.drw::-webkit-scrollbar{width:6px}
+#scroll::-webkit-scrollbar-thumb,.cl::-webkit-scrollbar-thumb,.drw::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px}
+#log{padding-bottom:12px}
+.r.b .bb{max-width:100%;font-size:16px;line-height:2.05}
+.r.u .bb{box-shadow:0 1px 2px rgba(0,0,0,.035)}
+.acts button{width:36px;height:34px}
+#dock{z-index:4}
+#f{backdrop-filter:saturate(140%) blur(12px);-webkit-backdrop-filter:saturate(140%) blur(12px)}
+#f textarea{min-height:42px}
+#send{transition:transform .16s,opacity .16s,background .2s}
+#send:disabled{opacity:.38;cursor:not-allowed}
+.sb-nav button:focus-visible,.sb-new:focus-visible,.home-prompt:focus-visible{outline:2px solid var(--tx);outline-offset:2px}
+.sb-nav button:active,.home-prompt:active{transform:scale(.985)}
+.sb-nav button{color:var(--tx)}
+.sb-nav button .sb-ico{color:var(--mu)}
+.sb-new{box-shadow:none}
+.sb-bottom{line-height:1.7}
+.ovl{z-index:30}
+#ov{z-index:40}
+#toast{z-index:60}
+@media(min-width:1000px){
+ #app{grid-template-columns:minmax(258px,280px) minmax(0,1fr)}
+ #saqr-sidebar{padding:28px 20px 20px}
+ #top{padding-inline:clamp(24px,3vw,42px)}
+ #scroll{padding-inline:clamp(28px,5vw,72px)}
+ #log{max-width:850px}
+ #dock{max-width:940px;padding-inline:34px}
+ .sb-brand{padding-bottom:28px}
+ .sb-nav button{min-height:46px}
+}
+@media(max-width:999px){
+ #saqr-sidebar{padding-top:calc(18px + env(safe-area-inset-top,0px))}
+ body.saqr-menu-open{overflow:hidden}
+ #top{padding-inline:12px}
+ #scroll{overscroll-behavior-y:contain}
+ #dock{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+}
+@media(max-width:520px){
+ .r.b .bb{font-size:15.5px}
+ .r.u .col{max-width:91%}
+ #log.empty{padding-inline:2px}
+ .home-prompt{min-height:56px}
+ #f{gap:2px;padding:5px}
+ #f textarea{font-size:15px}
+ .fine{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
+</style></head><body><h1>محادثة SAQR AI</h1>'+body+'</body></html>';
   const w=window.open("","_blank");if(!w){toast("اسمح بفتح النوافذ المنبثقة ثم جرّب مرة ثانية");return}
   w.document.open();w.document.write(html);w.document.close();w.onload=()=>{w.focus();w.print()}
 }
