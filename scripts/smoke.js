@@ -46,6 +46,12 @@ async function waitForHealth(base, child) {
     const health = await healthResponse.json();
     if (!health.ok || health.service !== 'saqr' || !health.agent || health.agent.execution !== false)
       throw new Error('Health endpoint payload is invalid');
+    if (health.status !== 'degraded' || health.auth.conversation_sync !== false || health.auth.conversation_sync_verified !== false)
+      throw new Error('Health must not report unconfigured or unverified cloud sync as ready');
+    if (!health.capabilities || health.capabilities.voice.realtime_conversation !== false ||
+        health.capabilities.documents.native_pptx_export !== false ||
+        health.capabilities.agent.autonomous_execution !== false)
+      throw new Error('Capability diagnostics must accurately distinguish implemented from unavailable features');
 
     const appResponse = await fetch(base + '/');
     const appHtml = await appResponse.text();
