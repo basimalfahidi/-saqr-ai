@@ -101,4 +101,11 @@ if (!html.includes('const recent=(S.hist||[]).filter(m=>m&&m.role==="user"&&type
 if (!html.includes('if(!query.size)return []')) throw new Error('Memory retrieval must not inject unrelated notes when the query has no useful terms');
 if (!html.includes('score>=2') || !html.includes('coverage-a.coverage')) throw new Error('Memory retrieval must rank relevant notes and filter weak matches');
 if (!html.includes('slice(0,40)') || !html.includes('slice(0,300)')) throw new Error('Existing memory capacity limits must remain intact');
+
+const falconIcon = fs.readFileSync('icon.svg', 'utf8');
+if (falconIcon.includes("<rect width='512' height='512' fill='#000'/>")) throw new Error('Falcon logo canvas must be transparent');
+if (!falconIcon.includes("<path fill='#fff' fill-rule='evenodd'")) throw new Error('Original white falcon silhouette must be preserved');
+if (!html.includes('.welcome-logo{background:transparent;filter:invert(1)}')) throw new Error('Transparent original logo must adapt to the light theme');
+if (!html.includes(':root[data-theme="dark"] .welcome-logo{filter:none}')) throw new Error('Original white logo must remain white in dark theme');
+if (!html.includes('#log.empty::before') || !html.includes('mask:var(--logo) center/contain no-repeat')) throw new Error('Subtle watermark must reuse the original falcon mark');
 console.log('SAQR checks passed: syntax, protected API gates, Saudi guidance, unique Studio menu, CSS variables, CORS, and Studio features.');
