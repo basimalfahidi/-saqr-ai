@@ -18,7 +18,7 @@ const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
 const CLAUDE_KEY = process.env.ANTHROPIC_API_KEY;          // احتياطي اختياري فقط
 const CLAUDE_MODEL = process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5';
 
-const MAX_BODY = 9e6;           // حجم الطلب الأقصى (بايت)
+const MAX_BODY = 32 * 1024 * 1024;           // حجم الطلب الأقصى (بايت)
 const MAX_FILE_CHARS = 6.5e6;   // مجموع base64 للمرفقات (تقريباً 4.8MB فعلية)
 const FILE_TYPES = { 'image/jpeg': b => b[0] === 0xFF && b[1] === 0xD8, 'image/png': b => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47,
   'image/webp': b => b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP', 'application/pdf': b => b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46,
@@ -26,7 +26,7 @@ const FILE_TYPES = { 'image/jpeg': b => b[0] === 0xFF && b[1] === 0xD8, 'image/p
 
 const ROOT = __dirname;
 const WORK_MAX_FILES = 8;
-const WORK_MAX_BYTES = 12 * 1024 * 1024;
+const WORK_MAX_BYTES = 50 * 1024 * 1024;
 const STATIC = { '/': 'index.html', '/index.html': 'index.html', '/manifest.webmanifest': 'manifest.webmanifest', '/icon.svg': 'icon.svg', '/icon-light.svg': 'icon-light.svg', '/sw.js': 'sw.js', '/icon-180.webp': 'icon-180.webp', '/icon-512.webp': 'icon-512.webp' };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp' };
 
@@ -285,7 +285,7 @@ async function workspaceRoute(req, res, url) {
       if (files.length >= WORK_MAX_FILES) return send(res, 400, { error: 'وصلت الحد الأعلى لعدد الملفات' });
       const data = Buffer.from(b.data, 'base64');
       const used = files.reduce((sum, f) => sum + Number(f.metadata && f.metadata.size || 0), 0);
-      if (!data.length || data.length > 5 * 1024 * 1024 || used + data.length > WORK_MAX_BYTES) return send(res, 413, { error: 'حجم الملف يتجاوز الحد المسموح' });
+      if (!data.length || data.length > 20 * 1024 * 1024 || used + data.length > WORK_MAX_BYTES) return send(res, 413, { error: 'حجم الملف يتجاوز الحد المسموح' });
       const ext = path.extname(name).toLowerCase();
       const mimeByExt = { '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.webp':'image/webp', '.pdf':'application/pdf' };
       const mime = mimeByExt[ext];
