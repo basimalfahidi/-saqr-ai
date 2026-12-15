@@ -66,7 +66,7 @@ const envExample = fs.readFileSync('.env.example', 'utf8');
 for (const key of ['GEMINI_API_KEY=', 'SUPABASE_URL=', 'SUPABASE_ANON_KEY=', 'DAILY_LIMIT=', 'SELF_URL=']) {
   if (!envExample.includes(key)) throw new Error('Missing environment template key: ' + key);
 }
-if (envExample.split(/\\r?\\n/).some(line => /^(GEMINI_API_KEY|SUPABASE_ANON_KEY|ANTHROPIC_API_KEY)=\\s*[^#\\s]/.test(line))) {
+if (envExample.split(/\r?\n/).some(line => /^(GEMINI_API_KEY|SUPABASE_ANON_KEY|ANTHROPIC_API_KEY)=\s*[^#\s]/.test(line))) {
   throw new Error('The environment example must not contain real secrets');
 }
 if (!pkg.dependencies || !pkg.dependencies.mammoth) throw new Error('Word extraction dependency is not declared');
@@ -76,7 +76,7 @@ if (readme.includes('يجمع Claude وChatGPT وGemini')) throw new Error('READ
 if (readme.includes('انسخ `.env.example`') && !fs.existsSync('.env.example')) throw new Error('README points to a missing environment template');
 const sw = fs.readFileSync('sw.js', 'utf8');
 if (!sw.includes('self.clients.claim()')) throw new Error('Service worker must claim clients after activation');
-if (/addEventListener\\(['"]fetch['"]/.test(sw)) throw new Error('Network-only service worker must not install an empty fetch handler');
+if (/addEventListener\(['"]fetch['"]/.test(sw)) throw new Error('Network-only service worker must not install an empty fetch handler');
 if (!html.includes('updateViaCache:"none"')) throw new Error('Service worker updates must bypass the script HTTP cache');
 
 console.log('SAQR checks passed: syntax, protected API gates, Saudi guidance, unique Studio menu, CSS variables, CORS, and Studio features.');
