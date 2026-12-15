@@ -237,93 +237,95 @@ function validate(b) {
 
 const AGENT_PLANNER = `أنت مخطط المهام في SAQR AI. حوّل طلب المستخدم إلى خطة تنفيذ عملية ومحددة. لا تقل إنك نفذت شيئاً. اكتب باللهجة السعودية. اذكر: الهدف، الخطوات، الملفات المتوقعة، الأدوات أو الخدمات الخارجية المطلوبة، المخاطر، وكيفية التحقق من النجاح. إذا كان الطلب يتطلب تعديل ملفات أو نشرها فاجعلها خطوات تحتاج موافقة المستخدم قبل التنفيذ. لا تفترض توفر أدوات غير موجودة.`;
 
-// مساحة ملفات مؤقتة: أسماء داخلية عشوائية، ولا يُسمح بتشغيل الملفات.
+// مساحة ملفات دائمة في Supabase Storage. كل كائن يقع تحت مجلد UUID الخاص بالمستخدم.
 const SAFE_EXT = new Set(['.txt','.md','.csv','.json','.html','.css','.js','.ts','.xml','.yaml','.yml','.pdf','.png','.jpg','.jpeg','.webp','.docx','.xlsx','.pptx']);
+const WORK_BUCKET = process.env.SUPABASE_WORKSPACE_BUCKET || 'saqr-workspaces';
+const WORK_MAX_FILES = 8;
+const WORK_MAX_BYTES = 12 * 1024 * 1024;
 function cleanFileName(name) {
   if (typeof name !== 'string') return '';
   const base = path.basename(name.replace(/\\/g, '/')).replace(/[\x00-\x1f<>:"|?*]/g, '_').trim().slice(0, 100);
   if (!base || base === '.' || base === '..' || !SAFE_EXT.has(path.extname(base).toLowerCase())) return '';
   return base;
 }
-function getWorkspace(id, token) {
-  const w = workspaces.get(id);
-  if (!w || w.expires < Date.now() || !token) return null;
-  const supplied = Buffer.from(String(token)); const expected = Buffer.from(w.token);
-  if (supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) return null;
-  w.expires = Date.now() + WORK_TTL;
-  return w;
+const storagePath = value => String(value).split('/').map(encodeURIComponent).join('/');
+async function storageRequest(token, method, endpoint, body, extraHeaders) {
+  const headers = { apikey: SUPABASE_ANON_KEY, authorization: 'Bearer ' + token, ...(extraHeaders || {}) };
+  if (body !== undefined && !headers['content-type']) headers['content-type'] = 'application/json';
+  const r = await fetch(SUPABASE_URL + '/storage/v1/' + endpoint, {
+    method, headers, body: body === undefined ? undefined : (Buffer.isBuffer(body) ? body : JSON.stringify(body)),
+    signal: AbortSignal.timeout(30000)
+  });
+  const raw = await r.text(); let data = null; try { data = raw ? JSON.parse(raw) : null; } catch {}
+  if (!r.ok) { const e = new Error(data && (data.message || data.error || data.statusCode) || 'Supabase Storage request failed'); e.status = r.status; throw e; }
+  return data;
 }
-function cleanupWorkspaces() {
-  const now = Date.now();
-  for (const [id, w] of workspaces) if (w.expires < now) {
-    workspaces.delete(id);
-    fs.rm(path.join(WORK_ROOT, id), { recursive: true, force: true }, () => {});
-  }
-}
-const cleanupTimer = setInterval(cleanupWorkspaces, 10 * 60 * 1000); cleanupTimer.unref();
 async function workspaceCreate(req, res) {
-  const auth = await requireApiUser(req, res);
-  if (!auth) return;
+  const auth = await requireApiUser(req, res); if (!auth) return;
   if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
   if (limited(getIp(req))) return send(res, 429, { error: 'وصلت الحد اليومي. ارجع بكرة 🦅' });
-  const id = crypto.randomBytes(18).toString('hex'), token = crypto.randomBytes(32).toString('hex');
-  const dir = path.join(WORK_ROOT, id);
-  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-  workspaces.set(id, { token, dir, files: [], bytes: 0, expires: Date.now() + WORK_TTL });
-  return send(res, 201, { ok: true, workspace_id: id, workspace_token: token, expires_in_seconds: WORK_TTL / 1000, limits: { files: WORK_MAX_FILES, total_bytes: WORK_MAX_BYTES } });
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return send(res, 503, { error: 'التخزين السحابي غير مهيأ' });
+  return send(res, 201, { ok: true, workspace_id: crypto.randomUUID(), permanent: true, limits: { files: WORK_MAX_FILES, total_bytes: WORK_MAX_BYTES } });
 }
 async function workspaceRoute(req, res, url) {
   if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
-  const parts = url.pathname.split('/').filter(Boolean);
-  const id = parts[3], action = parts[4] || '';
-  const token = req.headers['x-workspace-token'] || url.searchParams.get('token');
-  const w = getWorkspace(id, token);
-  if (!w) return send(res, 404, { error: 'مساحة العمل غير موجودة أو انتهت صلاحيتها' });
-  if (req.method === 'GET' && action === 'files') return send(res, 200, { ok: true, files: w.files.map(f => ({ name: f.name, size: f.size, type: f.type, created_at: f.created_at, download_url: `/api/agent/workspaces/${id}/download/${encodeURIComponent(f.name)}?token=${token}` })) });
-  if (req.method === 'POST' && action === 'files') {
-    let b; try { b = JSON.parse(await readBody(req)); } catch (e) { return send(res, e.message === 'big' ? 413 : 400, { error: 'الطلب غير صالح أو كبير جداً' }); }
-    if (!b || typeof b.name !== 'string' || typeof b.data !== 'string' || !/^[A-Za-z0-9+/=]+$/.test(b.data)) return send(res, 400, { error: 'بيانات الملف غير صالحة' });
-    const name = cleanFileName(b.name), ext = path.extname(name).toLowerCase();
-    if (!name) return send(res, 400, { error: 'اسم الملف أو امتداده غير مسموح' });
-    if (w.files.some(x => x.name === name)) return send(res, 409, { error: 'يوجد ملف بنفس الاسم داخل مساحة العمل' });
-    if (w.files.length >= WORK_MAX_FILES) return send(res, 400, { error: 'وصلت الحد الأعلى لعدد الملفات في مساحة العمل' });
-    const data = Buffer.from(b.data, 'base64');
-    if (!data.length || data.length > 5 * 1024 * 1024 || w.bytes + data.length > WORK_MAX_BYTES) return send(res, 413, { error: 'حجم الملف يتجاوز الحد المسموح' });
-    if (b.data.length > MAX_FILE_CHARS + 1000) return send(res, 413, { error: 'الملف كبير جداً' });
-    if (['.png','.jpg','.jpeg','.webp','.pdf'].includes(ext)) {
-      const mime = ext === '.png' ? 'image/png' : ['.jpg','.jpeg'].includes(ext) ? 'image/jpeg' : ext === '.webp' ? 'image/webp' : 'application/pdf';
-      if (!FILE_TYPES[mime](data)) return send(res, 400, { error: 'محتوى الملف لا يطابق امتداده' });
+  const auth = await requireApiUser(req, res); if (!auth) return;
+  const { user, token } = auth;
+  const parts = url.pathname.split('/').filter(Boolean), id = parts[3], action = parts[4] || '';
+  if (!/^[0-9a-f-]{36}$/i.test(id || '')) return send(res, 400, { error: 'مساحة العمل غير صالحة' });
+  const prefix = user.id + '/' + id + '/';
+  try {
+    const listed = await storageRequest(token, 'POST', 'object/list/' + encodeURIComponent(WORK_BUCKET), { prefix, limit: WORK_MAX_FILES + 1, offset: 0, sortBy: { column: 'created_at', order: 'asc' } });
+    const files = Array.isArray(listed) ? listed : [];
+    if (req.method === 'GET' && action === 'files') {
+      const result = files.filter(f => f.name && !f.name.endsWith('/')).map(f => {
+        const name = f.name.replace(/^[^-]+-/, '');
+        return { name, size: Number(f.metadata && f.metadata.size || f.metadata && f.metadata['content-length'] || 0), created_at: f.created_at || null };
+      });
+      return send(res, 200, { ok: true, permanent: true, files: result });
     }
-    const stored = crypto.randomBytes(16).toString('hex') + ext;
-    fs.writeFileSync(path.join(w.dir, stored), data, { flag: 'wx', mode: 0o600 });
-    const entry = { name, stored, size: data.length, type: 'application/octet-stream', created_at: new Date().toISOString() };
-    w.files.push(entry); w.bytes += data.length;
-    return send(res, 201, { ok: true, file: { name, size: entry.size, type: entry.type } });
+    if (req.method === 'POST' && action === 'files') {
+      let b; try { b = JSON.parse(await readBody(req)); } catch (e) { return send(res, e.message === 'big' ? 413 : 400, { error: 'الطلب غير صالح أو كبير جداً' }); }
+      const name = cleanFileName(b && b.name);
+      if (!name || typeof b.data !== 'string' || !/^[A-Za-z0-9+/=]+$/.test(b.data)) return send(res, 400, { error: 'بيانات الملف غير صالحة' });
+      if (files.length >= WORK_MAX_FILES) return send(res, 400, { error: 'وصلت الحد الأعلى لعدد الملفات' });
+      const data = Buffer.from(b.data, 'base64');
+      const used = files.reduce((sum, f) => sum + Number(f.metadata && f.metadata.size || 0), 0);
+      if (!data.length || data.length > 5 * 1024 * 1024 || used + data.length > WORK_MAX_BYTES) return send(res, 413, { error: 'حجم الملف يتجاوز الحد المسموح' });
+      const ext = path.extname(name).toLowerCase();
+      const mimeByExt = { '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.webp':'image/webp', '.pdf':'application/pdf' };
+      const mime = mimeByExt[ext];
+      if (mime && (!FILE_TYPES[mime] || !FILE_TYPES[mime](data))) return send(res, 400, { error: 'محتوى الملف لا يطابق امتداده' });
+      const objectName = crypto.randomBytes(12).toString('hex') + '-' + name;
+      const objectPath = prefix + objectName;
+      await storageRequest(token, 'POST', 'object/' + encodeURIComponent(WORK_BUCKET) + '/' + storagePath(objectPath), data, { 'content-type': (b.mime && /^[\w.+-]+\/[\w.+-]+$/.test(b.mime)) ? b.mime : 'application/octet-stream', 'x-upsert': 'false' });
+      const signed = await storageRequest(token, 'POST', 'object/sign/' + encodeURIComponent(WORK_BUCKET) + '/' + storagePath(objectPath), { expiresIn: 60 * 60 });
+      const signedPath = signed && (signed.signedURL || signed.signedUrl);
+      const downloadUrl = signedPath ? (signedPath.startsWith('http') ? signedPath : SUPABASE_URL + '/storage/v1' + (signedPath.startsWith('/') ? signedPath : '/' + signedPath)) : null;
+      return send(res, 201, { ok: true, permanent: true, file: { name, size: data.length, download_url: downloadUrl } });
+    }
+    if (req.method === 'POST' && action === 'artifacts') {
+      let b; try { b = JSON.parse(await readBody(req)); } catch { return send(res, 400, { error: 'الطلب غير صالح' }); }
+      const name = cleanFileName(b && b.name);
+      if (!name || typeof b.content !== 'string') return send(res, 400, { error: 'اسم الملف أو محتواه غير صالح' });
+      const ext = path.extname(name).toLowerCase();
+      if (['.png','.jpg','.jpeg','.webp','.pdf','.docx','.xlsx','.pptx'].includes(ext)) return send(res, 400, { error: 'إنشاء هذا النوع يحتاج مولّد مستندات مخصص.' });
+      if (files.length >= WORK_MAX_FILES) return send(res, 400, { error: 'وصلت الحد الأعلى لعدد الملفات' });
+      const data = Buffer.from(b.content, 'utf8'), used = files.reduce((sum, f) => sum + Number(f.metadata && f.metadata.size || 0), 0);
+      if (!data.length || data.length > 2 * 1024 * 1024 || used + data.length > WORK_MAX_BYTES) return send(res, 413, { error: 'الملف يتجاوز حدود مساحة العمل' });
+      const objectPath = prefix + crypto.randomBytes(12).toString('hex') + '-' + name;
+      await storageRequest(token, 'POST', 'object/' + encodeURIComponent(WORK_BUCKET) + '/' + storagePath(objectPath), data, { 'content-type': 'text/plain; charset=utf-8', 'x-upsert': 'false' });
+      const signed = await storageRequest(token, 'POST', 'object/sign/' + encodeURIComponent(WORK_BUCKET) + '/' + storagePath(objectPath), { expiresIn: 60 * 60 });
+      const signedPath = signed && (signed.signedURL || signed.signedUrl);
+      const downloadUrl = signedPath ? (signedPath.startsWith('http') ? signedPath : SUPABASE_URL + '/storage/v1' + (signedPath.startsWith('/') ? signedPath : '/' + signedPath)) : null;
+      return send(res, 201, { ok: true, permanent: true, file: { name, size: data.length, download_url: downloadUrl } });
+    }
+    return send(res, 404, { error: 'المسار غير موجود' });
+  } catch (e) {
+    console.error('workspace storage: ' + e.message);
+    const status = e.status === 401 || e.status === 403 ? 403 : e.status === 413 ? 413 : 502;
+    return send(res, status, { error: status === 403 ? 'ما عندك صلاحية على مساحة الملفات. تحقق من إعدادات Supabase.' : 'تعذّر الوصول إلى التخزين السحابي الآن.' });
   }
-  if (req.method === 'POST' && action === 'artifacts') {
-    let b; try { b = JSON.parse(await readBody(req)); } catch { return send(res, 400, { error: 'الطلب غير صالح' }); }
-    const name = cleanFileName(b && b.name);
-    if (!name || typeof b.content !== 'string') return send(res, 400, { error: 'اسم الملف أو محتواه غير صالح' });
-    if (w.files.some(x => x.name === name)) return send(res, 409, { error: 'يوجد ملف بنفس الاسم داخل مساحة العمل' });
-    const data = Buffer.from(b.content, 'utf8');
-    if (!data.length || data.length > 2 * 1024 * 1024 || w.bytes + data.length > WORK_MAX_BYTES || w.files.length >= WORK_MAX_FILES) return send(res, 413, { error: 'الملف يتجاوز حدود مساحة العمل' });
-    const ext = path.extname(name).toLowerCase();
-    if (['.png','.jpg','.jpeg','.webp','.pdf','.docx','.xlsx','.pptx'].includes(ext)) return send(res, 400, { error: 'إنشاء هذا النوع من الملفات يحتاج مولّد مستندات مخصص. تقدر تنشئ TXT أو MD أو CSV أو JSON أو ملفات نصية.' });
-    const stored = crypto.randomBytes(16).toString('hex') + ext;
-    fs.writeFileSync(path.join(w.dir, stored), data, { flag: 'wx', mode: 0o600 });
-    w.files.push({ name, stored, size: data.length, type: 'text/plain; charset=utf-8', created_at: new Date().toISOString() }); w.bytes += data.length;
-    return send(res, 201, { ok: true, file: { name, size: data.length }, download_url: `/api/agent/workspaces/${id}/download/${encodeURIComponent(name)}?token=${token}` });
-  }
-  if (req.method === 'GET' && action === 'download' && parts[5]) {
-    let name; try { name = decodeURIComponent(parts.slice(5).join('/')); } catch { return send(res, 400, { error: 'اسم ملف غير صالح' }); }
-    const f = w.files.find(x => x.name === name);
-    if (!f) return send(res, 404, { error: 'الملف غير موجود' });
-    const filePath = path.join(w.dir, f.stored);
-    if (!fs.existsSync(filePath)) return send(res, 404, { error: 'انتهت صلاحية الملف' });
-    res.writeHead(200, { 'content-type': f.type, 'content-length': f.size, 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(f.name)}`, 'x-content-type-options': 'nosniff', 'cache-control': 'no-store' });
-    return fs.createReadStream(filePath).pipe(res);
-  }
-  return send(res, 404, { error: 'المسار غير موجود' });
 }
 
 async function agentPlan(req, res) {
@@ -501,7 +503,7 @@ http.createServer(async (req, res) => {
   if (url.pathname.startsWith('/api/agent/workspaces/')) return workspaceRoute(req, res, url);
   if (req.method === 'GET' && url.pathname === '/api/health') {
     const p = provider();
-    return send(res, 200, { ok: true, service: 'saqr', build: { commit: process.env.RENDER_GIT_COMMIT || null }, auth: { configured: !!(SUPABASE_URL && SUPABASE_ANON_KEY), conversation_sync: false, conversation_sync_configured: !!(SUPABASE_URL && SUPABASE_ANON_KEY), conversation_sync_verified: false, conversation_sync_note: 'إعدادات الاتصال موجودة؛ لم يتم فحص صلاحيات قاعدة البيانات في هذا الفحص.' }, agent: { planner: !!GEMINI_KEY, execution: false, file_workspace: true, file_workspace_ttl_seconds: WORK_TTL / 1000, file_workspace_max_files: WORK_MAX_FILES, file_workspace_max_bytes: WORK_MAX_BYTES }, provider: p, model: p === 'gemini' ? GEMINI_MODEL : p === 'claude' ? CLAUDE_MODEL : null, models: p ? [p] : [], time: new Date().toISOString() });
+    return send(res, 200, { ok: true, service: 'saqr', build: { commit: process.env.RENDER_GIT_COMMIT || null }, auth: { configured: !!(SUPABASE_URL && SUPABASE_ANON_KEY), conversation_sync: false, conversation_sync_configured: !!(SUPABASE_URL && SUPABASE_ANON_KEY), conversation_sync_verified: false, conversation_sync_note: 'إعدادات الاتصال موجودة؛ لم يتم فحص صلاحيات قاعدة البيانات في هذا الفحص.' }, agent: { planner: !!GEMINI_KEY, execution: false, file_workspace: !!(SUPABASE_URL && SUPABASE_ANON_KEY), file_workspace_persistent: true, file_workspace_bucket: WORK_BUCKET, file_workspace_max_files: WORK_MAX_FILES, file_workspace_max_bytes: WORK_MAX_BYTES }, provider: p, model: p === 'gemini' ? GEMINI_MODEL : p === 'claude' ? CLAUDE_MODEL : null, models: p ? [p] : [], time: new Date().toISOString() });
   }
   if (req.method === 'GET' && url.pathname === '/api/usage') return send(res, 200, { used: Math.min(hits.get(dayKey(getIp(req))) || 0, LIMIT), limit: LIMIT });
   if (req.method !== 'GET') return send(res, 405, { error: 'غير مسموح' });
