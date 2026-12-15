@@ -19,3 +19,20 @@ drop policy if exists "SAQR users delete own workspace files" on storage.objects
 create policy "SAQR users delete own workspace files" on storage.objects
 for delete to authenticated
 using (bucket_id = 'saqr-workspaces' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+
+-- SAQR AI: per-account sync for tools.
+create table if not exists public.saqr_user_data (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  data_key text not null check (data_key in ('tasks','notes','projects','habits','goals','decks','expenses','tracker','settings')),
+  data jsonb not null default 'null'::jsonb,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, data_key)
+);
+alter table public.saqr_user_data enable row level security;
+drop policy if exists "SAQR users manage own account data" on public.saqr_user_data;
+create policy "SAQR users manage own account data" on public.saqr_user_data
+for all to authenticated
+using (user_id = (select auth.uid()))
+with check (user_id = (select auth.uid()));
+grant select, insert, update, delete on public.saqr_user_data to authenticated;
