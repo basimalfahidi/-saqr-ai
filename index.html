@@ -646,14 +646,14 @@ if(authClient){
   authClient.auth.onAuthStateChange((_event,session)=>{
     authUser=session&&session.user||null;
     if($("drw")&&$("drw").classList.contains("open"))drawer();
-    if(authUser) Promise.resolve().then(()=>{syncCloud();loadCloudMemory()});
+    if(authUser) Promise.resolve().then(()=>{syncCloud();loadCloudMemory();syncCloudToolData()});
     if(_event==="PASSWORD_RECOVERY") Promise.resolve().then(()=>passwordRecoverySheet());
   });
   authClient.auth.getSession().then(({data,error})=>{
     if(!error){
       authUser=data&&data.session&&data.session.user||null;
       if($("drw")&&$("drw").classList.contains("open"))drawer();
-      if(authUser) Promise.resolve().then(()=>{syncCloud();loadCloudMemory()});
+      if(authUser) Promise.resolve().then(()=>{syncCloud();loadCloudMemory();syncCloudToolData()});
     }
   }).catch(()=>{});
 }
@@ -726,6 +726,52 @@ S.memOn=S.memOn!==false;
 S.lang="ar";
 const $=id=>document.getElementById(id),t=$("t");
 let cloudSyncTimer=null,cloudSyncBusy=false,cloudSyncAgain=false;
+const TOOL_DATA_MAP={tasks:'saqr_tasks_v1',notes:'saqr_notes_v1',expenses:'saqr_expenses_v1',goals:'saqr_goals_v1',habits:'saqr_habits_v1'};
+let toolSyncTimer=null,toolSyncBusy=false,toolSyncAgain=false;
+function readToolData(key){try{const x=JSON.parse(localStorage.getItem(TOOL_DATA_MAP[key])||"[]");return Array.isArray(x)?x:[]}catch(e){return[]}}
+function writeToolData(key,data){try{localStorage.setItem(TOOL_DATA_MAP[key],JSON.stringify(data))}catch(e){toast("تعذّر حفظ بيانات الأداة على الجهاز")}}
+function scheduleToolSync(key,data){
+  if(!authUser||!TOOL_DATA_MAP[key])return;
+  clearTimeout(toolSyncTimer);
+  toolSyncTimer=setTimeout(async()=>{
+    try{
+      const {data:session}=await authClient.auth.getSession(),token=session&&session.session&&session.session.access_token;
+      if(!token||!authUser)return;
+      await cloudRequest('/api/account/data','PUT',{key,data},token);
+    }catch(e){console.warn('SAQR tool sync:',e.message);toast("تعذرت مزامنة الأداة؛ بياناتك محفوظة على الجهاز")}
+  },650);
+}
+async function syncCloudToolData(){
+  if(!authClient||!authUser)return;
+  if(toolSyncBusy){toolSyncAgain=true;return}
+  toolSyncBusy=true;
+  const uid=authUser.id;
+  try{
+    const {data:session,error}=await authClient.auth.getSession();
+    const token=session&&session.session&&session.session.access_token;
+    if(error||!token||!authUser||authUser.id!==uid)return;
+    const remote=await cloudRequest('/api/account/data','GET',undefined,token);
+    let owner=null;try{owner=localStorage.getItem('saqr_tool_owner')}catch(e){}
+    const sameOwner=owner===uid;
+    for(const [key,storageKey] of Object.entries(TOOL_DATA_MAP)){
+      const local=readToolData(key),cloud=remote.data&&remote.data[key];
+      let merged;
+      if(!sameOwner) merged=Array.isArray(cloud)?cloud:local;
+      else if(Array.isArray(cloud)){
+        const byId=new Map();
+        for(const item of cloud)if(item&&item.id!==undefined)byId.set(String(item.id),item);
+        for(const item of local)if(item&&item.id!==undefined)byId.set(String(item.id),item);
+        merged=[...byId.values()];
+        if(!merged.length)merged=local.length?local:cloud;
+      }else merged=local;
+      writeToolData(key,merged);
+      if(!Array.isArray(cloud)||JSON.stringify(merged)!==JSON.stringify(cloud))
+        await cloudRequest('/api/account/data','PUT',{key,data:merged},token);
+    }
+    try{localStorage.setItem('saqr_tool_owner',uid)}catch(e){}
+  }catch(e){console.warn('SAQR tool initial sync:',e.message);toast("تعذرت مزامنة أدوات صقر الآن؛ بياناتك المحلية محفوظة")}
+  finally{toolSyncBusy=false;if(toolSyncAgain){toolSyncAgain=false;Promise.resolve().then(()=>syncCloudToolData())}}
+}
 const save=()=>{try{arch();if(sideFill)sideFill()}catch(e){console.error("SAQR save/archive:",e)}try{localStorage.setItem("nakhla",JSON.stringify(S))}catch(e){console.warn("SAQR local save:",e)}if(authUser){clearTimeout(cloudSyncTimer);cloudSyncTimer=setTimeout(()=>syncCloud(),700)}};
 async function cloudRequest(path,method,body,token){
   const r=await fetch(API_BASE+path,{method:method||'GET',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
@@ -1106,7 +1152,7 @@ async function runAgentPlan(){
 
 function saqrStudioTasks(){
   const key="saqr_tasks_v1";let tasks=[];try{tasks=JSON.parse(localStorage.getItem(key)||"[]");if(!Array.isArray(tasks))tasks=[]}catch(e){}
-  const persist=()=>{try{localStorage.setItem(key,JSON.stringify(tasks))}catch(e){toast("تعذّر حفظ المهام")}};
+  const persist=()=>{try{writeToolData("tasks",tasks);scheduleToolSync("tasks",tasks)}catch(e){toast("تعذّر حفظ المهام")}};
   sheet("قائمة مهامي",b=>{
     const name=document.createElement("input");name.placeholder="وش المهمة اللي تبي تنجزها؟";name.maxLength=120;name.style.cssText="width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);font:inherit;margin:8px 0";
     const due=document.createElement("input");due.type="date";due.style.cssText=name.style.cssText;
@@ -1123,13 +1169,13 @@ function saqrStudioTasks(){
         const del=document.createElement("button");del.className="btn";del.textContent="حذف";del.onclick=()=>{tasks=tasks.filter(x=>x.id!==t.id);persist();draw()};
         row.append(check,text,tag,del);list.appendChild(row)})};
     name.onkeydown=e=>{if(e.key==="Enter")add.click()};draw();
-    const hint=document.createElement("p");hint.className="note";hint.textContent="المهام محفوظة على هذا الجهاز فقط.";b.appendChild(hint);
+    const hint=document.createElement("p");hint.className="note";hint.textContent=authUser?"المهام محفوظة على جهازك ومتزامنة مع حسابك.":"المهام محفوظة على هذا الجهاز؛ سجّل دخولك لمزامنتها.";b.appendChild(hint);
   });
 }
 
 function saqrStudioNotes(){
   const key="saqr_notes_v1";let notes=[];try{notes=JSON.parse(localStorage.getItem(key)||"[]");if(!Array.isArray(notes))notes=[]}catch(e){}
-  const persist=()=>{try{localStorage.setItem(key,JSON.stringify(notes))}catch(e){toast("تعذّر حفظ الملاحظات")}};
+  const persist=()=>{try{writeToolData("notes",notes);scheduleToolSync("notes",notes)}catch(e){toast("تعذّر حفظ الملاحظات")}};
   sheet("ملاحظاتي",b=>{
     const title=document.createElement("input");title.placeholder="عنوان الملاحظة";title.maxLength=100;title.style.cssText="width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);font:inherit;margin:8px 0";
     const body=document.createElement("textarea");body.placeholder="اكتب ملاحظتك هنا...";body.rows=5;body.style.cssText="width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);font:inherit;resize:vertical";
@@ -1142,7 +1188,7 @@ function saqrStudioNotes(){
         const del=document.createElement("button");del.className="btn";del.textContent="حذف";del.style.marginInlineStart="6px";del.onclick=()=>{notes.splice(i,1);persist();draw()};
         card.append(h,p,edit,del);list.appendChild(card)})};
     draw();
-    const hint=document.createElement("p");hint.className="note";hint.textContent="الملاحظات محفوظة على هذا الجهاز فقط، وليست متزامنة سحابياً.";b.appendChild(hint);
+    const hint=document.createElement("p");hint.className="note";hint.textContent=authUser?"الملاحظات محفوظة ومتزامنة مع حسابك.":"الملاحظات محفوظة على هذا الجهاز؛ سجّل دخولك لمزامنتها.";b.appendChild(hint);
   });
 }
 function saqrStudioFocus(){
@@ -1505,7 +1551,7 @@ function saqrStudioWordCount(){
 }
 function saqrStudioExpenses(){
   const key="saqr_expenses_v1";let entries=[];try{entries=JSON.parse(localStorage.getItem(key)||"[]");if(!Array.isArray(entries))entries=[]}catch(e){}
-  const save=()=>{try{localStorage.setItem(key,JSON.stringify(entries))}catch(e){toast("تعذّر حفظ البيانات")}};
+  const save=()=>{try{writeToolData("expenses",entries);scheduleToolSync("expenses",entries)}catch(e){toast("تعذّر حفظ البيانات")}};
   sheet("متابعة المصروفات",b=>{
     const amount=document.createElement("input");amount.type="number";amount.inputMode="decimal";amount.min="0.01";amount.step="0.01";amount.placeholder="المبلغ بالريال";amount.style.cssText="width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);font:inherit;margin:8px 0";
     const category=document.createElement("select");category.style.cssText=amount.style.cssText;["طعام","مواصلات","سكن","فواتير","تسوق","تعليم","ترفيه","أخرى"].forEach(x=>{const o=document.createElement("option");o.value=x;o.textContent=x;category.appendChild(o)});
@@ -1519,7 +1565,7 @@ function saqrStudioExpenses(){
         const text=document.createElement("span");text.style.flex="1";text.textContent=x.category+(x.note?" · "+x.note:"")+" · "+new Date(x.date).toLocaleDateString("ar-SA");
         const price=document.createElement("b");price.textContent=x.amount.toLocaleString("en-US",{maximumFractionDigits:2})+" ر.س";
         const del=document.createElement("button");del.className="btn";del.textContent="حذف";del.onclick=()=>{entries.splice(i,1);save();draw()};row.append(text,price,del);list.appendChild(row)})};
-    draw();const hint=document.createElement("p");hint.className="note";hint.textContent="سجل محلي على هذا الجهاز فقط، وليس مرتبطاً بحساب بنكي ولا يقدم استشارات مالية.";b.appendChild(hint);
+    draw();const hint=document.createElement("p");hint.className="note";hint.textContent=(authUser?"سجل محفوظ ومتزامن مع حسابك. ":"سجل محفوظ على هذا الجهاز فقط. ")+"ليس مرتبطاً بحساب بنكي ولا يقدم استشارات مالية.";b.appendChild(hint);
   });
 }
 function GenUIcopy(value){navigator.clipboard?.writeText(value).then(()=>toast("تم النسخ")).catch(()=>toast("تعذّر النسخ"))}
@@ -1554,9 +1600,9 @@ function saqrStudioAsk(title, promptText){
 function saqrStudioTracker(kind){
   const key="saqr_"+kind+"_v1", isGoals=kind==="goals";
   let items=[];try{items=JSON.parse(localStorage.getItem(key)||"[]");if(!Array.isArray(items))items=[]}catch(e){items=[]}
-  const persist=()=>{try{localStorage.setItem(key,JSON.stringify(items))}catch(e){toast("مساحة التخزين ممتلئة")}};
+  const persist=()=>{try{writeToolData(isGoals?"goals":"habits",items);scheduleToolSync(isGoals?"goals":"habits",items)}catch(e){toast("مساحة التخزين ممتلئة")}};
   sheet(isGoals?"أهدافي":"متابعة عاداتي",b=>{
-    const intro=document.createElement("p");intro.className="note";intro.textContent=isGoals?"أضف أهدافك وتابع إنجازها. تُحفظ على هذا الجهاز فقط.":"أضف عادة يومية وعلّمها عند إنجازها. تُحفظ على هذا الجهاز فقط.";b.appendChild(intro);
+    const intro=document.createElement("p");intro.className="note";intro.textContent=isGoals?"أضف أهدافك وتابع إنجازها. "+(authUser?"تُزامن مع حسابك.":"تُحفظ على هذا الجهاز؛ سجّل دخولك لمزامنتها."):"أضف عادة يومية وعلّمها عند إنجازها. "+(authUser?"تُزامن مع حسابك.":"تُحفظ على هذا الجهاز؛ سجّل دخولك لمزامنتها.");b.appendChild(intro);
     const form=document.createElement("div");form.style.cssText="display:flex;gap:8px;margin:12px 0";
     const inp=document.createElement("input");inp.type="text";inp.maxLength=100;inp.placeholder=isGoals?"مثال: إنهاء دورة البرمجة":"مثال: قراءة 15 دقيقة";inp.style.cssText="flex:1;min-width:0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);font:inherit";
     const add=document.createElement("button");add.className="btn fill";add.textContent="إضافة";
