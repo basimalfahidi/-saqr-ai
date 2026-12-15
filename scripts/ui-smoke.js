@@ -11,6 +11,8 @@ assert(mountMatch, 'workspace action mount is missing');
 assert.doesNotMatch(html, /\$\("menu"\)\.onclick\s*=/, 'menu must not have a second competing click handler');
 assert.match(html, /id="menu"[^>]*aria-controls="saqr-sidebar"[^>]*aria-expanded="false"/, 'menu button must expose its controlled sidebar state');
 assert.match(html, /body\.saqr-menu-open #saqr-sidebar\{display:flex;transform:translateX\(0\)\}/, 'mobile sidebar open state is missing');
+assert.match(html, /body\.saqr-menu-open::before\{[^}]*pointer-events:none/, 'mobile backdrop must let taps pass through to sidebar actions');
+assert.match(html, /account:\(\)=>profileSheet\(\)/, 'profile action must check the live session instead of stale authUser state');
 
 const actions = ['new', 'history', 'tools', 'saved', 'settings', 'account', 'about'];
 const calls = Object.create(null);
@@ -95,7 +97,7 @@ assert.equal(classes.has('open'), true, 'settings overlay did not receive open c
 
 for (const action of actions.filter(action => action !== 'settings')) {
   listeners[action + ':click']();
-  const expected = action === 'account' ? 'login' : action;
+  const expected = action === 'account' ? 'profile' : action;
   assert.equal(calls[expected], 1, action + ' button did not dispatch');
 }
 
