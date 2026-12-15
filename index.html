@@ -1205,8 +1205,7 @@ function exportChatWord(h){
 function exportChatPdf(h){
   const messages=h||S.hist;if(!messages.length){toast("ما فيه محادثة للتصدير");return}
   const body=messages.map(m=>'<section><h2>'+(m.role==="user"?"أنا":"صقر")+'</h2><p>'+htmlEscape(m.content).replace(/\n/g,"<br>")+'</p></section>').join("");
-  const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>محادثة صقر</title><style>body{font-family:Arial,Tahoma,sans-serif;direction:rtl;line-height:1.9;color:#111}h1{border-bottom:2px solid #111;padding-bottom:12px}section{margin:20px 0;padding:14px;border:1px solid #ddd;border-radius:8px;break-inside:avoid}h2{font-size:17px}p{white-space:normal}@media print{body{margin:15mm}section{break-inside:avoid}}
-</style></head><body><h1>محادثة SAQR AI</h1>'+body+'</body></html>';
+  const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>محادثة صقر</title><style>body{font-family:Arial,Tahoma,sans-serif;direction:rtl;line-height:1.9;color:#111}h1{border-bottom:2px solid #111;padding-bottom:12px}section{margin:20px 0;padding:14px;border:1px solid #ddd;border-radius:8px;break-inside:avoid}h2{font-size:17px}p{white-space:normal}@media print{body{margin:15mm}section{break-inside:avoid}}</style></head><body><h1>محادثة SAQR AI</h1>'+body+'</body></html>';
   const w=window.open("","_blank");if(!w){toast("اسمح بفتح النوافذ المنبثقة ثم جرّب مرة ثانية");return}
   w.document.open();w.document.write(html);w.document.close();w.onload=()=>{w.focus();w.print()}
 }
