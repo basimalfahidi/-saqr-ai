@@ -409,8 +409,8 @@ async function agentRun(req, res) {
   if (!GEMINI_KEY) return send(res, 503, { error: 'الوكيل يحتاج GEMINI_API_KEY على الخادم' });
   try {
     const taskText = b.task.trim();
-    const fileIntent = /(?:\\b(?:create|make|save|export)\\b.{0,50}\\bfile\\b|\\bfile\\b.{0,50}\\b(?:create|make|save|export)\\b|(?:أنشئ|انشئ|إنشاء|انشاء|سو[ّ]?|اعمل|جهّز|جهز|احفظ|صدّر|صدر|حوّل|حول).{0,70}(?:ملف|بصيغة ملف|كملف)|(?:ملف|كملف).{0,70}(?:نصّي|نصي|وورد|ورد|بي دي اف|pdf|txt|md|csv|json)|(?:احفظ|نزّل|نزل).{0,50}(?:الخطة|النص|المحتوى|النتيجة))/iu.test(taskText);
-    const raw = await callGemini([{ role: 'user', content: 'طلب المستخدم:\\n' + taskText + (fileIntent ? '\\n\\nمهم: المستخدم طلب ملفاً. جهّز محتوى الملف كاملاً واسم الملف والملخص في JSON.' : ''), files }], AGENT_EXECUTOR_SYSTEM + '\\n' + SAQR_SYSTEM);
+    const fileIntent = /(?:\b(?:create|make|save|export)\b.{0,50}\bfile\b|\bfile\b.{0,50}\b(?:create|make|save|export)\b|(?:أنشئ|انشئ|إنشاء|انشاء|سو[ّ]?|اعمل|جهّز|جهز|احفظ|صدّر|صدر|حوّل|حول).{0,70}(?:ملف|بصيغة ملف|كملف)|(?:ملف|كملف).{0,70}(?:نصّي|نصي|وورد|ورد|بي دي اف|pdf|txt|md|csv|json)|(?:احفظ|نزّل|نزل).{0,50}(?:الخطة|النص|المحتوى|النتيجة))/iu.test(taskText);
+    const raw = await callGemini([{ role: 'user', content: 'طلب المستخدم:\n' + taskText + (fileIntent ? '\n\nمهم: المستخدم طلب ملفاً. جهّز محتوى الملف كاملاً واسم الملف والملخص في JSON.' : ''), files }], AGENT_EXECUTOR_SYSTEM + '\n' + SAQR_SYSTEM);
     let decision = parseAgentDecision(raw);
     if (fileIntent) {
       const generated = decision && decision.action === 'create_file' && typeof decision.content === 'string' && decision.content.trim()
