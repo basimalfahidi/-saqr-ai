@@ -1271,6 +1271,21 @@ async function saveAgentFiles(){
     S.hist.push({role:"assistant",content:"## تم حفظ ملفاتك في مساحة صقر السحابية\n\n"+links.join("\n")+"\n\n**الحالة:** الملفات محفوظة في تخزين خاص مرتبط بحسابك، وروابط التنزيل صالحة لمدة ساعة. هذه الخطوة تحفظ الملفات وتتيح تنزيلها فقط؛ ما عدّلها صقر أو شغّلها."});pend=[];drawPend();save();render();
   }catch(e){toast(e.message||"تعذّر حفظ الملفات")}
 }
+
+async function runCodingAgent(){
+  const task=prompt("وش التعديل البرمجي اللي تبي وكيل صقر ينفذه في المشروع؟\n\nبيفحص الملفات ويعدّل المطلوب ويشغّل الاختبارات، ثم يفتح طلب مراجعة على GitHub. ما فيه دمج أو نشر تلقائي.");
+  if(!task||!task.trim())return;
+  closeAll();toast("جاري إرسال المهمة إلى وكيل تطوير صقر…");
+  try{
+    const r=await fetch(API_BASE+"/api/agent/coding",{method:"POST",headers:await apiAuthHeaders({"Content-Type":"application/json"}),body:JSON.stringify({task:task.trim()})});
+    let j={};try{j=await r.json()}catch(e){}
+    if(!r.ok)throw new Error(j.error||"تعذّر تشغيل وكيل التطوير");
+    S.hist.push({role:"user",content:"[مهمة وكيل تطوير صقر] "+task.trim()});
+    S.hist.push({role:"assistant",content:"## تم إرسال المهمة إلى وكيل تطوير صقر\n\n"+String(j.message||"بدأ تشغيل الوكيل.")+"\n\n[متابعة تشغيل الوكيل على GitHub]("+String(j.workflow_url||"https://github.com/basimalfahidi/-saqr-ai/actions/workflows/saqr-agent.yml")+")\n\n**الحماية:** يعمل الوكيل على فرع مستقل، ويشغّل الاختبارات، ويفتح طلب مراجعة فقط. لن يدمج التغييرات أو ينشرها تلقائياً."});
+    save();render();
+  }catch(e){toast(e.message||"تعذّر الاتصال بوكيل التطوير")}
+}
+
 async function runAgentPlan(){
   const task=prompt("وش تبي صقر ينجز؟ يقدر يبحث بالويب، ينفذ عدة خطوات آمنة، وينشئ ملفات Word وExcel وPowerPoint أو ملفات نصية.");
   if(!task||!task.trim())return;
@@ -1851,6 +1866,7 @@ function toolsSheet(){
   ["files","المستندات","إنشاء المستندات وتحريرها وتصديرها",()=>saqrDocStudio()],
   ["presentation","العروض التقديمية","بناء عرض منظم بشرائح ومحتوى جاهز",()=>saqrStudioAsk("العروض التقديمية","أنشئ عرضاً تقديمياً متكاملاً. أعد JSON صالحاً فقط دون Markdown أو HTML بالشكل التالي: {\"slides\":[{\"title\":\"عنوان الشريحة\",\"bullets\":[\"نقطة\",\"نقطة\"]}]}. اجعل كل شريحة عنواناً ونقاطاً مختصرة، ولا تضع روابط تنزيل أو روابط موقعة داخل الشرائح.")],
   ["bot","الوكيل التنفيذي","نفّذ مهمة مستقلة: إجابة أو بحث مباشر أو إنشاء ملف قابل للتنزيل",()=>runAgentPlan()],
+  ["git-branch","وكيل تطوير صقر","عدّل ملفات مشروع صقر وشغّل الاختبارات وافتح طلب مراجعة على GitHub",()=>runCodingAgent()],
   ["chart-no-axes-combined","تحليل البيانات","فهم وتنظيم بيانات JSON وCSV",()=>saqrDataLab()],
   ["notebook-pen","الملاحظات","دوّن أفكارك وملاحظاتك محلياً",()=>saqrStudioNotes()],
   ["calculator","الأدوات اليومية","حاسبة وتحويل وحدات وتركيز ومصروفات وغيرها",dailyHub]
