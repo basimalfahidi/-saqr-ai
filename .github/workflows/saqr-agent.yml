@@ -1,0 +1,75 @@
+name: SAQR coding agent
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Describe the coding task for SAQR"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: saqr-agent-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  coding-task:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout SAQR
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Create isolated work branch
+        id: branch
+        shell: bash
+        run: |
+          BRANCH="agent/saqr-${GITHUB_RUN_ID}"
+          git switch -c "$BRANCH"
+          echo "name=$BRANCH" >> "$GITHUB_OUTPUT"
+
+      - name: Run Gemini coding agent
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: gemini-2.5-flash
+          SAQR_AGENT_TASK: ${{ inputs.task }}
+        run: node agent/runner.mjs
+
+      - name: Validate patch
+        run: |
+          git diff --check
+          git status --short
+
+      - name: Commit and open review pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH_NAME: ${{ steps.branch.outputs.name }}
+          TASK_TITLE: ${{ inputs.task }}
+        shell: bash
+        run: |
+          if git diff --quiet; then
+            echo "The agent made no file changes; no pull request was created."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --all
+          git commit -m "feat(agent): implement requested SAQR task"
+          git push origin "$BRANCH_NAME"
+          gh pr create --base main --head "$BRANCH_NAME" --title "SAQR agent: ${TASK_TITLE:0:70}" --body "Automated proposal from SAQR Gemini coding agent.\n\nTask: $TASK_TITLE\n\nReview the diff and confirm all checks before merging. This workflow never merges or deploys."
