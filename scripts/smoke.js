@@ -53,6 +53,10 @@ async function waitForHealth(base, child) {
         health.capabilities.agent.autonomous_execution !== false)
       throw new Error('Capability diagnostics must accurately distinguish implemented from unavailable features');
 
+    const diagnosticsResponse = await fetch(base + '/api/account/diagnostics');
+    if (diagnosticsResponse.status !== 401)
+      throw new Error('Account diagnostics endpoint must require authentication');
+
     const appResponse = await fetch(base + '/');
     const appHtml = await appResponse.text();
     if (!appResponse.ok || !appHtml.includes('<html lang="ar" dir="rtl">'))
