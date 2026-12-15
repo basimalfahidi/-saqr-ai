@@ -1262,9 +1262,9 @@ function exportChatPdf(h){
 .home-prompt{background:color-mix(in srgb,var(--sf) 92%,transparent)}
 .home-prompt:focus-visible{outline-offset:3px}
 @media(min-width:1000px){
- #app{grid-template-columns:minmax(0,1fr) 292px}
- #saqr-sidebar{grid-column:2;grid-row:1/4;border-inline-start:0;border-inline-end:1px solid var(--line)}
- #top,#scroll,#dock{grid-column:1}
+ #app{grid-template-columns:292px minmax(0,1fr)}
+ #saqr-sidebar{grid-column:1;grid-row:1/4;border-inline-start:1px solid var(--line);border-inline-end:0}
+ #top,#scroll,#dock{grid-column:2}
  #log.empty::before{right:0;top:0;width:min(42vw,460px)}
 }
 @media(max-width:999px){#log.empty::before{right:-5%;top:4%;width:min(58vw,300px);opacity:.016}}
