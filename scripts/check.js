@@ -90,6 +90,11 @@ if (!sw.includes('self.clients.claim()')) throw new Error('Service worker must c
 if (/addEventListener\(['"]fetch['"]/.test(sw)) throw new Error('Network-only service worker must not install an empty fetch handler');
 if (!html.includes('updateViaCache:"none"')) throw new Error('Service worker updates must bypass the script HTTP cache');
 
+if (!html.includes("code:'auth'") || !html.includes('تعذّر التحقق من جلسة الدخول')) throw new Error('Chat must distinguish authentication failures from network failures');
+if (!html.includes("typeof r.body.getReader==='function'") || !html.includes("consume(await r.text())")) throw new Error('Chat streaming must support browsers without ReadableStream readers');
+if (!html.includes("chunk.replace(/\\\\r\\\\n/g,'\\\\n')")) throw new Error('Chat SSE parser must normalize CRLF line endings');
+if (!html.includes('خادم صقر؛ قد تكون المشكلة من الخادم أو الاتصال')) throw new Error('Network errors must not falsely claim the device is offline');
+
 if (!html.includes('function memoryTerms(value)') || !html.includes('function relevantMemory(limit=8)')) throw new Error('Missing relevance-based memory retrieval');
 if (!html.includes('MEM_STOP') || !html.includes('selected.map(m=>m.t)')) throw new Error('Memory retrieval must filter common words and pass only selected notes');
 if (!html.includes('const recent=(S.hist||[]).filter(m=>m&&m.role==="user"&&typeof m.content==="string").slice(-3)')) throw new Error('Memory retrieval must use recent user context for short follow-ups');
