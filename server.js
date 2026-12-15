@@ -631,7 +631,33 @@ async function liveSearchRoute(req, res) {
     return send(res, 200, { ok: true, answer, sources, searched: true });
   } catch (e) {
     console.error('live search: ' + e.message);
-    return send(res, e.status === 429 ? 429 : 502, { error: e.status === 429 ? 'وصلنا حد استخدام البحث. جرّب بعد قليل.' : 'تعذّر إكمال البحث المباشر الآن.' });
+    if (e.status === 429) {
+      // إذا وصلنا حد أداة البحث، نحاول إجابة عادية من Gemini بدون Google Search.
+      // لا نعرضها كنتيجة بحث ولا ننشئ مصادر غير موجودة.
+      try {
+        const fallback = await fetch(gUrl('generateContent'), {
+          method: 'POST', signal: AbortSignal.timeout(45000), headers: gHeaders(),
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: SAQR_SYSTEM + ' تعذّر البحث المباشر في الويب بسبب حد الاستخدام. أجب من معرفتك العامة فقط، ولا تدّعِ أنك بحثت أو تحققت من معلومات حديثة، ولا تخترع مصادر أو روابط. نبّه المستخدم باختصار إذا كانت الإجابة قد تحتاج إلى تحقق حديث.' }] },
+            contents: [{ role: 'user', parts: [{ text: 'تعذّر البحث المباشر عن الموضوع التالي. أعطني أفضل إجابة ممكنة من معرفتك الحالية، ووضّح حدود حداثة المعلومات عند الحاجة: ' + q }] }]
+          })
+        });
+        let fallbackJson = {}; try { fallbackJson = await fallback.json(); } catch {}
+        if (!fallback.ok) throw new UpstreamError('gemini search fallback ' + fallback.status, fallback.status);
+        const fallbackAnswer = textOf(fallbackJson).trim();
+        if (fallbackAnswer) {
+          return send(res, 200, {
+            ok: true, answer: fallbackAnswer, sources: [],
+            searched: false, fallback: true,
+            notice: 'تعذّر البحث المباشر مؤقتاً؛ هذه إجابة من معرفة صقر وليست نتيجة بحث حي.'
+          });
+        }
+      } catch (fallbackError) {
+        console.error('live search fallback: ' + fallbackError.message);
+      }
+      return send(res, 429, { error: 'البحث المباشر وصل حده مؤقتاً، وتعذّر الحصول على إجابة بديلة الآن. جرّب بعد قليل.' });
+    }
+    return send(res, 502, { error: 'تعذّر إكمال البحث المباشر الآن.' });
   }
 }
 
