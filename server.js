@@ -415,10 +415,12 @@ async function saveAgentArtifact(user, token, workspaceId, filename, content) {
 
 
 const SAQR_AGENT_GITHUB_TOKEN = process.env.SAQR_AGENT_GITHUB_TOKEN || '';
+const SAQR_AGENT_OWNER_USER_ID = (process.env.SAQR_AGENT_OWNER_USER_ID || '').trim();
 async function triggerCodingAgent(req, res) {
   const auth = await requireApiUser(req, res);
   if (!auth) return;
   if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
+  if (!SAQR_AGENT_OWNER_USER_ID || auth.user.id !== SAQR_AGENT_OWNER_USER_ID) return send(res, 403, { error: 'وكيل تطوير صقر متاح لمالك التطبيق فقط' });
   if (limited(auth.user.id, getIp(req))) return send(res, 429, { error: 'وصلت الحد اليومي. ارجع بكرة 🦅' });
   if (!SAQR_AGENT_GITHUB_TOKEN) return send(res, 503, { error: 'ربط وكيل البرمجة غير مكتمل على الخادم' });
   let body;
