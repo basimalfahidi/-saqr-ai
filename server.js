@@ -31,7 +31,7 @@ const WORK_MAX_FILES = 8;
 const WORK_MAX_BYTES = 12 * 1024 * 1024;
 const workspaces = new Map();
 fs.mkdirSync(WORK_ROOT, { recursive: true });
-const STATIC = { '/': 'index.html', '/index.html': 'index.html', '/manifest.webmanifest': 'manifest.webmanifest', '/icon.svg': 'icon.svg', '/sw.js': 'sw.js', '/icon-180.webp': 'icon-180.webp', '/icon-512.webp': 'icon-512.webp' };
+const STATIC = { '/': 'index.html', '/index.html': 'index.html', '/manifest.webmanifest': 'manifest.webmanifest', '/icon.svg': 'icon.svg', '/icon-light.svg': 'icon-light.svg', '/sw.js': 'sw.js', '/icon-180.webp': 'icon-180.webp', '/icon-512.webp': 'icon-512.webp' };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp' };
 
 function originOk(o) {
