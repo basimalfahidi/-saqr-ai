@@ -22,6 +22,9 @@ for (const route of ['chat', 'liveSearchRoute', 'imageGenerationRoute', 'agentPl
   if (!pattern.test(server)) throw new Error('Missing authentication gate: ' + route);
 }
 if (!html.includes('search.addEventListener')) throw new Error('Missing Studio tool search filter');
+if (!html.includes('function openL(el){if(!el)return;el.hidden=false;el.classList.remove("open");void el.offsetWidth;el.classList.add("open")}')) throw new Error('Settings sheets must open synchronously without animation-frame dependency');
+if (!html.includes('#ov{z-index:1300;pointer-events:none}#ov.open{pointer-events:auto}')) throw new Error('Settings sheet overlay must remain above the workspace and accept clicks');
+if (!html.includes('welcome-logo') || !html.includes('src="./icon.svg"')) throw new Error('Welcome screen must render the original falcon logo asset');
 const studioStart = html.indexOf('function toolsSheet(){');
 const studioEnd = html.indexOf('function ', studioStart + 20);
 const studioSource = html.slice(studioStart, studioEnd > studioStart ? studioEnd : html.length);
