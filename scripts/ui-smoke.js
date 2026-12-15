@@ -15,6 +15,7 @@ assert.match(html, /body\.saqr-menu-open #saqr-sidebar\{display:flex;transform:t
 assert.match(html, /body\.saqr-menu-open::before\{[^}]*pointer-events:none/, 'mobile backdrop must let taps pass through to sidebar actions');
 assert.match(html, /account:\(\)=>profileSheet\(\)/, 'profile action must check the live session instead of stale authUser state');
 
+assert.doesNotMatch(html, /\\.onclick\\s*=/, 'internal click handlers must use addEventListener');
 const actions = ['new', 'history', 'tools', 'saved', 'settings', 'account', 'about'];
 const calls = Object.create(null);
 const listeners = Object.create(null);
