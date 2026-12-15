@@ -1104,7 +1104,7 @@ async function run(text,files){
 function detectAutonomousIntent(value){
   const x=String(value||"").trim();
   if(!x)return null;
-  const hasVisualWord=/(?:صورة|صور|تصميم|رسمة|رسومات|خلفية|بوستر|ملصق|شعار بصري)/i.test(x);
+  const hasVisualWord=/(?:صورة|صور|تصميم|رسمة|رسومات|خلفية|بوستر|ملصق|شعار)/i.test(x);
   const asksForVisual=/(?:أبي|ابي|أبغى|ابغى|أريد|ودي|سو[ّي]|أنشئ|انشئ|اصنع|ارسم|صمّم|صمم|ولّد|ولد|ابتكر|توليد|سوي|جهّز|جهز|اعمل|سوّ|ابغاك)/i.test(x);
   const isVisualAnalysis=/(?:حلل|حلّل|اشرح|صف|اوصف|اقرأ|ترجم|استخرج|وش في|ماذا في|ما الذي في)/i.test(x);
   if(hasVisualWord&&asksForVisual&&!isVisualAnalysis){
