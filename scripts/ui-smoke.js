@@ -128,7 +128,7 @@ const mdContext = { URL, esc: value => String(value).replace(/[&<>"]/g,c=>({'&':
 vm.createContext(mdContext);
 vm.runInContext(html.slice(mdStart, mdEnd) + '; globalThis.__md = md;', mdContext, { timeout: 1000 });
 const safeLink = mdContext.__md('[مصدر](https://example.com/path)');
-assert.match(safeLink, /href="https:\\/\\/example\\.com\\/path"/, 'HTTPS markdown links should render');
+assert.ok(safeLink.includes('href="https://example.com/path"'), 'HTTPS markdown links should render');
 assert.doesNotMatch(mdContext.__md('[خطر](javascript:alert(1))'), /href=/i, 'javascript: URLs must never become links');
 assert.doesNotMatch(mdContext.__md('[خطر](data:text/html,boom)'), /href=/i, 'data: URLs must never become links');
 
