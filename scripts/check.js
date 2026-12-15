@@ -93,6 +93,7 @@ if (!html.includes('updateViaCache:"none"')) throw new Error('Service worker upd
 if (!html.includes("code:'auth'") || !html.includes('تعذّر التحقق من جلسة الدخول')) throw new Error('Chat must distinguish authentication failures from network failures');
 if (!html.includes("typeof r.body.getReader==='function'") || !html.includes("consume(await r.text())")) throw new Error('Chat streaming must support browsers without ReadableStream readers');
 if (!html.includes("chunk.replace(/\\r\\n/g,'\\n')")) throw new Error('Chat SSE parser must normalize CRLF line endings');
+if (!html.includes("buf.indexOf('\\n\\n')") || html.includes("buf.indexOf('\\\\n\\\\n')")) throw new Error('Chat SSE parser must split actual newline-delimited events');
 if (!html.includes('خادم صقر؛ قد تكون المشكلة من الخادم أو الاتصال')) throw new Error('Network errors must not falsely claim the device is offline');
 
 if (!html.includes('function memoryTerms(value)') || !html.includes('function relevantMemory(limit=8)')) throw new Error('Missing relevance-based memory retrieval');
