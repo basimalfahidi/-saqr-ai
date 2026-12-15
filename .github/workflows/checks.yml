@@ -14,5 +14,11 @@ jobs:
           node-version: 20
       - run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: actions/upload-artifact@v4
+        with:
+          name: saqr-package-lock
+          path: package-lock.json
+          if-no-files-found: error
+          retention-days: 7
       - run: npm test
       - run: node --check agent/runner.mjs
