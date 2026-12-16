@@ -611,13 +611,18 @@ async function liveSearchRoute(req, res) {
   try { b = JSON.parse(await readBody(req)); } catch { return send(res, 400, { error: 'طلب البحث غير صالح' }); }
   const q = typeof (b && b.query) === 'string' ? b.query.trim() : '';
   if (!q || q.length > 1200) return send(res, 400, { error: 'اكتب عبارة بحث واضحة (حتى 1200 حرف)' });
+  // Preserve recent conversation context so a short follow-up search still has a clear subject.
+  const context = Array.isArray(b.context) ? b.context.slice(-8)
+    .filter(m => m && ['user', 'assistant'].includes(m.role) && typeof m.content === 'string')
+    .map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content.slice(0, 4000) }] }))
+    : [];
   if (!GEMINI_KEY) return send(res, 503, { error: 'البحث المباشر يحتاج GEMINI_API_KEY على الخادم' });
   try {
     const r = await fetch(gUrl('generateContent'), {
       method: 'POST', signal: AbortSignal.timeout(60000), headers: gHeaders(),
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SAQR_SYSTEM + ' أنت الآن تجري بحثاً مباشراً على الويب. لخّص أحدث المعلومات المتاحة بالعربية السعودية، وميّز الحقائق عن الاستنتاجات، ولا تخترع مصادر أو روابط.' }] },
-        contents: [{ role: 'user', parts: [{ text: 'ابحث في الويب عن: ' + q + '\\nقدّم خلاصة واضحة، ثم اذكر أهم المصادر التي أعادها محرك البحث.' }] }],
+        systemInstruction: { parts: [{ text: SAQR_SYSTEM + ' أنت الآن تجري بحثاً مباشراً على الويب. استخدم سياق المحادثة لفهم الإحالات والأسئلة المختصرة، لكن اجعل طلب البحث الأخير هو المطلوب الأساسي. لخّص أحدث المعلومات المتاحة بالعربية السعودية، وميّز الحقائق عن الاستنتاجات، ولا تخترع مصادر أو روابط.' }] },
+        contents: [...context, { role: 'user', parts: [{ text: 'ابحث في الويب عن: ' + q + '\\nقدّم خلاصة واضحة مرتبطة بسياق المحادثة، ثم اذكر أهم المصادر التي أعادها محرك البحث.' }] }],
         tools: [{ google_search: {} }]
       })
     });
