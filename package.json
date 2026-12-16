@@ -7,7 +7,7 @@
     "start": "node server.js",
     "check": "node scripts/check.js",
     "smoke": "node scripts/smoke.js",
-    "test": "npm run check && npm run provider-test && npm run provider-errors-test && npm run security-test && npm run quota-test && npm run ui-smoke && npm run agent-test && npm run intelligence-test && npm run presentation-test && npm run search-engine-test && npm run knowledge-test && npm run knowledge-store-test && npm run crawler-policy-test && npm run storage-test && npm run runtime-integration-test && npm run smoke",
+    "test": "npm run check && npm run provider-test && npm run provider-errors-test && npm run security-test && npm run quota-test && npm run ui-smoke && npm run agent-test && npm run intelligence-test && npm run presentation-test && npm run search-engine-test && npm run knowledge-test && npm run knowledge-store-test && npm run supabase-snapshot-test && npm run crawler-policy-test && npm run storage-test && npm run runtime-integration-test && npm run smoke",
     "ui-smoke": "node scripts/ui-smoke.js",
     "agent-test": "node scripts/agent.test.js",
     "intelligence-test": "node scripts/intelligence.test.js",
@@ -27,7 +27,8 @@
     "fetcher-test": "node engine/crawler/fetcher.test.js",
     "knowledge-store-test": "node engine/storage/knowledge-store.test.js",
     "saqr-engine": "node scripts/saqr-engine.js",
-    "runtime-integration-test": "node engine/runtime.integration.test.js"
+    "runtime-integration-test": "node engine/runtime.integration.test.js",
+    "supabase-snapshot-test": "node engine/storage/supabase-store.test.js"
   },
   "engines": {
     "node": ">=22 <23"
