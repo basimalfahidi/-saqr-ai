@@ -302,7 +302,7 @@ async function storageRequest(token, method, endpoint, body, extraHeaders) {
 async function workspaceCreate(req, res) {
   const auth = await requireApiUser(req, res); if (!auth) return;
   if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
-  if (limited(auth.user.id, getIp(req))) return send(res, 429, { error: 'وصلت الحد اليومي. ارجع بكرة 🦅' });
+  if (await enforceDailyQuota(auth, res)) return;
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return send(res, 503, { error: 'التخزين السحابي غير مهيأ' });
   return send(res, 201, { ok: true, workspace_id: crypto.randomUUID(), permanent: true, limits: { files: WORK_MAX_FILES, total_bytes: WORK_MAX_BYTES } });
 }
@@ -433,7 +433,7 @@ async function triggerCodingAgent(req, res) {
   if (!auth) return;
   if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
   if (!SAQR_AGENT_OWNER_USER_ID || auth.user.id !== SAQR_AGENT_OWNER_USER_ID) return send(res, 403, { error: 'وكيل تطوير صقر متاح لمالك التطبيق فقط' });
-  if (limited(auth.user.id, getIp(req))) return send(res, 429, { error: 'وصلت الحد اليومي. ارجع بكرة 🦅' });
+  if (await enforceDailyQuota(auth, res)) return;
   if (!SAQR_AGENT_GITHUB_TOKEN) return send(res, 503, { error: 'ربط وكيل البرمجة غير مكتمل على الخادم' });
   let body;
   try { body = JSON.parse(await readBody(req)); }
@@ -477,7 +477,7 @@ async function agentRun(req, res) {
   const auth = await requireApiUser(req, res);
   if (!auth) return;
   if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
-  if (limited(auth.user.id, getIp(req))) return send(res, 429, { error: 'وصلت الحد اليومي. ارجع بكرة 🦅' });
+  if (await enforceDailyQuota(auth, res)) return;
   let b;
   try { b = JSON.parse(await readBody(req)); } catch (e) { return send(res, e.message === 'big' ? 413 : 400, { error: 'طلب غير صالح' }); }
   if (!b || typeof b.task !== 'string' || !b.task.trim() || b.task.length > 5000) return send(res, 400, { error: 'اكتب المهمة بوضوح (حتى 5000 حرف)' });
@@ -588,8 +588,7 @@ async function agentPlan(req, res) {
   const auth = await requireApiUser(req, res);
   if (!auth) return;
   if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
-  const ip = getIp(req);
-  if (limited(auth.user.id, ip)) return send(res, 429, { error: 'وصلت الحد اليومي. ارجع بكرة 🦅' });
+  if (await enforceDailyQuota(auth, res)) return;
   let b;
   try { b = JSON.parse(await readBody(req)); } catch (e) { return send(res, e.message === 'big' ? 413 : 400, { error: 'طلب غير صالح' }); }
   if (!b || typeof b.task !== 'string' || !b.task.trim() || b.task.length > 5000) return send(res, 400, { error: 'اكتب المهمة بوضوح (حتى 5000 حرف)' });
@@ -616,8 +615,7 @@ async function liveSearchRoute(req, res) {
   const auth = await requireApiUser(req, res);
   if (!auth) return;
   if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
-  const ip = getIp(req);
-  if (limited(auth.user.id, ip)) return send(res, 429, { error: 'وصلت الحد اليومي. ارجع بكرة 🦅' });
+  if (await enforceDailyQuota(auth, res)) return;
   let b;
   try { b = JSON.parse(await readBody(req)); } catch { return send(res, 400, { error: 'طلب البحث غير صالح' }); }
   const q = typeof (b && b.query) === 'string' ? b.query.trim() : '';
@@ -708,8 +706,7 @@ async function imageGenerationRoute(req, res) {
   const auth = await requireApiUser(req, res);
   if (!auth) return;
   if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
-  const ip = getIp(req);
-  if (limited(auth.user.id, ip)) return send(res, 429, { error: 'وصلت الحد اليومي. ارجع بكرة 🦅' });
+  if (await enforceDailyQuota(auth, res)) return;
   let b;
   try { b = JSON.parse(await readBody(req)); } catch (e) { return send(res, e.message === 'big' ? 413 : 400, { error: 'طلب إنشاء الصورة غير صالح' }); }
   const prompt = typeof (b && b.prompt) === 'string' ? b.prompt.trim() : '';
@@ -760,8 +757,7 @@ async function chat(req, res) {
   const auth = await requireApiUser(req, res);
   if (!auth) return;
   if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
-  const ip = getIp(req);
-  if (limited(auth.user.id, ip)) return send(res, 429, { error: 'وصلت الحد اليومي. ارجع بكرة 🦅' });
+  if (await enforceDailyQuota(auth, res)) return;
   let b;
   try { b = JSON.parse(await readBody(req)); } catch (e) { res.setHeader('connection', 'close'); return send(res, e.message === 'big' ? 413 : 400, { error: e.message === 'big' ? 'الطلب كبير جداً' : 'طلب غير صالح' }); }
   const bad = validate(b);
@@ -870,7 +866,13 @@ http.createServer(async (req, res) => {
   if (req.method === 'GET' && url.pathname === '/api/usage') {
     const auth = await requireApiUser(req, res);
     if (!auth) return;
-    return send(res, 200, { used: limiter.getUsed(auth.user.id, getIp(req)), limit: LIMIT });
+    try {
+      const quota = await quotaClient.get(auth.token);
+      return send(res, 200, { used: quota.used, limit: quota.limit, resets_at: quota.resetsAt });
+    } catch (error) {
+      console.error('daily quota read failed:', error.status || error.message);
+      return send(res, 503, { error: 'تعذر قراءة حد الاستخدام الآن.' });
+    }
   }
   if (req.method !== 'GET') return send(res, 405, { error: 'غير مسموح' });
   const name = STATIC[url.pathname];
