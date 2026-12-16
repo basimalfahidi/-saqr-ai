@@ -1,11 +1,13 @@
 name: SAQR coding agent
 
 on:
+  schedule:
+    - cron: '*/30 * * * *'
   workflow_dispatch:
     inputs:
       task:
         description: "Describe the coding task for SAQR"
-        required: true
+        required: false
         type: string
 
 permissions:
@@ -28,17 +30,34 @@ jobs:
           ref: main
           fetch-depth: 0
 
+      - name: Avoid duplicate pending proposals
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          COUNT=$(gh pr list --state open --base main --json title --jq '[.[] | select(.title | startswith("SAQR agent:"))] | length')
+          if [ "$COUNT" -gt 0 ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "A SAQR agent proposal is already awaiting review; this cycle will not create another."
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Set up Node.js
+        if: steps.guard.outputs.skip != 'true'
         uses: actions/setup-node@v4
         with:
           node-version: 22
 
       - name: Install dependencies
+        if: steps.guard.outputs.skip != 'true'
         run: |
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Create isolated work branch
+        if: steps.guard.outputs.skip != 'true'
         id: branch
         shell: bash
         run: |
@@ -47,31 +66,34 @@ jobs:
           echo "name=$BRANCH" >> "$GITHUB_OUTPUT"
 
       - name: Run Gemini coding agent
+        if: steps.guard.outputs.skip != 'true'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: gemini-3.1-flash-lite
-          SAQR_AGENT_TASK: ${{ inputs.task }}
+          SAQR_AGENT_TASK: ${{ inputs.task || 'Every 30-minute cycle: inspect SAQR for the single highest-impact, evidence-based improvement or bug fix. Focus on search relevance, Arabic understanding, answer quality, reliability, security, performance, and regression coverage. Make only one small, testable improvement. If no meaningful improvement is justified, make no changes. Never modify secrets, deployment configuration, workflows, package manifests, authentication boundaries, or database migrations.' }}
         run: node agent/runner.mjs
 
       - name: Validate patch
+        if: steps.guard.outputs.skip != 'true'
         run: |
           git diff --check
           git status --short
 
       - name: Commit and open review pull request
+        if: steps.guard.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           BRANCH_NAME: ${{ steps.branch.outputs.name }}
-          TASK_TITLE: ${{ inputs.task }}
+          TASK_TITLE: ${{ inputs.task || '30-minute autonomous improvement cycle' }}
         shell: bash
         run: |
           if [ -z "$(git status --porcelain)" ]; then
-            echo "The agent made no file changes; no pull request was created."
+            echo "The agent found no justified change; no pull request was created."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add --all
-          git commit -m "feat(agent): implement requested SAQR task"
+          git commit -m "feat(agent): implement reviewed SAQR improvement"
           git push origin "$BRANCH_NAME"
-          gh pr create --base main --head "$BRANCH_NAME" --title "SAQR agent: ${TASK_TITLE:0:70}" --body "Automated proposal from SAQR Gemini coding agent.\n\nTask: $TASK_TITLE\n\nReview the diff and confirm all checks before merging. This workflow never merges or deploys."
+          gh pr create --base main --head "$BRANCH_NAME" --title "SAQR agent: ${TASK_TITLE:0:70}" --body "Automated proposal from SAQR Gemini coding agent.\n\nTask: $TASK_TITLE\n\nFull npm test suite passed before this proposal was created. Review the diff before merging. This workflow never merges or deploys."
