@@ -89,6 +89,7 @@ class SupabaseSnapshotStore {
       updated_at: row.updated_at,
       citation: row.url ? '[' + String(row.title || 'المصدر').replace(/[\[\]]/g, '') + '](' + row.url + ')' : String(row.title || 'المصدر')
     }));
-  }}
+  }
+}
 
 module.exports = { SupabaseSnapshotStore, MAX_BYTES };
