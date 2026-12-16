@@ -111,11 +111,22 @@ function buildIntelligenceContext(messages, options = {}) {
 }
 
 function shouldAutoSearch(value) {
-  const text = normalize(value).replace(/\s+/g, ' ').trim();
+  const text = normalize(value).trim();
   if (!text) return false;
-  // Follow-up commands are not live-search requests by themselves.
-  if (/(?:^|[^\p{L}])(?:كمل|تابع|استأنف)(?:$|[^\p{L}])/.test(text) && /اخر خطوه|الخطوه السابقه/.test(text)) return false;
-  return /ابحث|بحث في الانترنت|بحث مباشر|(?:اخر|احدث)\s*(?:الاخبار|الخبر|تحديث|تحديثات|المستجدات)|(?:الاخبار|اخبار)\s*(?:اليوم|الان)|(?:اليوم|الان)\s*(?:عن|في)\s*(?:الاخبار|الطقس|الاسعار|النتائج)|سعر\s*(?:اليوم|الذهب|النفط|الصرف)|سعر\s*صرف|الاسعار\s*(?:الحاليه|اليوم)|الطقس(?:\s*(?:اليوم|غدا|الان))?|نتائج\s*(?:المباريات|الانتخابات)|موعد\s*(?:المباراه|المباراة)|متى\s*(?:ينزل|يصدر)|اصدار\s*جديد|نسخه\s*جديده/.test(text);
+
+  // Explicit requests always use live search.
+  if (/ابحث|بحث في الانترنت|بحث مباشر|دور لي|دور عن|فتش|تحقق من|تاكد من|قارن لي|هات مصادر|مصادر حديثه/.test(text)) return true;
+
+  // Do not mistake ordinary continuation or writing requests for research.
+  if (/^(?:كمل|كمّل|تابع|استأنف|اكتب لي|اكتب|صغ لي|صمم لي)/.test(text) &&
+      /اخر خطوه|الخطوه السابقه|رساله|جدول/.test(text)) return false;
+
+  const fresh = /اخر|احدث|جديد|حديث|حالي|مستجد|اليوم|الان|حاليا|هذا الاسبوع|هذا الشهر/.test(text);
+  const volatile = /خبر|اخبار|تطور|سعر|اسعار|تكلفه|طقس|مباراه|مباريات|نتيجه|نتائج|اسهم|بورصه|صرف|دولار|ذهب|نفط|اصدار|تحديث|قرار|انتخابات|وزير|وزاره|تقنيه|ذكاء اصطناعي/.test(text);
+
+  // Some subjects are inherently time-sensitive even without the word "today".
+  const inherentlyCurrent = /كم سعر|سعر الذهب|سعر النفط|سعر الصرف|الطقس|حاله الطقس|من فاز|نتيجه المباراه|نتائج المباريات/.test(text);
+  return inherentlyCurrent || (fresh && volatile);
 }
 
 module.exports = { buildIntelligenceContext, getIntelligenceProfileCount: () => catalog.length, shouldAutoSearch };
