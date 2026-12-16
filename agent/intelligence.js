@@ -117,6 +117,9 @@ function shouldAutoSearch(value, history = []) {
   // Explicit requests always use live search.
   if (/ابحث|بحث في الانترنت|بحث مباشر|دور لي|دور عن|فتش|تحقق من|تاكد من|قارن لي|هات مصادر|مصادر حديثه/.test(text)) return true;
 
+  // Greetings and short social replies must never trigger an automatic web search.
+  if (/^(?:السلام عليكم|وعليكم السلام|هلا(?: والله)?|مرحبا|مرحباً|اهلا|أهلاً|صباح الخير|مساء الخير|كيف الحال)(?:[\s،,.!؟]*)$/.test(text)) return false;
+
   // A short follow-up can inherit the subject of a recent, sourced search.
   const recent = (Array.isArray(history) ? history.slice(-5) : [])
     .map(message => message && typeof message.content === 'string' ? message.content : '')
