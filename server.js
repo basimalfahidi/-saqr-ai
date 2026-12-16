@@ -784,7 +784,20 @@ async function chat(req, res) {
         })
       });
       let data = {}; try { data = await response.json(); } catch {}
-      if (!response.ok) throw new UpstreamError('gemini grounded search ' + response.status, response.status);
+      if (!response.ok) {
+        if (response.status === 429) {
+          // Google Search grounding has its own quota. Preserve ordinary chat when
+          // that quota is exhausted, but never claim that a live search occurred.
+          const fallbackAnswer = await callGemini(msgs, systemText);
+          const notice = 'انتهت حصة البحث المباشر مؤقتاً؛ هذه إجابة من نموذج صقر دون بحث حي.';
+          if (b.stream) {
+            res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache, no-transform', 'x-accel-buffering': 'no' });
+            sse(res, { t: fallbackAnswer + '\\n\\n' + notice }); sse(res, { done: true }); return res.end();
+          }
+          return send(res, 200, { text: fallbackAnswer, model: GEMINI_MODEL, searched: false, fallback: true, notice });
+        }
+        throw new UpstreamError('gemini grounded search ' + response.status, response.status);
+      }
       let answer = textOf(data).trim();
       const metadata = data.candidates && data.candidates[0] && data.candidates[0].groundingMetadata;
       const sources = metadata && Array.isArray(metadata.groundingChunks) ? metadata.groundingChunks
