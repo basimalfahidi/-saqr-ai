@@ -8,6 +8,9 @@ assert.deepEqual(detectCapability('اجمع الأرقام 125 و275'), { id: 'd
 assert.deepEqual(detectCapability('احسب المتوسط للأرقام 10 و20 و30'), { id: 'data.average', input: { numbers: [10, 20, 30] } });
 assert.deepEqual(detectCapability('أوجد أكبر وأصغر قيمة: 4 و9 و2'), { id: 'data.min-max', input: { numbers: [4, 9, 2] } });
 assert.equal(detectCapability('طبّع النص: إختبار محرك صقر').id, 'text.normalize-arabic');
+assert.equal(detectCapability('احسب عدد الكلمات: صقر محرك ذكي').input.text, 'صقر محرك ذكي');
+assert.equal(detectCapability('استخرج الكلمات المفتاحية: الذكاء الاصطناعي ومحرك البحث').id, 'text.extract-keywords');
+assert.deepEqual(detectCapability('قارن التشابه بين النصين: صقر ذكي || محرك صقر'), { id: 'text.similarity-jaccard', input: { left: 'صقر ذكي', right: 'محرك صقر' } });
 assert.equal(detectCapability('اشرح لي الذكاء الاصطناعي'), null);
 assert.equal(detectCapability('اجمع الأرقام'), null);
 
@@ -23,6 +26,11 @@ assert.equal(detectCapability('اجمع الأرقام'), null);
   const realNormalize = await executeChatCapability('طبّع النص: إختبار محرك صقر', realService);
   assert.equal(realNormalize.ok, true);
   assert.equal(typeof realNormalize.output.text, 'string');
+  const realKeywords = await executeChatCapability('استخرج الكلمات المفتاحية: الذكاء الاصطناعي ومحرك البحث', realService);
+  assert.equal(realKeywords.ok, true);
+  const realSimilarity = await executeChatCapability('قارن التشابه بين النصين: صقر ذكي || محرك صقر', realService);
+  assert.equal(realSimilarity.ok, true);
+  assert.equal(typeof realSimilarity.output.score, 'number');
 
   const calls = [];
   const service = {
