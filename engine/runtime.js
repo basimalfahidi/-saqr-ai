@@ -28,7 +28,7 @@ class SaqrEngine {
     if (!this.loaded) await this.load();
     const result = await crawl(url, { ...options, knowledgeEngine: this.knowledge });
     if (result.indexed) await this.save();
-    return { startUrl: result.startUrl, visited: result.visited, indexed: result.indexed, sources: this.knowledge.sourceCount, chunks: this.knowledge.chunkCount };
+    return { startUrl: result.startUrl, visited: result.visited, fetched: result.fetched, indexed: result.indexed, sources: this.knowledge.sourceCount, chunks: this.knowledge.chunkCount, diagnostics: result.diagnostics };
   }
 
   async search(query, options = {}) {
