@@ -10,6 +10,7 @@ const { buildIntelligenceContext, shouldAutoSearch } = require('./agent/intellig
 const { createProviderRegistry, selectProvider } = require('./lib/provider-routing');
 const { toPublicProviderError } = require('./lib/provider-errors');
 const { SaqrEngine } = require('./engine/runtime');
+const { SupabaseSnapshotStore } = require('./engine/storage/supabase-store');
 
 const PORT = process.env.PORT || 3000;
 const LIMIT = +process.env.DAILY_LIMIT || 40;
@@ -619,8 +620,13 @@ async function agentPlan(req, res) {
   }
 }
 
-let saqrEngineInstance = null;
-let saqrEngineLoad = null;
+function createUserSaqrEngine(auth) {
+  const store = new SupabaseSnapshotStore({
+    url: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY,
+    accessToken: auth.token, userId: auth.user.id
+  });
+  return new SaqrEngine({ store });
+}
 
 async function saqrNativeSearchRoute(req, res) {
   const auth = await requireApiUser(req, res);
@@ -632,37 +638,44 @@ async function saqrNativeSearchRoute(req, res) {
   catch (error) { return send(res, error.message === 'big' ? 413 : 400, { error: 'طلب البحث غير صالح' }); }
   const query = typeof (body && body.query) === 'string' ? body.query.trim() : '';
   if (!query || query.length > 500) return send(res, 400, { error: 'اكتب عبارة بحث من 1 إلى 500 حرف' });
-  const storageDirectory = process.env.SAQR_DATA_DIR;
-  if (!storageDirectory) return send(res, 503, {
-    error: 'محرك صقر المحلي غير مفعّل على الخادم. يلزم ربط مساحة تخزين دائمة عبر SAQR_DATA_DIR قبل إتاحة فهرس البحث للمستخدمين.',
-    engine: 'saqr-native-bm25', available: false
-  });
   try {
-    if (!saqrEngineInstance) {
-      if (!saqrEngineLoad) {
-        saqrEngineLoad = (async () => {
-          const engine = new SaqrEngine({ storageDirectory: path.resolve(storageDirectory) });
-          await engine.load();
-          saqrEngineInstance = engine;
-        })();
-      }
-      await saqrEngineLoad;
-    }
+    const engine = createUserSaqrEngine(auth);
+    const loaded = await engine.load();
     const limit = Number.isInteger(body.limit) ? Math.max(1, Math.min(20, body.limit)) : 10;
-    const results = await saqrEngineInstance.search(query, { limit });
+    const results = await engine.search(query, { limit });
     return send(res, 200, {
-      ok: true, engine: 'saqr-native-bm25', query, count: results.length,
-      indexed_sources: saqrEngineInstance.knowledge.sourceCount,
-      indexed_chunks: saqrEngineInstance.knowledge.chunkCount,
+      ok: true, engine: 'saqr-native-bm25', persistent: true, query, count: results.length,
+      indexed_sources: loaded.sources, indexed_chunks: loaded.chunks,
       results: results.map(item => ({
         title: item.title, url: item.url, snippet: item.snippet,
         score: item.score, citation: item.citation, source_id: item.source_id
       }))
     });
   } catch (error) {
-    saqrEngineLoad = null;
     console.error('SAQR native search:', error.message);
-    return send(res, 503, { error: 'تعذّر تحميل فهرس محرك صقر. راجع سلامة ملف المعرفة ومساحة التخزين.' });
+    return send(res, 503, { error: 'تعذّر تحميل فهرس صقر الدائم. تحقق من اتصال قاعدة البيانات وحجم الفهرس.' });
+  }
+}
+
+async function saqrNativeSnapshotRoute(req, res) {
+  const auth = await requireApiUser(req, res);
+  if (!auth) return;
+  if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
+  if (await enforceDailyQuota(auth, res)) return;
+  let body;
+  try { body = JSON.parse(await readBody(req)); }
+  catch (error) { return send(res, error.message === 'big' ? 413 : 400, { error: 'ملف الفهرس غير صالح أو كبير جداً' }); }
+  if (!body || !body.snapshot) return send(res, 400, { error: 'أرسل snapshot صالحاً' });
+  try {
+    const engine = createUserSaqrEngine(auth);
+    engine.knowledge.import(body.snapshot);
+    engine.loaded = true;
+    const saved = await engine.save();
+    return send(res, 200, { ok: true, persistent: true, ...saved });
+  } catch (error) {
+    const tooLarge = /5 MB|size|large/i.test(error.message);
+    console.error('SAQR snapshot save:', error.message);
+    return send(res, tooLarge ? 413 : 400, { error: tooLarge ? 'حجم الفهرس يتجاوز 5 ميجابايت حالياً' : 'تعذّر حفظ فهرس صقر. تحقق من بنية ملف الفهرس.' });
   }
 }
 
@@ -925,6 +938,7 @@ http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
   if (url.pathname === '/api/account/me' || url.pathname === '/api/account/data' || url.pathname === '/api/account/diagnostics' || url.pathname === '/api/conversations' || /^\/api\/conversations\/[0-9a-f-]{36}\/messages$/i.test(url.pathname)) return accountRoute(req, res, url);
   if (req.method === 'POST' && url.pathname === '/api/engine/search') return saqrNativeSearchRoute(req, res);
+  if (req.method === 'POST' && url.pathname === '/api/engine/snapshot') return saqrNativeSnapshotRoute(req, res);
   if (req.method === 'POST' && url.pathname === '/api/search') return liveSearchRoute(req, res);
   if (req.method === 'POST' && url.pathname === '/api/images/generate') return imageGenerationRoute(req, res);
   if (req.method === 'POST' && url.pathname === '/api/chat') return chat(req, res);
