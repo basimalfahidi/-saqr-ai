@@ -1,0 +1,33 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const { SaqrSearchIndex } = require('./index');
+const { normalizeArabic, tokenize } = require('./tokenize');
+
+function run() {
+  assert.equal(normalizeArabic('إِنَّ الْعَرَبِيَّةَ'), 'ان العربيه');
+  assert.deepEqual(tokenize('ما هو محرك البحث في صقر؟'), ['محرك', 'البحث', 'صقر']);
+
+  const index = new SaqrSearchIndex();
+  index.add({ id: 'a', title: 'محرك بحث صقر', text: 'محرك بحث عربي يفهرس الصفحات ويسترجع النتائج', url: 'https://saqr.example/a' });
+  index.add({ id: 'b', title: 'الطقس', text: 'معلومات عن الطقس ودرجات الحرارة' });
+  const results = index.search('محرك بحث عربي');
+  assert.equal(results[0].id, 'a');
+  assert.ok(results[0].score > 0);
+  assert.equal(index.search('مصطلح غير موجود').length, 0);
+
+  index.add({ id: 'a', title: 'مستند محدث', text: 'محتوى جديد عن الفهرسة' });
+  assert.equal(index.search('محرك بحث عربي').length, 0);
+  assert.equal(index.search('الفهرسة')[0].id, 'a');
+  assert.equal(index.remove('b'), true);
+  assert.equal(index.remove('missing'), false);
+
+  const restored = new SaqrSearchIndex();
+  assert.equal(restored.import(index.export()), 1);
+  assert.equal(restored.search('مستند محدث')[0].id, 'a');
+  assert.throws(() => restored.import({ version: 99, documents: [] }), /Unsupported/);
+
+  console.log('SAQR native search index tests passed');
+}
+
+run();
