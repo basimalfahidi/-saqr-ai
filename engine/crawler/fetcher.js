@@ -36,7 +36,12 @@ function requestOnce(url, address, options) {
       protocol: url.protocol, hostname: url.hostname, port: url.port || undefined,
       method: 'GET', path: url.pathname + url.search,
       headers: { 'user-agent': options.userAgent, accept: 'text/html,text/plain;q=0.9,*/*;q=0.1', 'accept-encoding': 'identity', connection: 'close' },
-      lookup: (_hostname, _opts, callback) => callback(null, address, 4),
+      lookup: (_hostname, lookupOptions, callback) => {
+        // Node may request all DNS answers when autoSelectFamily is enabled.
+        // Return the pinned address in the matching callback shape.
+        if (lookupOptions && lookupOptions.all) callback(null, [{ address, family: 4 }]);
+        else callback(null, address, 4);
+      },
       timeout: options.timeoutMs
     }, res => {
       const chunks = [];
