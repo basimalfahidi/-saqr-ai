@@ -5,7 +5,7 @@ const http = require('http'), fs = require('fs'), path = require('path'), crypto
 const mammoth = require('mammoth');
 const { createOfficeArtifact, MIME: OFFICE_MIME } = require('./agent/documents');
 const { createDailyLimiter, getTrustedClientIp, verifySupabaseBearer } = require('./lib/security');
-const { buildIntelligenceContext } = require('./agent/intelligence');
+const { buildIntelligenceContext, shouldAutoSearch } = require('./agent/intelligence');
 
 const PORT = process.env.PORT || 3000;
 const LIMIT = +process.env.DAILY_LIMIT || 40;
@@ -763,6 +763,33 @@ async function chat(req, res) {
   const intelligenceContext = buildIntelligenceContext(msgs);
   const systemText = SAQR_SYSTEM + '\n\n' + intelligenceContext;
   try {
+    const latestUser = [...msgs].reverse().find(message => message.role === 'user');
+    const autoSearch = p === 'gemini' && latestUser && !(latestUser.files && latestUser.files.length) && shouldAutoSearch(latestUser.content);
+    if (autoSearch) {
+      const contents = JSON.parse(await geminiBody(msgs, systemText));
+      const response = await fetch(gUrl('generateContent'), {
+        method: 'POST', signal: AbortSignal.timeout(60000), headers: gHeaders(),
+        body: JSON.stringify({
+          ...contents,
+          tools: [{ google_search: {} }],
+          generationConfig: { maxOutputTokens: 4096 }
+        })
+      });
+      let data = {}; try { data = await response.json(); } catch {}
+      if (!response.ok) throw new UpstreamError('gemini grounded search ' + response.status, response.status);
+      let answer = textOf(data).trim();
+      const metadata = data.candidates && data.candidates[0] && data.candidates[0].groundingMetadata;
+      const sources = metadata && Array.isArray(metadata.groundingChunks) ? metadata.groundingChunks
+        .map(item => item && item.web).filter(item => item && item.uri)
+        .slice(0, 8).map(item => ({ title: item.title || item.uri, url: item.uri })) : [];
+      if (!answer) throw new UpstreamError('gemini grounded search: empty', 502);
+      if (sources.length) answer += '\\n\\nالمصادر:\\n' + sources.map(source => '- [' + source.title.replace(/[\\[\\]]/g, '') + '](' + source.url + ')').join('\\n');
+      if (b.stream) {
+        res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache, no-transform', 'x-accel-buffering': 'no' });
+        sse(res, { t: answer }); sse(res, { done: true }); return res.end();
+      }
+      return send(res, 200, { text: answer, model: GEMINI_MODEL, searched: true, sources });
+    }
     if (b.stream) return await streamChat(p, msgs, req, res, systemText);
     send(res, 200, { text: p === 'gemini' ? await callGemini(msgs, systemText) : await callClaude(msgs, systemText), model: p === 'gemini' ? GEMINI_MODEL : CLAUDE_MODEL });
   } catch (e) {
