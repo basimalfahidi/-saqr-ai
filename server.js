@@ -30,7 +30,7 @@ const PROVIDERS = createProviderRegistry({
   claude: { apiKey: CLAUDE_KEY, model: CLAUDE_MODEL, capabilities: { text: true, streaming: true } }
 });
 
-const MAX_BODY = 32 * 1024 * 1024;           // حجم الطلب الأقصى (بايت)
+const MAX_BODY = 120 * 1024 * 1024;          // يسمح بملفات فهرس صقر حتى 100 ميجابايت مع هامش JSON
 const MAX_FILE_CHARS = 6.5e6;   // مجموع base64 للمرفقات (تقريباً 4.8MB فعلية)
 const FILE_TYPES = { 'image/jpeg': b => b[0] === 0xFF && b[1] === 0xD8, 'image/png': b => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47,
   'image/webp': b => b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP', 'application/pdf': b => b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46,
@@ -675,7 +675,7 @@ async function saqrNativeSnapshotRoute(req, res) {
   } catch (error) {
     const tooLarge = /5 MB|size|large/i.test(error.message);
     console.error('SAQR snapshot save:', error.message);
-    return send(res, tooLarge ? 413 : 400, { error: tooLarge ? 'حجم الفهرس يتجاوز 5 ميجابايت حالياً' : 'تعذّر حفظ فهرس صقر. تحقق من بنية ملف الفهرس.' });
+    return send(res, tooLarge ? 413 : 400, { error: tooLarge ? 'حجم الفهرس يتجاوز 100 ميجابايت حالياً' : 'تعذّر حفظ فهرس صقر. تحقق من بنية ملف الفهرس.' });
   }
 }
 
