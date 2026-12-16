@@ -36,7 +36,7 @@ form.addEventListener('submit',async e=>{
  e.preventDefault();const query=q.value.trim();if(!query)return;
  go.disabled=true;status.textContent='جاري البحث في فهرس صقر…';results.replaceChildren();
  try{
-  const token=localStorage.getItem('saqr_access_token')||localStorage.getItem('sb-access-token')||'';
+  let token=localStorage.getItem('saqr_access_token')||'';\n  if(!token){for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(!key||!/^sb-.+-auth-token$/.test(key))continue;try{const session=JSON.parse(localStorage.getItem(key)||'{}');token=session.access_token||(session.currentSession&&session.currentSession.access_token)||'';if(token)break}catch{}}}
   const response=await fetch('/api/engine/search',{method:'POST',headers:{'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{})},body:JSON.stringify({query,limit:10})});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||'تعذّر تنفيذ البحث');
