@@ -110,4 +110,12 @@ function buildIntelligenceContext(messages, options = {}) {
     selected.slice(0, cap).map((rule, index) => (index + 1) + '. ' + rule.text).join('\n');
 }
 
-module.exports = { buildIntelligenceContext, getIntelligenceProfileCount: () => catalog.length };
+function shouldAutoSearch(value) {
+  const text = normalize(value);
+  if (!text.trim()) return false;
+  // Avoid treating conversational references such as "آخر خطوة" as a web query.
+  if (/\b(?:كمل|كمّل|تابع|استأنف)\b/.test(text) && /اخر خطوه|الخطوه السابقه/.test(text)) return false;
+  return /ابحث|بحث في الانترنت|بحث مباشر|اخر الاخبار|احدث الاخبار|الاخبار اليوم|اخبار اليوم|اخر تحديث|احدث تحديث|المستجدات|اليوم|الان|حالياً|حاليا|سعر اليوم|الاسعار الحاليه|سعر صرف|سعر الذهب|سعر النفط|الطقس|نتائج المباريات|موعد المباراة|موعد event|متى ينزل|اصدار جديد|نسخه جديده/.test(text);
+}
+
+module.exports = { buildIntelligenceContext, getIntelligenceProfileCount: () => catalog.length, shouldAutoSearch };
