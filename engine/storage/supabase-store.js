@@ -11,6 +11,22 @@ const KNOWLEDGE_STOP_WORDS = new Set([
   'اهم','أهم','معلومات','معلومة','المعلومات','المصادر','مصادر','مصدر','روابط','رابط',
   'اعطني','عطني','اعرض','اعرضلي','فضلا','رجاء','لو','سمحت','بخصوص','حول','بشأن','روابطها','ذكر','واشرح','ويذكر','واذكر'
 ]);
+function normalizeArabicMatchText(value) {
+  return String(value || '').normalize('NFKC').toLowerCase()
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+}
+
+function hasRelevantTitle(title, query) {
+  const queryTerms = normalizeArabicMatchText(query).split(/\s+/).filter(Boolean);
+  const titleTerms = new Set(normalizeArabicMatchText(title).split(/\s+/).filter(Boolean)
+    .map(term => term.startsWith('ال') && term.length > 3 ? term.slice(2) : term));
+  const matched = queryTerms.filter(term => titleTerms.has(term.startsWith('ال') && term.length > 3 ? term.slice(2) : term)).length;
+  return queryTerms.length > 0 && matched / queryTerms.length >= 0.5;
+}
+
 function buildKnowledgeSearchQuery(value) {
   const words = String(value || '').normalize('NFKC').toLowerCase()
     .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
@@ -106,7 +122,7 @@ class SupabaseSnapshotStore {
     const response = await this.fetchImpl(this.url + '/rest/v1/rpc/search_saqr_knowledge', {
       method: 'POST',
       headers: this.headers(),
-      body: JSON.stringify({ query_text: value, result_limit: limit }),
+      body: JSON.stringify({ query_text: value, result_limit: 12 }),
       signal: AbortSignal.timeout(10000)
     });
     if (!response.ok) throw new Error('Supabase knowledge search failed (' + response.status + ')');
@@ -117,12 +133,16 @@ class SupabaseSnapshotStore {
     for (const row of rows) {
       if (!row || !row.source_id || seen.has(row.source_id)) continue;
       seen.add(row.source_id);
+      const score = Number(row.score) || 0;
+      // A title match is strong evidence for short queries; otherwise require a
+      // stronger body score to suppress generic pages that mention the terms once.
+      if (!hasRelevantTitle(row.title, value) && score < 0.15) continue;
       results.push({
         source_id: row.source_id,
         title: row.title,
         url: row.url,
         snippet: row.snippet,
-        score: Number(row.score) || 0,
+        score,
         updated_at: row.updated_at,
         citation: row.url ? '[' + String(row.title || 'المصدر').replace(/[\\[\\]]/g, '') + '](' + row.url + ')' : String(row.title || 'المصدر')
       });

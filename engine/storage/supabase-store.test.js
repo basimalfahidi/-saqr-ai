@@ -16,11 +16,17 @@ const { SupabaseSnapshotStore, MAX_BYTES, buildKnowledgeSearchQuery } = require(
       }
       if (url.endsWith('/rpc/search_saqr_knowledge')) {
         return { ok: true, json: async () => [{
-          source_id: 'source-1', title: 'دليل صقر', url: 'https://example.org/guide',
-          snippet: 'معلومة عربية', score: 0.75, updated_at: '2026-12-16T00:00:00Z'
+          source_id: 'relevant-title', title: 'ذكاء اصطناعي - ويكيبيديا', url: 'https://example.org/ai',
+          snippet: 'معلومة عربية', score: 0.1, updated_at: '2026-12-16T00:00:00Z'
         }, {
-          source_id: 'source-1', title: 'دليل صقر', url: 'https://example.org/guide',
-          snippet: 'مقتطف مكرر', score: 0.5, updated_at: '2026-12-15T00:00:00Z'
+          source_id: 'generic-home', title: 'ويكيبيديا الموسوعة الحرة', url: 'https://example.org/',
+          snippet: 'ذكر عابر للموضوع', score: 0.1, updated_at: '2026-12-16T00:00:00Z'
+        }, {
+          source_id: 'generic-events', title: 'بوابة أحداث جارية', url: 'https://example.org/events',
+          snippet: 'ذكر عابر للموضوع', score: 0.1, updated_at: '2026-12-16T00:00:00Z'
+        }, {
+          source_id: 'strong-body', title: 'دليل متخصص', url: 'https://example.org/guide',
+          snippet: 'شرح موسع', score: 0.22, updated_at: '2026-12-16T00:00:00Z'
         }] };
       }
       if (url.endsWith('/rpc/get_saqr_knowledge_stats')) {
@@ -41,12 +47,13 @@ const { SupabaseSnapshotStore, MAX_BYTES, buildKnowledgeSearchQuery } = require(
   assert.deepEqual(JSON.parse(calls[0].options.body), { snapshot_data: snapshot });
 
   assert.equal(buildKnowledgeSearchQuery('ابحث في معرفتي المحفوظة عن الذكاء الاصطناعي، واشرح أهم المعلومات مع ذكر المصادر وروابطها.'), 'الذكاء الاصطناعي');
-  const results = await store.search('معلومة عربية', { limit: 4 });
-  assert.equal(results.length, 1);
-  assert.equal(results[0].source_id, 'source-1');
-  assert.equal(results[0].citation, '[دليل صقر](https://example.org/guide)');
+  const results = await store.search('ابحث في معرفتي المحفوظة عن الذكاء الاصطناعي، واشرح أهم المعلومات مع ذكر المصادر وروابطها.', { limit: 4 });
+  assert.equal(results.length, 2);
+  assert.deepEqual(results.map(item => item.source_id), ['relevant-title', 'strong-body']);
+  assert.equal(results[0].citation, '[ذكاء اصطناعي - ويكيبيديا](https://example.org/ai)');
   assert.ok(calls[1].url.endsWith('/rpc/search_saqr_knowledge'));
   assert.equal(calls[1].options.headers.authorization, 'Bearer user-jwt');
+  assert.equal(JSON.parse(calls[1].options.body).result_limit, 12);
 
   const stats = await store.stats();
   assert.deepEqual(stats, { sources: 7, chunks: 297 });
