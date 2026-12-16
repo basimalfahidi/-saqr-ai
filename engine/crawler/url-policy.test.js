@@ -8,11 +8,11 @@ async function run() {
   assert.equal(isPublicIpv4('8.8.8.8'), true);
   for (const address of ['127.0.0.1','10.1.2.3','172.16.0.1','192.168.1.1','169.254.1.1','100.64.0.1','224.0.0.1']) {
     assert.equal(isPublicIpv4(address), false, address);
+    await assert.rejects(validateCrawlUrl('http://' + address + '/'), /non-public/);
   }
 
   for (const url of [
-    'file:///etc/passwd', 'http://localhost/', 'http://127.0.0.1/',
-    'http://192.168.1.2/', 'http://user:pass@example.com/',
+    'file:///etc/passwd', 'http://localhost/', 'http://user:pass@example.com/',
     'http://example.com:8080/', 'http://service.internal/'
   ]) assert.throws(() => validateUrlShape(url), undefined, url);
 
