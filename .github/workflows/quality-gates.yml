@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   tests:
-    name: Tests (Node 20)
+    name: Tests (Node 22)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
