@@ -1,7 +1,7 @@
 {
-  "name": "saqr",
+  "name": "saqr-ai-1",
   "version": "3.0.1",
-  "description": "صقر - مساعد ذكي ووكيل مهام متعدد الخطوات مع مساحة ملفات خاصة وتصدير مستندات Office",
+  "description": "SAQR-AI-1 — محرك بحث وذكاء اصطناعي مستقل قيد التطوير",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
