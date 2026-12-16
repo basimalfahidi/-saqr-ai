@@ -11,7 +11,6 @@ const { createProviderRegistry, selectProvider } = require('./lib/provider-routi
 const { toPublicProviderError } = require('./lib/provider-errors');
 const { SaqrEngine } = require('./engine/runtime');
 const { SupabaseSnapshotStore } = require('./engine/storage/supabase-store');
-const { filterRelevantSources } = require('./lib/source-relevance');
 const { searchDuckDuckGo } = require('./lib/web-search');
 const { WORK_MAX_FILES, WORK_MAX_BYTES, WORK_MAX_FILE_BYTES, WORK_MAX_ARTIFACT_BYTES, validateWorkspaceUpload } = require('./lib/workspace-limits');
 
@@ -444,7 +443,7 @@ async function agentSearch(query) {
   const answer = textOf(j).trim();
   const meta = j.candidates && j.candidates[0] && j.candidates[0].groundingMetadata;
   const chunks = meta && Array.isArray(meta.groundingChunks) ? meta.groundingChunks : [];
-  const sources = filterRelevantSources(query, chunks.map(x => x.web).filter(x => x && typeof x.uri === 'string' && /^https:\/\//i.test(x.uri)).map(x => ({ title: String(x.title || x.uri).slice(0, 200), url: x.uri })), { limit: 8 });
+  const sources = chunks.map(x => x.web).filter(x => x && typeof x.uri === 'string' && /^https:\/\//i.test(x.uri)).slice(0, 8).map(x => ({ title: String(x.title || x.uri).slice(0, 200), url: x.uri }));
   if (!answer) throw new UpstreamError('agent search empty', 502);
   return { answer, sources };
 }
@@ -786,7 +785,7 @@ async function liveSearchRoute(req, res) {
     const answer = textOf(j).trim();
     const meta = j.candidates && j.candidates[0] && j.candidates[0].groundingMetadata;
     const chunks = meta && Array.isArray(meta.groundingChunks) ? meta.groundingChunks : [];
-    const sources = filterRelevantSources(q, chunks.map(x => x.web).filter(x => x && x.uri).map(x => ({ title: x.title || x.uri, url: x.uri })), { limit: 8 });
+    const sources = chunks.map(x => x.web).filter(x => x && x.uri).slice(0, 8).map(x => ({ title: x.title || x.uri, url: x.uri }));
     if (!answer) return send(res, 502, { error: 'ما وصلنا رد من البحث. جرّب صياغة ثانية.' });
     return send(res, 200, { ok: true, answer, sources, searched: true });
   } catch (e) {
@@ -984,9 +983,9 @@ async function chat(req, res) {
       if (!answer) throw new UpstreamError('gemini grounded search: empty', 502);
       answer += knowledgeCitationText;
       const metadata = data.candidates && data.candidates[0] && data.candidates[0].groundingMetadata;
-      const sources = metadata && Array.isArray(metadata.groundingChunks) ? filterRelevantSources(latestUser.content,
-        metadata.groundingChunks.map(item => item && item.web).filter(item => item && item.uri)
-          .map(item => ({ title: item.title || item.uri, url: item.uri })), { limit: 8 }) : [];
+      const sources = metadata && Array.isArray(metadata.groundingChunks) ? metadata.groundingChunks
+        .map(item => item && item.web).filter(item => item && item.uri)
+        .slice(0, 8).map(item => ({ title: item.title || item.uri, url: item.uri })) : [];
       if (sources.length) answer += '\n\nالمصادر:\n' + sources.map(source => '- [' + source.title.replace(/[\[\]]/g, '') + '](' + source.url + ')').join('\n');
       if (b.stream) {
         res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache, no-transform', 'x-accel-buffering': 'no' });
