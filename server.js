@@ -783,7 +783,7 @@ async function chat(req, res) {
         .map(item => item && item.web).filter(item => item && item.uri)
         .slice(0, 8).map(item => ({ title: item.title || item.uri, url: item.uri })) : [];
       if (!answer) throw new UpstreamError('gemini grounded search: empty', 502);
-      if (sources.length) answer += '\\n\\nالمصادر:\\n' + sources.map(source => '- [' + source.title.replace(/[\\[\\]]/g, '') + '](' + source.url + ')').join('\\n');
+      if (sources.length) answer += '\n\nالمصادر:\n' + sources.map(source => '- [' + source.title.replace(/[\[\]]/g, '') + '](' + source.url + ')').join('\n');
       if (b.stream) {
         res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache, no-transform', 'x-accel-buffering': 'no' });
         sse(res, { t: answer }); sse(res, { done: true }); return res.end();
