@@ -8,6 +8,10 @@ function run() {
   assert.equal(normalizeArabic('إِنَّ الْعَرَبِيَّةَ'), 'ان العربيه');
   assert.deepEqual(tokenize('ما هو محرك البحث في صقر؟'), ['محرك', 'البحث', 'صقر']);
 
+  // A caller-supplied stop-word list replaces the defaults and is normalized too.
+  assert.deepEqual(tokenize('في صقر محرك', { stopWords: ['صقر'] }), ['في', 'محرك']);
+  assert.deepEqual(tokenize('إلى صقر', { stopWords: ['صقر'] }), ['الي']);
+
   const index = new SaqrSearchIndex();
   index.add({ id: 'a', title: 'محرك بحث صقر', text: 'محرك بحث عربي يفهرس الصفحات ويسترجع النتائج', url: 'https://saqr.example/a' });
   index.add({ id: 'b', title: 'الطقس', text: 'معلومات عن الطقس ودرجات الحرارة' });
