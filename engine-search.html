@@ -25,14 +25,22 @@ button:disabled{opacity:.55;cursor:wait}
 <div class="brand"><b>SAQR</b> / AI-1</div>
 <h1>بحث صقر</h1><p class="sub">ابحث داخل المعرفة التي فهرسها محرك صقر</p>
 <form id="search"><input id="q" maxlength="500" autocomplete="off" placeholder="اكتب سؤالك أو كلمات البحث..." aria-label="عبارة البحث" required><button id="go">ابحث</button></form>
-<section class="crawl"><label for="site">أضف موقعاً إلى معرفة صقر (حتى 10 صفحات من نفس الموقع)</label><div class="crawl-row"><input id="site" type="url" placeholder="https://example.com" aria-label="رابط الموقع"><button id="crawl" type="button">افهرس الموقع</button></div></section>\n<div class="status" id="status" role="status">المعرفة محفوظة في قاعدة بيانات صقر لكل حساب، ويمكنك البحث فيها بعد الفهرسة.</div>
+<section class="crawl"><label for="site">أضف موقعاً إلى معرفة صقر (حتى 10 صفحات من نفس الموقع)</label><div class="crawl-row"><input id="site" type="url" placeholder="https://example.com" aria-label="رابط الموقع"><button id="crawl" type="button">افهرس الموقع</button></div></section>
+<div class="status" id="status" role="status">المعرفة محفوظة في قاعدة بيانات صقر لكل حساب، ويمكنك البحث فيها بعد الفهرسة.</div>
 <section id="results" aria-live="polite"></section>
 <p class="foot">SAQR-AI-1 · فهرس عربي محلي · النتائج مع مصادرها</p>
 </main>
 <script>
-const form=document.getElementById('search'),q=document.getElementById('q'),status=document.getElementById('status'),results=document.getElementById('results'),go=document.getElementById('go'),site=document.getElementById('site'),crawlButton=document.getElementById('crawl');\nfunction getToken(){let token=localStorage.getItem('saqr_access_token')||'';if(!token){for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(!key||!/^sb-.+-auth-token$/.test(key))continue;try{const session=JSON.parse(localStorage.getItem(key)||'{}');token=session.access_token||(session.currentSession&&session.currentSession.access_token)||'';if(token)break}catch{}}}return token;}
+const form=document.getElementById('search'),q=document.getElementById('q'),status=document.getElementById('status'),results=document.getElementById('results'),go=document.getElementById('go'),site=document.getElementById('site'),crawlButton=document.getElementById('crawl');
+function getToken(){let token=localStorage.getItem('saqr_access_token')||'';if(!token){for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(!key||!/^sb-.+-auth-token$/.test(key))continue;try{const session=JSON.parse(localStorage.getItem(key)||'{}');token=session.access_token||(session.currentSession&&session.currentSession.access_token)||'';if(token)break}catch{}}}return token;}
 function safeUrl(raw){try{const u=new URL(raw);return ['http:','https:'].includes(u.protocol)?u.href:null}catch{return null}}
-crawlButton.addEventListener('click',async()=>{\n const url=site.value.trim();if(!url){status.textContent='أدخل رابط الموقع أولاً.';return}\n crawlButton.disabled=true;status.textContent='صقر يفحص الموقع ويحترم robots.txt ثم يحفظ المعرفة في قاعدة البيانات…';\n try{const token=getToken();const response=await fetch('/api/engine/crawl',{method:'POST',headers:{'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{})},body:JSON.stringify({url,maxPages:10})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'تعذّرت فهرسة الموقع');status.textContent='اكتملت الفهرسة والحفظ الدائم · صفحات تمت زيارتها: '+data.visited+' · صفحات أضيفت: '+data.indexed+' · إجمالي المصادر: '+data.sources+' · المقاطع: '+data.chunks;\n }catch(error){status.textContent=error.message}finally{crawlButton.disabled=false}\n});\nform.addEventListener('submit',async e=>{
+crawlButton.addEventListener('click',async()=>{
+ const url=site.value.trim();if(!url){status.textContent='أدخل رابط الموقع أولاً.';return}
+ crawlButton.disabled=true;status.textContent='صقر يفحص الموقع ويحترم robots.txt ثم يحفظ المعرفة في قاعدة البيانات…';
+ try{const token=getToken();const response=await fetch('/api/engine/crawl',{method:'POST',headers:{'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{})},body:JSON.stringify({url,maxPages:10})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'تعذّرت فهرسة الموقع');status.textContent='اكتملت الفهرسة والحفظ الدائم · صفحات تمت زيارتها: '+data.visited+' · صفحات أضيفت: '+data.indexed+' · إجمالي المصادر: '+data.sources+' · المقاطع: '+data.chunks;
+ }catch(error){status.textContent=error.message}finally{crawlButton.disabled=false}
+});
+form.addEventListener('submit',async e=>{
  e.preventDefault();const query=q.value.trim();if(!query)return;
  go.disabled=true;status.textContent='جاري البحث في فهرس صقر…';results.replaceChildren();
  try{
