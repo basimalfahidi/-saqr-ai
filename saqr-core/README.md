@@ -47,6 +47,22 @@ implemented and tested.
 The first start downloads the model. Keep the model cache volume so restarts do
 not download it again.
 
+## Test on Kaggle GPU
+
+A ready-to-run notebook is included at
+[`saqr-core/kaggle/saqr_core_gpu_test.ipynb`](./kaggle/saqr_core_gpu_test.ipynb).
+
+1. Open the notebook in GitHub and download it, or import it into Kaggle.
+2. In Kaggle Notebook settings, enable **Internet** and select a **GPU** accelerator.
+3. Run the cells from top to bottom. The notebook loads the same Qwen3-4B-Instruct-2507
+   base model in 4-bit mode, tests Saudi-Arabic prompts, and records generation times.
+4. Download `saqr_core_evaluation.json` from the notebook output and review the
+   answers before making any integration decision.
+
+This Kaggle notebook uses Transformers for evaluation; it is a test harness, not
+a permanent hosted API. Kaggle sessions are temporary and resource availability
+is not guaranteed. It does not need or request any SAQR, Gemini, or other API key.
+
 ## Hardware and deployment
 
 The default Compose file uses CPU mode for broad local compatibility. CPU
