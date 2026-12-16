@@ -614,15 +614,27 @@ async function liveSearchRoute(req, res) {
   // Preserve recent conversation context so a short follow-up search still has a clear subject.
   const context = Array.isArray(b.context) ? b.context.slice(-8)
     .filter(m => m && ['user', 'assistant'].includes(m.role) && typeof m.content === 'string')
-    .map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content.slice(0, 4000) }] }))
+    .map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', text: m.content.slice(0, 4000) }))
     : [];
+  // Gemini conversations must begin with a user turn and alternate roles.
+  while (context.length && context[0].role !== 'user') context.shift();
+  const contents = [];
+  for (const message of context) {
+    const previous = contents[contents.length - 1];
+    if (previous && previous.role === message.role) previous.parts[0].text += '\n\n' + message.text;
+    else contents.push({ role: message.role, parts: [{ text: message.text }] });
+  }
+  const searchPrompt = 'ابحث في الويب عن: ' + q + '\nقدّم خلاصة واضحة مرتبطة بسياق المحادثة، ثم اذكر أهم المصادر التي أعادها محرك البحث.';
+  const lastTurn = contents[contents.length - 1];
+  if (lastTurn && lastTurn.role === 'user') lastTurn.parts[0].text += '\n\n' + searchPrompt;
+  else contents.push({ role: 'user', parts: [{ text: searchPrompt }] });
   if (!GEMINI_KEY) return send(res, 503, { error: 'البحث المباشر يحتاج GEMINI_API_KEY على الخادم' });
   try {
     const r = await fetch(gUrl('generateContent'), {
       method: 'POST', signal: AbortSignal.timeout(60000), headers: gHeaders(),
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SAQR_SYSTEM + ' أنت الآن تجري بحثاً مباشراً على الويب. استخدم سياق المحادثة لفهم الإحالات والأسئلة المختصرة، لكن اجعل طلب البحث الأخير هو المطلوب الأساسي. لخّص أحدث المعلومات المتاحة بالعربية السعودية، وميّز الحقائق عن الاستنتاجات، ولا تخترع مصادر أو روابط.' }] },
-        contents: [...context, { role: 'user', parts: [{ text: 'ابحث في الويب عن: ' + q + '\\nقدّم خلاصة واضحة مرتبطة بسياق المحادثة، ثم اذكر أهم المصادر التي أعادها محرك البحث.' }] }],
+        contents,
         tools: [{ google_search: {} }]
       })
     });
