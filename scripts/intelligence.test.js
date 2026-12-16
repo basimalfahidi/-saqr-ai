@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict');
 const { buildIntelligenceContext, getIntelligenceProfileCount, shouldAutoSearch } = require('../agent/intelligence');
 const { classifyRequest } = require('../agent/decision-engine');
+const { createExecutionPlan, formatExecutionDirective } = require('../agent/orchestrator');
 
 assert.equal(getIntelligenceProfileCount(), 10000, 'catalogue must contain exactly 10,000 profiles');
 const coding = buildIntelligenceContext([{ role: 'user', content: 'عندي خطأ في server.js وأبي أصلح كود Node.js بدون ما نخرب الوظائف' }]);
@@ -49,3 +50,28 @@ assert.equal(classifyRequest('احذف المشروع').requiresConfirmation, tr
 assert.equal(classifyRequest('عندي خطأ في JavaScript').route, 'chat');
 assert.equal(classifyRequest('').route, 'chat');
 console.log('SAQR decision engine tests passed: conservative routing, intent classification, and confirmation boundaries.');
+
+
+const researchPlan = createExecutionPlan('ابحث عن آخر تطورات الذكاء الاصطناعي اليوم');
+assert.equal(researchPlan.status, 'ready');
+assert.deepEqual(researchPlan.specialists.map(item => item.id), ['researcher', 'analyst', 'verifier']);
+assert.match(formatExecutionDirective(researchPlan), /الباحث/);
+
+const taskPlan = createExecutionPlan('أنشئ لي تقرير في ملف وورد عن الطاقة الشمسية');
+assert.equal(taskPlan.route, 'agent');
+assert.ok(taskPlan.specialists.some(item => item.id === 'executor'));
+assert.ok(taskPlan.specialists.some(item => item.id === 'quality_check'));
+
+const protectedPlan = createExecutionPlan('احذف المستودع وانشر التغييرات');
+assert.equal(protectedPlan.status, 'confirmation_required');
+assert.equal(protectedPlan.specialists.length, 0);
+assert.match(formatExecutionDirective(protectedPlan), /لا تنفّذ/);
+
+const imagePlan = createExecutionPlan('أنشئ لي صورة لصقر');
+assert.equal(imagePlan.route, 'image_generation');
+assert.equal(imagePlan.specialists[0].id, 'image_creator');
+
+const chatPlan = createExecutionPlan('هلا صقر كيف حالك');
+assert.equal(chatPlan.specialists[0].id, 'responder');
+
+console.log('SAQR orchestration tests passed: specialist selection and confirmation gates.');
