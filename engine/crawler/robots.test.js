@@ -14,15 +14,16 @@ Disallow: /internal*
 Allow: /internal/open$
 \`);
 
-// A specific SAQRBot group takes precedence over the wildcard group.
+// The specific SAQRBot group takes precedence over the wildcard group.
 assert.equal(isAllowed('/private/a', p), true);
 assert.equal(isAllowed('/private/public', p), true);
 assert.equal(isAllowed('/internal/secret', p), false);
 assert.equal(isAllowed('/internal/open', p), true);
+assert.equal(p.crawlDelay, null);
 
-const wildcard = parseRobots('User-agent: *\nDisallow: /private');
+const wildcard = parseRobots('User-agent: *\nDisallow: /private\nCrawl-delay: 2');
 assert.equal(isAllowed('/private/a', wildcard), false);
-assert.equal(p.crawlDelay, 2);
+assert.equal(wildcard.crawlDelay, 2);
 assert.deepEqual(p.sitemaps, ['https://example.com/sitemap.xml']);
 
 const denied = evaluateRobotsResponse(503, '', 'SAQRBot');
