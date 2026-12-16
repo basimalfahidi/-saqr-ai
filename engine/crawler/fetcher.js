@@ -80,7 +80,14 @@ function extractHtml(html, pageUrl) {
   const title = decodeEntities((html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i) || [,''])[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, 300);
   const canonicalMatch = html.match(/<link\b[^>]*rel\s*=\s*["']?canonical["']?[^>]*href\s*=\s*["']([^"']+)["']/i);
   let canonical = pageUrl;
-  if (canonicalMatch) { try { canonical = new URL(decodeEntities(canonicalMatch[1]), pageUrl).toString(); } catch {} }
+  if (canonicalMatch) {
+    try {
+      const candidate = new URL(decodeEntities(canonicalMatch[1]), pageUrl);
+      if (['http:', 'https:'].includes(candidate.protocol) && candidate.origin === new URL(pageUrl).origin) {
+        canonical = candidate.toString();
+      }
+    } catch {}
+  }
   const links = [];
   for (const match of html.matchAll(/<a\b[^>]*href\s*=\s*["']([^"']+)["']/gi)) {
     try { const u = new URL(decodeEntities(match[1]), pageUrl); if (['http:','https:'].includes(u.protocol)) links.push(u.toString()); } catch {}
