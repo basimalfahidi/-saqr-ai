@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090909"><title>بحث صقر | SAQR-AI-1</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#090909;color:#f5f5f5}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#242424 0,transparent 55%),#090909}
+main{width:min(850px,100% - 32px);margin:0 auto;padding:64px 0}
+.brand{font-size:13px;letter-spacing:3px;color:#aaa;text-align:center}.brand b{color:#fff}
+h1{text-align:center;font-size:clamp(32px,7vw,54px);margin:18px 0 8px;letter-spacing:-1.5px}
+.sub{text-align:center;color:#999;margin:0 0 34px}
+form{display:flex;gap:9px;padding:8px;border:1px solid #383838;border-radius:18px;background:#141414}
+input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#fff;padding:13px;font:inherit}
+button{border:1px solid #eee;background:#eee;color:#111;border-radius:12px;padding:0 22px;font:inherit;font-weight:700;cursor:pointer}
+button:disabled{opacity:.55;cursor:wait}
+.status{color:#aaa;font-size:13px;min-height:25px;margin:16px 4px}
+.result{padding:19px 2px;border-bottom:1px solid #292929}.result h2{font-size:18px;margin:0 0 8px}.result h2 a{color:#f5f5f5;text-decoration:none}.result h2 a:hover{text-decoration:underline}
+.url{color:#8e8e8e;font-size:12px;overflow-wrap:anywhere}.snippet{color:#c7c7c7;line-height:1.8;margin:9px 0}
+.cite{font-size:12px;color:#999}.empty{color:#aaa;text-align:center;padding:30px 0}
+.crawl{margin:22px 0 8px;padding:18px;border:1px solid #292929;border-radius:16px;background:#111}.crawl label{display:block;color:#bbb;font-size:13px;margin-bottom:9px}.crawl-row{display:flex;gap:9px}.crawl input{border:1px solid #333;border-radius:10px;background:#090909;padding:12px}.crawl button{white-space:nowrap}.foot{color:#777;text-align:center;font-size:12px;margin-top:40px}
+@media(max-width:520px){main{padding-top:40px}form,.crawl-row{flex-direction:column}button{padding:13px}}
+</style></head>
+<body><main>
+<div class="brand"><b>SAQR</b> / AI-1</div>
+<h1>بحث صقر</h1><p class="sub">ابحث داخل المعرفة التي فهرسها محرك صقر</p>
+<form id="search"><input id="q" maxlength="500" autocomplete="off" placeholder="اكتب سؤالك أو كلمات البحث..." aria-label="عبارة البحث" required><button id="go">ابحث</button></form>
+<section class="crawl"><label for="site">أضف موقعاً إلى معرفة صقر (حتى 10 صفحات من نفس الموقع)</label><div class="crawl-row"><input id="site" type="url" placeholder="https://example.com" aria-label="رابط الموقع"><button id="crawl" type="button">افهرس الموقع</button></div></section>\n<div class="status" id="status" role="status">المعرفة محفوظة في قاعدة بيانات صقر لكل حساب، ويمكنك البحث فيها بعد الفهرسة.</div>
+<section id="results" aria-live="polite"></section>
+<p class="foot">SAQR-AI-1 · فهرس عربي محلي · النتائج مع مصادرها</p>
+</main>
+<script>
+const form=document.getElementById('search'),q=document.getElementById('q'),status=document.getElementById('status'),results=document.getElementById('results'),go=document.getElementById('go'),site=document.getElementById('site'),crawlButton=document.getElementById('crawl');\nfunction getToken(){let token=localStorage.getItem('saqr_access_token')||'';if(!token){for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(!key||!/^sb-.+-auth-token$/.test(key))continue;try{const session=JSON.parse(localStorage.getItem(key)||'{}');token=session.access_token||(session.currentSession&&session.currentSession.access_token)||'';if(token)break}catch{}}}return token;}
+function safeUrl(raw){try{const u=new URL(raw);return ['http:','https:'].includes(u.protocol)?u.href:null}catch{return null}}
+crawlButton.addEventListener('click',async()=>{\n const url=site.value.trim();if(!url){status.textContent='أدخل رابط الموقع أولاً.';return}\n crawlButton.disabled=true;status.textContent='صقر يفحص الموقع ويحترم robots.txt ثم يحفظ المعرفة في قاعدة البيانات…';\n try{const token=getToken();const response=await fetch('/api/engine/crawl',{method:'POST',headers:{'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{})},body:JSON.stringify({url,maxPages:10})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'تعذّرت فهرسة الموقع');status.textContent='اكتملت الفهرسة والحفظ الدائم · صفحات تمت زيارتها: '+data.visited+' · صفحات أضيفت: '+data.indexed+' · إجمالي المصادر: '+data.sources+' · المقاطع: '+data.chunks;\n }catch(error){status.textContent=error.message}finally{crawlButton.disabled=false}\n});\nform.addEventListener('submit',async e=>{
+ e.preventDefault();const query=q.value.trim();if(!query)return;
+ go.disabled=true;status.textContent='جاري البحث في فهرس صقر…';results.replaceChildren();
+ try{
+  const token=getToken();
+  const response=await fetch('/api/engine/search',{method:'POST',headers:{'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{})},body:JSON.stringify({query,limit:10})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||'تعذّر تنفيذ البحث');
+  status.textContent='تم العثور على '+data.count+' نتيجة · '+data.indexed_sources+' مصدر مفهرس';
+  if(!data.results.length){results.innerHTML='<p class="empty">ما لقينا نتائج مطابقة في الفهرس الحالي.</p>';return}
+  for(const item of data.results){
+   const article=document.createElement('article');article.className='result';
+   const h=document.createElement('h2'),a=document.createElement('a');a.textContent=item.title||'صفحة بدون عنوان';
+   const url=safeUrl(item.url);if(url){a.href=url;a.target='_blank';a.rel='noopener noreferrer'}h.append(a);
+   const link=document.createElement('div');link.className='url';link.textContent=item.url||'';
+   const snippet=document.createElement('p');snippet.className='snippet';snippet.textContent=item.snippet||'';
+   const cite=document.createElement('div');cite.className='cite';cite.textContent=item.citation||'مصدر مفهرس بواسطة محرك صقر';
+   article.append(h,link,snippet,cite);results.append(article);
+  }
+ }catch(error){status.textContent=error.message; if(/سجّل|مصادقة|رمز|token|auth/i.test(error.message))status.textContent+=' — افتح البحث من جلسة تسجيل الدخول داخل صقر.'}
+ finally{go.disabled=false}
+});
+</script></body></html>

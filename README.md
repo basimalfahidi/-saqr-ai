@@ -1,91 +1,35 @@
-# صقر 🦅 — التطبيق والخادم
+# SAQR-AI-1
 
-صقر تطبيق ذكاء اصطناعي بواجهة عربية ولهجة سعودية. يستخدم **Google Gemini** كمزوّد أساسي، ويمكن تفعيل **Claude** كاحتياطي اختياري. لا يوجد اتصال بمزوّد OpenAI في هذه النسخة.
+SAQR-AI-1 is the SAQR-owned search and AI platform under active development. It is designed as a Saudi-Arabic-first system with separate search, assistant, image-generation, and controlled-improvement components.
 
-## المتطلبات
+**Status:** early engineering prototype. It is not yet a web-scale search engine, a standalone foundation model, or an image-generation service.
 
-- Node.js 22.x.
-- حساب Supabase لمصادقة المستخدمين ومزامنة المحادثات والذاكرة.
-- مفتاح Google Gemini للمحادثة والبحث وتوليد الصور.
-- تعتمد معالجة مستندات Word على حزمة `mammoth`.
+## Current prototype
 
-## التشغيل محلياً
+The feature branch includes Arabic BM25 search, source-aware knowledge retrieval, private local snapshots, a bounded same-origin web crawler, robots.txt handling, and a local CLI. It is not connected to the production chat API or a public search endpoint.
 
-1. ثبّت Node.js 22.x.
-2. نفّذ `npm install`.
-3. انسخ `.env.example` إلى `.env` واملأ القيم محلياً.
-4. شغّل `npm start`.
-5. افتح `http://localhost:3000`.
+See [the architecture and delivery plan](docs/SAQR_AI_1_ARCHITECTURE.md), [crawler notes](engine/crawler/README.md), and [knowledge core notes](engine/knowledge/README.md).
 
-**مهم:** لا ترفع ملف `.env` أو مفاتيح الخدمات إلى GitHub. ملف `.env.example` مخصص لأسماء المتغيرات دون أسرار.
+## Existing application
 
-## إعداد المتغيرات
+The current web app and provider-based chat service remain in place. They have not been replaced by an independent SAQR model.
 
-- `GEMINI_API_KEY`: مفتاح Gemini.
-- `SUPABASE_URL` و`SUPABASE_ANON_KEY`: مصادقة المستخدمين والتحقق من الجلسات.
-- `SUPABASE_WORKSPACE_BUCKET`: حاوية ملفات مساحة العمل؛ الافتراضي `saqr-workspaces`.
-- `GEMINI_MODEL` و`GEMINI_IMAGE_MODEL`: تخصيص نموذجي النص والصور.
-- `ANTHROPIC_API_KEY` و`ANTHROPIC_MODEL`: احتياطي Claude اختياري.
-- `DAILY_LIMIT`: حد الطلبات الافتراضي.
-- `SELF_URL`: عنوان الخدمة المنشورة.
-- `ALLOWED_ORIGINS`: أصول الويب الإضافية المسموح لها بطلب API.
+## Development
 
-## النشر على Render
+- Requires Node.js 22.
+- Install dependencies with `npm install`.
+- Run the project checks with `npm test`.
+- Run the local engine with `npm run saqr-engine -- help`.
 
-1. اربط مستودع GitHub بخدمة Web Service.
-2. أمر البناء: `npm install`، وأمر التشغيل: `npm start`.
-3. أضف الأسرار من لوحة Render Environment فقط.
-4. اضبط `SELF_URL` على عنوان الخدمة.
-5. افحص `/api/health` وتحقق من تطابق `build.commit` مع آخر commit منشور.
+## Safety
 
-## الاختبارات
+Do not commit API keys, user data, search snapshots, private corpora, or model weights. GitHub stores source code; runtime compute and persistent storage must be provisioned separately. Start crawling with sites you own or have permission to crawl.
 
-- `npm run check`: فحص الصياغة والتكوين والملفات والحدود الأمنية.
-- `npm run provider-test`: اختبارات سجل مزودي الذكاء واختيار المزود حسب القدرات.
-- `npm run security-test`: اختبارات ضوابط الأمان.
-- `npm run quota-test`: اختبارات حصص الاستخدام.
-- `npm run ui-smoke`: فحوص الواجهة.
-- `npm run agent-test`: اختبارات وكيل المهام.
-- `npm run intelligence-test`: اختبارات توجيه الذكاء.
-- `npm run presentation-test`: اختبارات إنشاء العروض.
-- `npm run smoke`: تشغيل الخادم محلياً وفحص الصحة والواجهة وملفات PWA.
-- `npm test`: تشغيل مجموعة الاختبارات كاملة.
-- `npm run audit`: فحص ثغرات الاعتماديات الإنتاجية.
-- `npm run verify`: الاختبارات والتدقيق الأمني وSBOM.
 
-## الميزات والحدود الحالية
-
-- المحادثة الأساسية تعتمد على Gemini، مع مسار احتياطي اختياري لـ Claude.
-- البحث المباشر وتوليد الصور يعتمدان على توفر الحصة وإعدادات المزود؛ وجود الواجهة لا يعني ضمان التوفر المجاني الدائم.
-- الواجهة تتضمن تسجيل البريد وكلمة المرور ومسارات OAuth لـ Google وApple؛ نجاح OAuth يتطلب إعداد المزودين وروابط إعادة التوجيه في Supabase.
-- توجد مزامنة أساسية للمحادثات والذاكرة وأدوات الحساب عبر Supabase؛ يلزم اختبار سلوك المزامنة على أجهزة متعددة قبل وصفها بأنها لحظية أو تعاونية.
-- رفع PDF والصور مدعوم في مسارات المحادثة والأدوات بحسب حدود الحجم والأنواع المحددة في الخادم. استخراج Word يعتمد على مسار المعالجة المخصص.
-- إنشاء الصور متاح عبر Gemini، وحفظ الصور المنشأة محلياً يستخدم IndexedDB.
-- الصوت الحالي يجمع الإملاء الصوتي عبر واجهات المتصفح مع إخراج صوتي عبر SpeechSynthesis؛ ليس بعدُ محادثة صوتية حية كاملة.
-- وكيل صقر يدعم تخطيط المهام وبعض عمليات مساحة العمل وإنشاء الملفات ضمن حدود آمنة. لا يشغّل شيفرة اعتباطية داخل خادم الويب ولا ينشر تغييرات GitHub تلقائياً.
-- مساحة العمل تستخدم تخزين Supabase الخاص عند إعداد `supabase/saqr-workspace-storage.sql`. صلاحيات الوصول مرتبطة بمجلد المستخدم، وروابط التنزيل الموقعة مؤقتة.
-- حصص الاستخدام الدائمة تعتمد على وظائف Supabase RPC عند إعدادها بنجاح؛ لا تخلط بينها وبين أي حدود مزود خارجي مثل حصة Gemini.
-- أدوات الدفع والاشتراكات غير مفعلة.
-- **SAQR Core ليس نموذجاً أساسياً مستقلاً مدرّباً من الصفر حالياً**؛ هو مسار بحث وتطوير مستقبلي منفصل عن التطبيق.
-
-## الهوية والواجهة
-
-- واجهة عربية RTL بألوان أبيض وأسود، مع وضعي فاتح وداكن.
-- اللهجة السعودية هي اللهجة الوحيدة المعتمدة.
-- شعار صقر الأصلي محفوظ في `icon.svg`.
-- الأدوات مجمعة في «أدوات صقر».
-
-## الأمان
-
-ملفات إعداد Supabase:
-- `supabase/saqr-core-schema.sql`: الجداول الأساسية وسياسات RLS والفهارس والمشغلات.
-- `supabase/saqr-daily-usage.sql`: وظائف حصص الاستخدام اليومية الدائمة.
-- `supabase/saqr-workspace-storage.sql`: حاوية الملفات الخاصة وسياساتها.
-
-راجع [SECURITY.md](SECURITY.md) قبل تشغيل الخدمة. لا تضع مفتاح Supabase Service Role أو مفاتيح مزودي الذكاء الاصطناعي في الواجهة أو المستودع. لا تنفذ ملفات SQL على قاعدة قائمة قبل مقارنة تعريفاتها بالمخطط الفعلي.
-
-## وثائق التطوير
-
-- [خط الأساس التقني وخطة إعادة الهيكلة](docs/TECHNICAL_BASELINE.md)
-- [خارطة تنفيذ التطوير الشامل](docs/DEVELOPMENT_ROADMAP.md)
-- [ملخص المشروع](docs/SALES_BRIEF.md) و[فهرس غرفة البيانات](docs/ACQUISITION_DATA_ROOM_INDEX.md) وثائق سابقة؛ لم تعد أولوية العمل الحالية.
+### Native search and persistent knowledge
+- Open `/engine-search` to use the authenticated Arabic search page.
+- `POST /api/engine/crawl` crawls a public same-origin site with SSRF protections, robots.txt checks, and a maximum of 10 pages per request.
+- `POST /api/engine/search` returns ranked BM25 results with source URLs and citations.
+- `POST /api/engine/snapshot` accepts a validated knowledge snapshot for the signed-in user's private index.
+- Hosted snapshots are stored in Supabase Postgres, keyed by authenticated user ID and protected by row-level security. The hosted snapshot limit is 100 MB per account; local CLI snapshots remain on disk outside GitHub.
+- This is a private per-account knowledge index, not yet a shared global web index. It does not replace the existing live-search provider or production chat.

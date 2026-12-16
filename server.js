@@ -9,6 +9,8 @@ const { createDailyQuotaClient } = require('./lib/daily-quota');
 const { buildIntelligenceContext, shouldAutoSearch } = require('./agent/intelligence');
 const { createProviderRegistry, selectProvider } = require('./lib/provider-routing');
 const { toPublicProviderError } = require('./lib/provider-errors');
+const { SaqrEngine } = require('./engine/runtime');
+const { SupabaseSnapshotStore } = require('./engine/storage/supabase-store');
 
 const PORT = process.env.PORT || 3000;
 const LIMIT = +process.env.DAILY_LIMIT || 40;
@@ -28,7 +30,7 @@ const PROVIDERS = createProviderRegistry({
   claude: { apiKey: CLAUDE_KEY, model: CLAUDE_MODEL, capabilities: { text: true, streaming: true } }
 });
 
-const MAX_BODY = 32 * 1024 * 1024;           // حجم الطلب الأقصى (بايت)
+const MAX_BODY = 120 * 1024 * 1024;          // يسمح بملفات فهرس صقر حتى 100 ميجابايت مع هامش JSON
 const MAX_FILE_CHARS = 6.5e6;   // مجموع base64 للمرفقات (تقريباً 4.8MB فعلية)
 const FILE_TYPES = { 'image/jpeg': b => b[0] === 0xFF && b[1] === 0xD8, 'image/png': b => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47,
   'image/webp': b => b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP', 'application/pdf': b => b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46,
@@ -37,7 +39,7 @@ const FILE_TYPES = { 'image/jpeg': b => b[0] === 0xFF && b[1] === 0xD8, 'image/p
 const ROOT = __dirname;
 const WORK_MAX_FILES = 8;
 const WORK_MAX_BYTES = 50 * 1024 * 1024;
-const STATIC = { '/': 'index.html', '/index.html': 'index.html', '/manifest.webmanifest': 'manifest.webmanifest', '/icon.svg': 'icon.svg', '/icon-light.svg': 'icon-light.svg', '/sw.js': 'sw.js', '/icon-180.webp': 'icon-180.webp', '/icon-512.webp': 'icon-512.webp' };
+const STATIC = { '/engine-search': 'engine-search.html', '/engine-search.html': 'engine-search.html', '/': 'index.html', '/index.html': 'index.html', '/manifest.webmanifest': 'manifest.webmanifest', '/icon.svg': 'icon.svg', '/icon-light.svg': 'icon-light.svg', '/sw.js': 'sw.js', '/icon-180.webp': 'icon-180.webp', '/icon-512.webp': 'icon-512.webp' };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp' };
 
 function originOk(o) {
@@ -618,6 +620,87 @@ async function agentPlan(req, res) {
   }
 }
 
+function createUserSaqrEngine(auth) {
+  const store = new SupabaseSnapshotStore({
+    url: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY,
+    accessToken: auth.token, userId: auth.user.id
+  });
+  return new SaqrEngine({ store });
+}
+
+async function saqrNativeSearchRoute(req, res) {
+  const auth = await requireApiUser(req, res);
+  if (!auth) return;
+  if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
+  if (await enforceDailyQuota(auth, res)) return;
+  let body;
+  try { body = JSON.parse(await readBody(req)); }
+  catch (error) { return send(res, error.message === 'big' ? 413 : 400, { error: 'طلب البحث غير صالح' }); }
+  const query = typeof (body && body.query) === 'string' ? body.query.trim() : '';
+  if (!query || query.length > 500) return send(res, 400, { error: 'اكتب عبارة بحث من 1 إلى 500 حرف' });
+  try {
+    const engine = createUserSaqrEngine(auth);
+    const loaded = await engine.load();
+    const limit = Number.isInteger(body.limit) ? Math.max(1, Math.min(20, body.limit)) : 10;
+    const results = await engine.search(query, { limit });
+    return send(res, 200, {
+      ok: true, engine: 'saqr-native-bm25', persistent: true, query, count: results.length,
+      indexed_sources: loaded.sources, indexed_chunks: loaded.chunks,
+      results: results.map(item => ({
+        title: item.title, url: item.url, snippet: item.snippet,
+        score: item.score, citation: item.citation, source_id: item.source_id
+      }))
+    });
+  } catch (error) {
+    console.error('SAQR native search:', error.message);
+    return send(res, 503, { error: 'تعذّر تحميل فهرس صقر الدائم. تحقق من اتصال قاعدة البيانات وحجم الفهرس.' });
+  }
+}
+
+async function saqrNativeSnapshotRoute(req, res) {
+  const auth = await requireApiUser(req, res);
+  if (!auth) return;
+  if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
+  if (await enforceDailyQuota(auth, res)) return;
+  let body;
+  try { body = JSON.parse(await readBody(req)); }
+  catch (error) { return send(res, error.message === 'big' ? 413 : 400, { error: 'ملف الفهرس غير صالح أو كبير جداً' }); }
+  if (!body || !body.snapshot) return send(res, 400, { error: 'أرسل snapshot صالحاً' });
+  try {
+    const engine = createUserSaqrEngine(auth);
+    engine.knowledge.import(body.snapshot);
+    engine.loaded = true;
+    const saved = await engine.save();
+    return send(res, 200, { ok: true, persistent: true, ...saved });
+  } catch (error) {
+    const tooLarge = /5 MB|size|large/i.test(error.message);
+    console.error('SAQR snapshot save:', error.message);
+    return send(res, tooLarge ? 413 : 400, { error: tooLarge ? 'حجم الفهرس يتجاوز 100 ميجابايت حالياً' : 'تعذّر حفظ فهرس صقر. تحقق من بنية ملف الفهرس.' });
+  }
+}
+
+async function saqrNativeCrawlRoute(req, res) {
+  const auth = await requireApiUser(req, res);
+  if (!auth) return;
+  if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
+  if (await enforceDailyQuota(auth, res)) return;
+  let body;
+  try { body = JSON.parse(await readBody(req)); }
+  catch (error) { return send(res, error.message === 'big' ? 413 : 400, { error: 'طلب الفهرسة غير صالح' }); }
+  const target = typeof (body && body.url) === 'string' ? body.url.trim() : '';
+  if (!target || target.length > 2048) return send(res, 400, { error: 'أدخل رابط موقع صحيحاً' });
+  const maxPages = Number.isInteger(body.maxPages) ? Math.max(1, Math.min(10, body.maxPages)) : 5;
+  try {
+    const engine = createUserSaqrEngine(auth);
+    await engine.load();
+    const result = await engine.crawl(target, { maxPages, maxDepth: 1, perHostDelayMs: 1000 });
+    return send(res, 200, { ok: true, persistent: true, ...result });
+  } catch (error) {
+    console.error('SAQR native crawl:', error.message);
+    return send(res, 400, { error: 'تعذّرت فهرسة الرابط. تأكد أنه موقع عام ويسمح ملف robots.txt بفهرسته.' });
+  }
+}
+
 async function liveSearchRoute(req, res) {
   const auth = await requireApiUser(req, res);
   if (!auth) return;
@@ -876,6 +959,9 @@ http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
   if (url.pathname === '/api/account/me' || url.pathname === '/api/account/data' || url.pathname === '/api/account/diagnostics' || url.pathname === '/api/conversations' || /^\/api\/conversations\/[0-9a-f-]{36}\/messages$/i.test(url.pathname)) return accountRoute(req, res, url);
+  if (req.method === 'POST' && url.pathname === '/api/engine/search') return saqrNativeSearchRoute(req, res);
+  if (req.method === 'POST' && url.pathname === '/api/engine/crawl') return saqrNativeCrawlRoute(req, res);
+  if (req.method === 'POST' && url.pathname === '/api/engine/snapshot') return saqrNativeSnapshotRoute(req, res);
   if (req.method === 'POST' && url.pathname === '/api/search') return liveSearchRoute(req, res);
   if (req.method === 'POST' && url.pathname === '/api/images/generate') return imageGenerationRoute(req, res);
   if (req.method === 'POST' && url.pathname === '/api/chat') return chat(req, res);

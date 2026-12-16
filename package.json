@@ -1,24 +1,34 @@
 {
-  "name": "saqr",
+  "name": "saqr-ai-1",
   "version": "3.0.1",
-  "description": "صقر - مساعد ذكي ووكيل مهام متعدد الخطوات مع مساحة ملفات خاصة وتصدير مستندات Office",
+  "description": "SAQR-AI-1 — محرك بحث وذكاء اصطناعي مستقل قيد التطوير",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "check": "node scripts/check.js",
     "smoke": "node scripts/smoke.js",
-    "test": "npm run check && npm run provider-test && npm run provider-errors-test && npm run security-test && npm run quota-test && npm run ui-smoke && npm run agent-test && npm run intelligence-test && npm run presentation-test && npm run smoke",
+    "test": "npm run check && npm run provider-test && npm run provider-errors-test && npm run security-test && npm run quota-test && npm run ui-smoke && npm run agent-test && npm run intelligence-test && npm run presentation-test && npm run search-engine-test && npm run knowledge-test && npm run knowledge-store-test && npm run supabase-snapshot-test && npm run crawler-policy-test && npm run storage-test && npm run runtime-integration-test && npm run smoke",
     "ui-smoke": "node scripts/ui-smoke.js",
     "agent-test": "node scripts/agent.test.js",
     "intelligence-test": "node scripts/intelligence.test.js",
     "presentation-test": "node scripts/presentation.test.js",
+    "search-engine-test": "node engine/search/index.test.js",
+    "storage-test": "node engine/storage/file-store.test.js",
     "security-test": "node scripts/security.test.js",
     "audit": "npm audit --omit=dev --audit-level=high",
     "sbom": "npm sbom --sbom-format cyclonedx",
     "verify": "npm test && npm run audit && npm run sbom",
     "quota-test": "node scripts/quota.test.js",
     "provider-test": "node scripts/provider-routing.test.js",
-    "provider-errors-test": "node scripts/provider-errors.test.js"
+    "provider-errors-test": "node scripts/provider-errors.test.js",
+    "crawler-policy-test": "node engine/crawler/url-policy.test.js && npm run robots-test && npm run fetcher-test",
+    "knowledge-test": "node engine/knowledge/pipeline.test.js",
+    "robots-test": "node engine/crawler/robots.test.js",
+    "fetcher-test": "node engine/crawler/fetcher.test.js",
+    "knowledge-store-test": "node engine/storage/knowledge-store.test.js",
+    "saqr-engine": "node scripts/saqr-engine.js",
+    "runtime-integration-test": "node engine/runtime.integration.test.js",
+    "supabase-snapshot-test": "node engine/storage/supabase-store.test.js"
   },
   "engines": {
     "node": ">=22 <23"

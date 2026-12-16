@@ -1,0 +1,32 @@
+name: SAQR live crawler smoke
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'engine/crawler/**'
+      - 'engine/knowledge/**'
+      - 'scripts/crawler-live-smoke.js'
+      - '.github/workflows/crawler-live-smoke.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live-crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run one-page live crawl and index verification
+        env:
+          SAQR_LIVE_CRAWL_URL: https://en.wikipedia.org/wiki/Artificial_intelligence
+        run: node scripts/crawler-live-smoke.js
