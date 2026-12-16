@@ -1191,7 +1191,7 @@ function detectAutonomousIntent(value){
     const query=x.replace(/^(?:يا صقر[،,: ]*)?(?:من فضلك[،,: ]*)?(?:ابحث(?: لي)?(?: في الإنترنت| في الانترنت)? عن|أبحث(?: لي)?(?: في الإنترنت| في الانترنت)? عن|دور(?: لي)? على|دوّر(?: لي)? على|فتّش(?: لي)? عن|فتش(?: لي)? عن|تحقق من|تأكد من|قارن لي|هات لي مصادر عن)\s*/i,"").trim();
     if(query.length>=2)return {type:"search",query};
   }
-  const taskMatch=x.match(/^(?:يا صقر[،,: ]*)?(?:أضف|اضف|سجل|سجّل|حط|أدرج|ادرج)\s+(?:لي\s+)?مهمة(?:\s+جديدة)?\s*[:：-]?\s*(.+)$/i);
+  const taskMatch=x.match(/^(?:يا صقر[،,: ]*)?(?:(?:أضف|اضف|سجل|سجّل|حط|أدرج|ادرج)\s+(?:لي\s+)?مهمة(?:\s+جديدة)?\s*[:：-]?\s*|(?:لا تنسى|لا تنس|ذكرني|ذكّرني)\s+(?:أن\s+)?)(.+)$/i);
   if(taskMatch&&taskMatch[1].trim().length>=2)return {type:"task",text:taskMatch[1].trim()};
   const noteMatch=x.match(/^(?:يا صقر[،,: ]*)?(?:احفظ|حفظ|سجل|سجّل|دوّن|دون)\s+(?:لي\s+)?ملاحظة\s*[:：-]?\s*(.+)$/i);
   if(noteMatch&&noteMatch[1].trim().length>=2){
@@ -1413,7 +1413,8 @@ async function liveSearch(queryText){
   const query=typeof queryText==="string"&&queryText.trim()?queryText.trim():prompt("وش تبي تبحث عنه في الإنترنت؟");if(!query||!query.trim())return;
   closeAll();toast("صقر يبحث في الإنترنت الآن…");
   try{
-    const r=await fetch(API_BASE+"/api/search",{method:"POST",headers:await apiAuthHeaders({"Content-Type":"application/json"}),body:JSON.stringify({query:query.trim()})});
+    const context=S.hist.slice(-8).filter(m=>m&&["user","assistant"].includes(m.role)&&typeof m.content==="string").map(m=>({role:m.role,content:m.content.slice(0,4000)}));
+    const r=await fetch(API_BASE+"/api/search",{method:"POST",headers:await apiAuthHeaders({"Content-Type":"application/json"}),body:JSON.stringify({query:query.trim(),context})});
     let j={};try{j=await r.json()}catch{}
     if(!r.ok)throw new Error(j.error||"تعذّر البحث");
     S.hist.push({role:"user",content:"ابحث في الإنترنت عن: "+query.trim()});

@@ -119,6 +119,8 @@ assert.equal(detectIntent('ابحث لي عن آخر أخبار الذكاء ا�
 assert.equal(detectIntent('حلل الصورة واشرح لي محتواها'), null, 'image analysis must not be mistaken for image generation');
 assert.equal(detectIntent('اشرح لي كيف أبحث عن وظيفة'), null, 'general advice about searching must stay in chat');
 assert.equal(detectIntent('أضف لي مهمة مراجعة مشروع صقر').type, 'task', 'task requests should be recognized for direct saving');
+assert.equal(detectIntent('ذكرني أراجع مشروع صقر').type, 'task', 'natural reminder phrasing should be saved as a task');
+assert.equal(detectIntent('لا تنسى أرسل السيرة الذاتية').text, 'أرسل السيرة الذاتية', 'natural task phrasing should preserve the task text');
 assert.equal(detectIntent('احفظ ملاحظة: اجتماع | مراجعة خطة المشروع').type, 'note', 'note requests should be recognized for direct saving');
 
 const mdStart = html.indexOf('function md(s){');

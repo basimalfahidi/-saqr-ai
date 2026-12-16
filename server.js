@@ -5,7 +5,7 @@ const http = require('http'), fs = require('fs'), path = require('path'), crypto
 const mammoth = require('mammoth');
 const { createOfficeArtifact, MIME: OFFICE_MIME } = require('./agent/documents');
 const { createDailyLimiter, getTrustedClientIp, verifySupabaseBearer } = require('./lib/security');
-const { buildIntelligenceContext } = require('./agent/intelligence');
+const { buildIntelligenceContext, shouldAutoSearch } = require('./agent/intelligence');
 
 const PORT = process.env.PORT || 3000;
 const LIMIT = +process.env.DAILY_LIMIT || 40;
@@ -611,13 +611,30 @@ async function liveSearchRoute(req, res) {
   try { b = JSON.parse(await readBody(req)); } catch { return send(res, 400, { error: 'طلب البحث غير صالح' }); }
   const q = typeof (b && b.query) === 'string' ? b.query.trim() : '';
   if (!q || q.length > 1200) return send(res, 400, { error: 'اكتب عبارة بحث واضحة (حتى 1200 حرف)' });
+  // Preserve recent conversation context so a short follow-up search still has a clear subject.
+  const context = Array.isArray(b.context) ? b.context.slice(-8)
+    .filter(m => m && ['user', 'assistant'].includes(m.role) && typeof m.content === 'string')
+    .map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', text: m.content.slice(0, 4000) }))
+    : [];
+  // Gemini conversations must begin with a user turn and alternate roles.
+  while (context.length && context[0].role !== 'user') context.shift();
+  const contents = [];
+  for (const message of context) {
+    const previous = contents[contents.length - 1];
+    if (previous && previous.role === message.role) previous.parts[0].text += '\n\n' + message.text;
+    else contents.push({ role: message.role, parts: [{ text: message.text }] });
+  }
+  const searchPrompt = 'ابحث في الويب عن: ' + q + '\nقدّم خلاصة واضحة مرتبطة بسياق المحادثة، ثم اذكر أهم المصادر التي أعادها محرك البحث.';
+  const lastTurn = contents[contents.length - 1];
+  if (lastTurn && lastTurn.role === 'user') lastTurn.parts[0].text += '\n\n' + searchPrompt;
+  else contents.push({ role: 'user', parts: [{ text: searchPrompt }] });
   if (!GEMINI_KEY) return send(res, 503, { error: 'البحث المباشر يحتاج GEMINI_API_KEY على الخادم' });
   try {
     const r = await fetch(gUrl('generateContent'), {
       method: 'POST', signal: AbortSignal.timeout(60000), headers: gHeaders(),
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SAQR_SYSTEM + ' أنت الآن تجري بحثاً مباشراً على الويب. لخّص أحدث المعلومات المتاحة بالعربية السعودية، وميّز الحقائق عن الاستنتاجات، ولا تخترع مصادر أو روابط.' }] },
-        contents: [{ role: 'user', parts: [{ text: 'ابحث في الويب عن: ' + q + '\\nقدّم خلاصة واضحة، ثم اذكر أهم المصادر التي أعادها محرك البحث.' }] }],
+        systemInstruction: { parts: [{ text: SAQR_SYSTEM + ' أنت الآن تجري بحثاً مباشراً على الويب. استخدم سياق المحادثة لفهم الإحالات والأسئلة المختصرة، لكن اجعل طلب البحث الأخير هو المطلوب الأساسي. لخّص أحدث المعلومات المتاحة بالعربية السعودية، وميّز الحقائق عن الاستنتاجات، ولا تخترع مصادر أو روابط.' }] },
+        contents,
         tools: [{ google_search: {} }]
       })
     });
@@ -746,6 +763,33 @@ async function chat(req, res) {
   const intelligenceContext = buildIntelligenceContext(msgs);
   const systemText = SAQR_SYSTEM + '\n\n' + intelligenceContext;
   try {
+    const latestUser = [...msgs].reverse().find(message => message.role === 'user');
+    const autoSearch = p === 'gemini' && latestUser && !(latestUser.files && latestUser.files.length) && shouldAutoSearch(latestUser.content, msgs);
+    if (autoSearch) {
+      const contents = JSON.parse(await geminiBody(msgs, systemText));
+      const response = await fetch(gUrl('generateContent'), {
+        method: 'POST', signal: AbortSignal.timeout(60000), headers: gHeaders(),
+        body: JSON.stringify({
+          ...contents,
+          tools: [{ google_search: {} }],
+          generationConfig: { maxOutputTokens: 4096 }
+        })
+      });
+      let data = {}; try { data = await response.json(); } catch {}
+      if (!response.ok) throw new UpstreamError('gemini grounded search ' + response.status, response.status);
+      let answer = textOf(data).trim();
+      const metadata = data.candidates && data.candidates[0] && data.candidates[0].groundingMetadata;
+      const sources = metadata && Array.isArray(metadata.groundingChunks) ? metadata.groundingChunks
+        .map(item => item && item.web).filter(item => item && item.uri)
+        .slice(0, 8).map(item => ({ title: item.title || item.uri, url: item.uri })) : [];
+      if (!answer) throw new UpstreamError('gemini grounded search: empty', 502);
+      if (sources.length) answer += '\n\nالمصادر:\n' + sources.map(source => '- [' + source.title.replace(/[\[\]]/g, '') + '](' + source.url + ')').join('\n');
+      if (b.stream) {
+        res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache, no-transform', 'x-accel-buffering': 'no' });
+        sse(res, { t: answer }); sse(res, { done: true }); return res.end();
+      }
+      return send(res, 200, { text: answer, model: GEMINI_MODEL, searched: true, sources });
+    }
     if (b.stream) return await streamChat(p, msgs, req, res, systemText);
     send(res, 200, { text: p === 'gemini' ? await callGemini(msgs, systemText) : await callClaude(msgs, systemText), model: p === 'gemini' ? GEMINI_MODEL : CLAUDE_MODEL });
   } catch (e) {

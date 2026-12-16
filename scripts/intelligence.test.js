@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { buildIntelligenceContext, getIntelligenceProfileCount } = require('../agent/intelligence');
+const { buildIntelligenceContext, getIntelligenceProfileCount, shouldAutoSearch } = require('../agent/intelligence');
 
 assert.equal(getIntelligenceProfileCount(), 10000, 'catalogue must contain exactly 10,000 profiles');
 const coding = buildIntelligenceContext([{ role: 'user', content: 'عندي خطأ في server.js وأبي أصلح كود Node.js بدون ما نخرب الوظائف' }]);
@@ -15,4 +15,21 @@ const empty = buildIntelligenceContext([]);
 assert.match(empty, /واضحاً وصادقاً/);
 const bounded = buildIntelligenceContext([{ role: 'user', content: 'حلل المشكلة' }], { maxRules: 99 });
 assert.ok(bounded.split('\n').length <= 5, 'runtime prompt must remain bounded');
-console.log('SAQR intelligence tests passed: 10,000 profiles, contextual selection, Saudi style, truthfulness, and bounded prompt size.');
+console.log('SAQR intelligence tests passed: 10,000 profiles, contextual selection, Saudi style, automatic search routing, truthfulness, and bounded prompt size.');
+
+assert.equal(shouldAutoSearch('وش آخر أخبار التقنية اليوم؟'), true, 'current news should trigger automatic search');
+assert.equal(shouldAutoSearch('ابحث عن آخر تحديث للمشروع'), true, 'explicit search should trigger automatic search');
+assert.equal(shouldAutoSearch('كمل آخر خطوة اتفقنا عليها'), false, 'continuation should not trigger automatic search');
+assert.equal(shouldAutoSearch('اكتب لي رسالة شكر'), false, 'ordinary writing should not trigger automatic search');
+assert.equal(shouldAutoSearch('وش آخر أخبار التقنية اليوم؟'), true, 'latest news phrasing should trigger search');
+assert.equal(shouldAutoSearch('وش آخر تطورات الذكاء الاصطناعي؟'), true, 'latest technology developments should trigger search');
+assert.equal(shouldAutoSearch('كم سعر الذهب؟'), true, 'commodity prices are inherently current');
+assert.equal(shouldAutoSearch('من فاز في المباراة؟'), true, 'match results are inherently current');
+assert.equal(shouldAutoSearch('اكتب لي جدول اليوم'), false, 'ordinary planning with today should not trigger search');
+assert.equal(shouldAutoSearch('اكتب لي رسالة عن آخر يوم في العمل'), false, 'writing requests should not trigger search');
+assert.equal(shouldAutoSearch('وش رأيك في الذكاء الاصطناعي؟'), false, 'general opinion questions should remain direct');
+assert.equal(shouldAutoSearch('وش صار؟', [{ role: 'user', content: 'ابحث في الويب عن آخر أخبار التقنية' }, { role: 'assistant', content: 'نتائج البحث المباشر\\n\\nالمصادر: https://example.com' }]), true, 'short follow-up after a sourced search should trigger refresh');
+assert.equal(shouldAutoSearch('وش صار؟', [{ role: 'user', content: 'اكتب لي رسالة شكر' }, { role: 'assistant', content: 'تفضل الرسالة' }]), false, 'short follow-up without recent research should stay in chat');
+
+assert.equal(shouldAutoSearch('اكتب لي جدول اليوم'), false, 'the word today alone should not trigger search');
+assert.equal(shouldAutoSearch('كمّل آخر خطوة اتفقنا عليها'), false, 'Arabic follow-up phrasing should not trigger search');
