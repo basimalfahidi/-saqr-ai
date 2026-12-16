@@ -28,8 +28,7 @@ function tokenize(value, options = {}) {
   const tokens = normalizeArabic(value).match(/[\p{L}\p{N}]+/gu) || [];
   return tokens.filter(token =>
     token.length > 1 &&
-    !stopWords.has(token) &&
-    !RAW_STOP_WORDS.includes(token)
+    !stopWords.has(token)
   );
 }
 
