@@ -106,8 +106,17 @@ function buildIntelligenceContext(messages, options = {}) {
     }
   }
   const cap = Math.max(1, Math.min(4, Number(options.maxRules) || 4));
-  return 'إطار توجيه ذكي ملائم لهذه الرسالة (اختر منه ما ينطبق ولا تكرر):\n' +
-    selected.slice(0, cap).map((rule, index) => (index + 1) + '. ' + rule.text).join('\n');
+  const latestUser = (Array.isArray(messages) ? [...messages].reverse() : [])
+    .find(message => message && message.role === 'user' && typeof message.content === 'string');
+  const routing = latestUser
+    ? require('./decision-engine').classifyRequest(latestUser.content, messages)
+    : { route: 'chat', intent: 'conversation', reason: 'no_user_message', requiresConfirmation: false };
+  const routingGuidance = routing.requiresConfirmation
+    ? 'قرار التوجيه المبدئي: ' + routing.route + '؛ النية: ' + routing.intent + '. هذا الطلب يتطلب تأكيداً قبل أي إجراء خارجي أو حساس. لا تدّعِ التنفيذ.'
+    : 'قرار التوجيه المبدئي: ' + routing.route + '؛ النية: ' + routing.intent + '. إذا لم تكن الأداة المطلوبة متاحة في هذا المسار، وضّح ذلك ولا تدّعِ التنفيذ.';
+  return 'إطار توجيه ذكي ملائم لهذه الرسالة (اختر منه ما ينطبق ولا تكرر):\\n' +
+    selected.slice(0, cap).map((rule, index) => (index + 1) + '. ' + rule.text).join('\\n') +
+    '\\n' + routingGuidance;
 }
 
 function shouldAutoSearch(value, history = []) {
