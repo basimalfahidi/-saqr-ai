@@ -4,7 +4,8 @@
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const mammoth = require('mammoth');
 const { createOfficeArtifact, MIME: OFFICE_MIME } = require('./agent/documents');
-const { createDailyLimiter, getTrustedClientIp, verifySupabaseBearer } = require('./lib/security');
+const { verifySupabaseBearer } = require('./lib/security');
+const { createDailyQuotaClient } = require('./lib/daily-quota');
 const { buildIntelligenceContext, shouldAutoSearch } = require('./agent/intelligence');
 
 const PORT = process.env.PORT || 3000;
