@@ -31,6 +31,37 @@ function assertJsonValue(value, path = '$', depth = 0) {
   }
 }
 
+function validateSchema(value, schema, path = '$') {
+  if (!schema || typeof schema !== 'object') return;
+  const type = schema.type;
+  if (type === 'object') {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new TypeError(path + ' must be an object');
+    for (const key of schema.required || []) {
+      if (!Object.prototype.hasOwnProperty.call(value, key)) throw new TypeError(path + '.' + key + ' is required');
+    }
+    for (const [key, child] of Object.entries(schema.properties || {})) {
+      if (Object.prototype.hasOwnProperty.call(value, key)) validateSchema(value[key], child, path + '.' + key);
+    }
+  } else if (type === 'array') {
+    if (!Array.isArray(value)) throw new TypeError(path + ' must be an array');
+    if (Number.isInteger(schema.minItems) && value.length < schema.minItems) throw new TypeError(path + ' has too few items');
+    if (Number.isInteger(schema.maxItems) && value.length > schema.maxItems) throw new TypeError(path + ' has too many items');
+    if (schema.items) value.forEach((item, index) => validateSchema(item, schema.items, path + '[' + index + ']'));
+  } else if (type === 'string') {
+    if (typeof value !== 'string') throw new TypeError(path + ' must be a string');
+    if (Number.isInteger(schema.maxLength) && value.length > schema.maxLength) throw new TypeError(path + ' is too long');
+    if (Number.isInteger(schema.minLength) && value.length < schema.minLength) throw new TypeError(path + ' is too short');
+  } else if (type === 'number' || type === 'integer') {
+    if (typeof value !== 'number' || !Number.isFinite(value) || (type === 'integer' && !Number.isInteger(value))) {
+      throw new TypeError(path + ' must be a finite ' + type);
+    }
+    if (typeof schema.minimum === 'number' && value < schema.minimum) throw new TypeError(path + ' is below minimum');
+    if (typeof schema.maximum === 'number' && value > schema.maximum) throw new TypeError(path + ' is above maximum');
+  } else if (type === 'boolean' && typeof value !== 'boolean') {
+    throw new TypeError(path + ' must be a boolean');
+  }
+}
+
 function cloneJson(value, path) {
   assertJsonValue(value, path);
   return JSON.parse(JSON.stringify(value));
@@ -97,4 +128,4 @@ class CapabilityRegistry {
   }
 }
 
-module.exports = { CapabilityRegistry, assertJsonValue, cloneJson };
+module.exports = { CapabilityRegistry, assertJsonValue, cloneJson, validateSchema };
