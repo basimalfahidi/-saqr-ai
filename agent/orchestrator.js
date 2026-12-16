@@ -24,7 +24,10 @@ function createExecutionPlan(task, history = []) {
     });
   }
 
-  const primary = SPECIALISTS[decision.route] || SPECIALISTS.chat;
+  const primary = decision.intent === 'analysis' ? SPECIALISTS.analysis
+    : decision.intent === 'writing' ? SPECIALISTS.writing
+    : decision.intent === 'coding_help' ? SPECIALISTS.coding_agent
+    : SPECIALISTS[decision.route] || SPECIALISTS.chat;
   specialists.push(primary);
 
   if (decision.route === 'search') {
