@@ -13,7 +13,7 @@
     "intelligence-test": "node scripts/intelligence.test.js",
     "presentation-test": "node scripts/presentation.test.js",
     "search-engine-test": "node engine/search/index.test.js",
-    "engine-x-test": "node engine/x/index.test.js",
+    "engine-x-test": "node engine/x/index.test.js && node engine/x/service.test.js",
     "storage-test": "node engine/storage/file-store.test.js",
     "security-test": "node scripts/security.test.js",
     "audit": "npm audit --omit=dev --audit-level=high",
