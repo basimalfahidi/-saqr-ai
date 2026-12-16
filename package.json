@@ -21,8 +21,9 @@
     "quota-test": "node scripts/quota.test.js",
     "provider-test": "node scripts/provider-routing.test.js",
     "provider-errors-test": "node scripts/provider-errors.test.js",
-    "crawler-policy-test": "node engine/crawler/url-policy.test.js",
-    "knowledge-test": "node engine/knowledge/pipeline.test.js"
+    "crawler-policy-test": "node engine/crawler/url-policy.test.js && npm run robots-test",
+    "knowledge-test": "node engine/knowledge/pipeline.test.js",
+    "robots-test": "node engine/crawler/robots.test.js"
   },
   "engines": {
     "node": ">=22 <23"
