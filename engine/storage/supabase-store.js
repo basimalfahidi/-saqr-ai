@@ -2,6 +2,24 @@
 
 const MAX_BYTES = 100 * 1024 * 1024;
 
+// Remove conversational instructions and Arabic function words before FTS.
+// Keep the actual subject terms so long natural-language questions retrieve focused sources.
+const KNOWLEDGE_STOP_WORDS = new Set([
+  'ابحث','بحث','ابحثوا','لي','لنا','عندي','معرفتي','المحفوظة','المحفوظ','المحفوظات',
+  'عن','في','من','الى','إلى','على','مع','ما','ماذا','وش','كيف','هل','هو','هي','هذا','هذه',
+  'ذلك','تلك','الذي','التي','ثم','و','او','أو','واذكر','اذكر','اشرح','شرح','وضح','وضحلي',
+  'اهم','أهم','معلومات','معلومة','المعلومات','المصادر','مصادر','مصدر','روابط','رابط',
+  'اعطني','عطني','اعرض','اعرضلي','فضلا','رجاء','لو','سمحت','بخصوص','حول','بشأن'
+]);
+function buildKnowledgeSearchQuery(value) {
+  const words = String(value || '').normalize('NFKC').toLowerCase()
+    .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, '')
+    .replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي')
+    .match(/[\\p{L}\\p{N}]{2,}/gu) || [];
+  const terms = [...new Set(words.filter(word => !KNOWLEDGE_STOP_WORDS.has(word)))];
+  return (terms.length ? terms : words).slice(0, 24).join(' ');
+}
+
 class SupabaseSnapshotStore {
   constructor(options = {}) {
     if (!options.url || !options.anonKey || !options.accessToken || !options.userId) {
@@ -81,7 +99,7 @@ class SupabaseSnapshotStore {
   }
 
   async search(query, options = {}) {
-    const value = typeof query === 'string' ? query.trim().slice(0, 500) : '';
+    const value = buildKnowledgeSearchQuery(typeof query === 'string' ? query.trim().slice(0, 500) : '');
     if (!value) return [];
     const limit = Math.max(1, Math.min(12, Number(options.limit) || 6));
     const response = await this.fetchImpl(this.url + '/rest/v1/rpc/search_saqr_knowledge', {
@@ -113,4 +131,4 @@ class SupabaseSnapshotStore {
   }
 }
 
-module.exports = { SupabaseSnapshotStore, MAX_BYTES };
+module.exports = { SupabaseSnapshotStore, MAX_BYTES, buildKnowledgeSearchQuery };
