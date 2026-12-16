@@ -6,7 +6,7 @@ const { crawl } = require('./crawler/fetcher');
 
 class SaqrEngine {
   constructor(options = {}) {
-    if (!options.storageDirectory) throw new TypeError('storageDirectory is required');
+    if (!options.storageDirectory && !options.store) throw new TypeError('storageDirectory or store is required');
     this.knowledge = options.knowledgeEngine || new SaqrKnowledgeEngine();
     this.store = options.store || new KnowledgeFileStore({ directory: options.storageDirectory });
     this.loaded = false;
