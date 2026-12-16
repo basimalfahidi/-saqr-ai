@@ -1,6 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const { buildIntelligenceContext, getIntelligenceProfileCount, shouldAutoSearch } = require('../agent/intelligence');
+const { classifyRequest } = require('../agent/decision-engine');
 
 assert.equal(getIntelligenceProfileCount(), 10000, 'catalogue must contain exactly 10,000 profiles');
 const coding = buildIntelligenceContext([{ role: 'user', content: 'عندي خطأ في server.js وأبي أصلح كود Node.js بدون ما نخرب الوظائف' }]);
@@ -33,3 +34,18 @@ assert.equal(shouldAutoSearch('وش صار؟', [{ role: 'user', content: 'اكت
 
 assert.equal(shouldAutoSearch('اكتب لي جدول اليوم'), false, 'the word today alone should not trigger search');
 assert.equal(shouldAutoSearch('كمّل آخر خطوة اتفقنا عليها'), false, 'Arabic follow-up phrasing should not trigger search');
+
+
+const routedSearch = classifyRequest('وش آخر أخبار التقنية اليوم؟');
+assert.equal(routedSearch.route, 'search');
+assert.ok(routedSearch.confidence >= 0.8);
+assert.equal(classifyRequest('اكتب لي رسالة شكر').route, 'chat');
+assert.equal(classifyRequest('اشرح لي كيف يعمل الذكاء الاصطناعي').intent, 'explanation');
+assert.equal(classifyRequest('حلل هذه الفكرة').intent, 'analysis');
+assert.equal(classifyRequest('اكتب لي تقرير في ملف وورد').route, 'agent');
+assert.equal(classifyRequest('أنشئ لي صورة لصقر').route, 'image_generation');
+assert.equal(classifyRequest('عدّل ملفات المشروع في GitHub').route, 'coding_agent');
+assert.equal(classifyRequest('احذف المشروع').requiresConfirmation, true);
+assert.equal(classifyRequest('عندي خطأ في JavaScript').route, 'chat');
+assert.equal(classifyRequest('').route, 'chat');
+console.log('SAQR decision engine tests passed: conservative routing, intent classification, and confirmation boundaries.');
