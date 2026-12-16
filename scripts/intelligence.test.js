@@ -21,3 +21,6 @@ assert.equal(shouldAutoSearch('وش آخر أخبار التقنية اليوم�
 assert.equal(shouldAutoSearch('ابحث عن آخر تحديث للمشروع'), true, 'explicit search should trigger automatic search');
 assert.equal(shouldAutoSearch('كمل آخر خطوة اتفقنا عليها'), false, 'continuation should not trigger automatic search');
 assert.equal(shouldAutoSearch('اكتب لي رسالة شكر'), false, 'ordinary writing should not trigger automatic search');
+assert.equal(shouldAutoSearch('وش آخر أخبار التقنية اليوم؟'), true, 'latest news phrasing should trigger search');
+assert.equal(shouldAutoSearch('اكتب لي جدول اليوم'), false, 'the word today alone should not trigger search');
+assert.equal(shouldAutoSearch('كمّل آخر خطوة اتفقنا عليها'), false, 'Arabic follow-up phrasing should not trigger search');
