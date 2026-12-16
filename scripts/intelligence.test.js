@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { buildIntelligenceContext, getIntelligenceProfileCount } = require('../agent/intelligence');
+const { buildIntelligenceContext, getIntelligenceProfileCount, shouldAutoSearch } = require('../agent/intelligence');
 
 assert.equal(getIntelligenceProfileCount(), 10000, 'catalogue must contain exactly 10,000 profiles');
 const coding = buildIntelligenceContext([{ role: 'user', content: 'عندي خطأ في server.js وأبي أصلح كود Node.js بدون ما نخرب الوظائف' }]);
@@ -15,4 +15,9 @@ const empty = buildIntelligenceContext([]);
 assert.match(empty, /واضحاً وصادقاً/);
 const bounded = buildIntelligenceContext([{ role: 'user', content: 'حلل المشكلة' }], { maxRules: 99 });
 assert.ok(bounded.split('\n').length <= 5, 'runtime prompt must remain bounded');
-console.log('SAQR intelligence tests passed: 10,000 profiles, contextual selection, Saudi style, truthfulness, and bounded prompt size.');
+console.log('SAQR intelligence tests passed: 10,000 profiles, contextual selection, Saudi style, automatic search routing, truthfulness, and bounded prompt size.');
+
+assert.equal(shouldAutoSearch('وش آخر أخبار التقنية اليوم؟'), true, 'current news should trigger automatic search');
+assert.equal(shouldAutoSearch('ابحث عن آخر تحديث للمشروع'), true, 'explicit search should trigger automatic search');
+assert.equal(shouldAutoSearch('كمل آخر خطوة اتفقنا عليها'), false, 'continuation should not trigger automatic search');
+assert.equal(shouldAutoSearch('اكتب لي رسالة شكر'), false, 'ordinary writing should not trigger automatic search');
