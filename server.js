@@ -792,7 +792,7 @@ async function chat(req, res) {
           const notice = 'انتهت حصة البحث المباشر مؤقتاً؛ هذه إجابة من نموذج صقر دون بحث حي.';
           if (b.stream) {
             res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache, no-transform', 'x-accel-buffering': 'no' });
-            sse(res, { t: fallbackAnswer + '\\n\\n' + notice }); sse(res, { done: true }); return res.end();
+            sse(res, { t: fallbackAnswer + '\n\n' + notice }); sse(res, { done: true }); return res.end();
           }
           return send(res, 200, { text: fallbackAnswer, model: GEMINI_MODEL, searched: false, fallback: true, notice });
         }
