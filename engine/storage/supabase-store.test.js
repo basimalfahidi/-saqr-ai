@@ -18,6 +18,9 @@ const { SupabaseSnapshotStore, MAX_BYTES } = require('./supabase-store');
         return { ok: true, json: async () => [{
           source_id: 'source-1', title: 'دليل صقر', url: 'https://example.org/guide',
           snippet: 'معلومة عربية', score: 0.75, updated_at: '2026-12-16T00:00:00Z'
+        }, {
+          source_id: 'source-1', title: 'دليل صقر', url: 'https://example.org/guide',
+          snippet: 'مقتطف مكرر', score: 0.5, updated_at: '2026-12-15T00:00:00Z'
         }] };
       }
       if (url.endsWith('/rpc/get_saqr_knowledge_stats')) {
