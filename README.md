@@ -24,3 +24,10 @@ The current web app and provider-based chat service remain in place. They have n
 ## Safety
 
 Do not commit API keys, user data, search snapshots, private corpora, or model weights. GitHub stores source code; runtime compute and persistent storage must be provisioned separately. Start crawling with sites you own or have permission to crawl.
+
+
+### Native search interface
+- Open `/engine-search` to use the SAQR-AI-1 Arabic index search page.
+- `POST /api/engine/search` is authenticated and returns ranked BM25 results with source URLs and citations.
+- The API reads the same local knowledge snapshot used by the crawler/CLI. Set `SAQR_DATA_DIR` to a persistent directory before enabling it on a hosted server; without it, the endpoint deliberately returns `503` instead of silently using ephemeral storage.
+- This endpoint searches already indexed content only. It does not crawl the web or replace the existing live-search provider.
