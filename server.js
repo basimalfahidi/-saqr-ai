@@ -912,7 +912,9 @@ async function chat(req, res) {
           // Google Search grounding has its own quota. Preserve ordinary chat when
           // that quota is exhausted, but never claim that a live search occurred.
           const fallbackAnswer = (await callGemini(msgs, systemText)) + knowledgeCitationText;
-          const notice = 'انتهت حصة البحث المباشر مؤقتاً؛ هذه إجابة من نموذج صقر دون بحث حي.';
+          const notice = knowledgeSources.length
+            ? 'تعذّر البحث المباشر مؤقتاً، لكن استخدمت معرفة صقر المحفوظة للإجابة وأرفقت مصادرها.'
+            : 'انتهت حصة البحث المباشر مؤقتاً؛ هذه إجابة من نموذج صقر دون بحث حي.';
           if (b.stream) {
             res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache, no-transform', 'x-accel-buffering': 'no' });
             sse(res, { t: fallbackAnswer + '\n\n' + notice }); sse(res, { done: true }); return res.end();
