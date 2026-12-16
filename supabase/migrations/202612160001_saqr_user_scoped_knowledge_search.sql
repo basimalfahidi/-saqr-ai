@@ -31,6 +31,9 @@ create index if not exists saqr_engine_chunks_search_gin
 create index if not exists saqr_engine_chunks_user_source
   on public.saqr_engine_chunks (user_id, source_id);
 
+revoke all on public.saqr_engine_sources, public.saqr_engine_chunks from anon;
+grant select, insert, update, delete on public.saqr_engine_sources, public.saqr_engine_chunks to authenticated;
+
 alter table public.saqr_engine_sources enable row level security;
 alter table public.saqr_engine_chunks enable row level security;
 
