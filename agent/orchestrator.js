@@ -55,7 +55,7 @@ function formatExecutionDirective(plan) {
     ...plan.specialists.map((item, index) => (index + 1) + '. ' + item.label + ' — ' + item.purpose),
     'تعاون الأدوار داخلي ضمن الطلب نفسه؛ لا تدّعِ وجود نماذج منفصلة أو تنفيذ متوازٍ فعلي.',
     'تحقق من النتيجة النهائية، واذكر حدود الأدوات والمصادر بوضوح.'
-  ].join('\\n');
+  ].join('\n');
 }
 
 module.exports = { createExecutionPlan, formatExecutionDirective, SPECIALISTS };
