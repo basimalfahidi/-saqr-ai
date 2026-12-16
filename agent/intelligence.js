@@ -111,11 +111,11 @@ function buildIntelligenceContext(messages, options = {}) {
 }
 
 function shouldAutoSearch(value) {
-  const text = normalize(value);
-  if (!text.trim()) return false;
-  // Avoid treating conversational references such as "آخر خطوة" as a web query.
-  if (/\b(?:كمل|كمّل|تابع|استأنف)\b/.test(text) && /اخر خطوه|الخطوه السابقه/.test(text)) return false;
-  return /ابحث|بحث في الانترنت|بحث مباشر|اخر الاخبار|احدث الاخبار|الاخبار اليوم|اخبار اليوم|اخر تحديث|احدث تحديث|المستجدات|اليوم|الان|حالياً|حاليا|سعر اليوم|الاسعار الحاليه|سعر صرف|سعر الذهب|سعر النفط|الطقس|نتائج المباريات|موعد المباراة|موعد event|متى ينزل|اصدار جديد|نسخه جديده/.test(text);
+  const text = normalize(value).replace(/\s+/g, ' ').trim();
+  if (!text) return false;
+  // Follow-up commands are not live-search requests by themselves.
+  if (/(?:^|[^\p{L}])(?:كمل|تابع|استأنف)(?:$|[^\p{L}])/.test(text) && /اخر خطوه|الخطوه السابقه/.test(text)) return false;
+  return /ابحث|بحث في الانترنت|بحث مباشر|(?:اخر|احدث)\s*(?:الاخبار|الخبر|تحديث|تحديثات|المستجدات)|(?:الاخبار|اخبار)\s*(?:اليوم|الان)|(?:اليوم|الان)\s*(?:عن|في)\s*(?:الاخبار|الطقس|الاسعار|النتائج)|سعر\s*(?:اليوم|الذهب|النفط|الصرف)|سعر\s*صرف|الاسعار\s*(?:الحاليه|اليوم)|الطقس(?:\s*(?:اليوم|غدا|الان))?|نتائج\s*(?:المباريات|الانتخابات)|موعد\s*(?:المباراه|المباراة)|متى\s*(?:ينزل|يصدر)|اصدار\s*جديد|نسخه\s*جديده/.test(text);
 }
 
 module.exports = { buildIntelligenceContext, getIntelligenceProfileCount: () => catalog.length, shouldAutoSearch };
