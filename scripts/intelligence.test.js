@@ -16,7 +16,7 @@ assert.match(research, /مصدراً حديثاً/);
 const empty = buildIntelligenceContext([]);
 assert.match(empty, /واضحاً وصادقاً/);
 const bounded = buildIntelligenceContext([{ role: 'user', content: 'حلل المشكلة' }], { maxRules: 99 });
-assert.ok(bounded.split('\n').length <= 5, 'runtime prompt must remain bounded');
+assert.ok(bounded.split('\n').length <= 6, 'runtime prompt must contain at most four rules, a header, and routing guidance');
 console.log('SAQR intelligence tests passed: 10,000 profiles, contextual selection, Saudi style, automatic search routing, truthfulness, and bounded prompt size.');
 
 assert.equal(shouldAutoSearch('وش آخر أخبار التقنية اليوم؟'), true, 'current news should trigger automatic search');
