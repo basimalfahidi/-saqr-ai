@@ -28,6 +28,8 @@ assert.equal(shouldAutoSearch('من فاز في المباراة؟'), true, 'mat
 assert.equal(shouldAutoSearch('اكتب لي جدول اليوم'), false, 'ordinary planning with today should not trigger search');
 assert.equal(shouldAutoSearch('اكتب لي رسالة عن آخر يوم في العمل'), false, 'writing requests should not trigger search');
 assert.equal(shouldAutoSearch('وش رأيك في الذكاء الاصطناعي؟'), false, 'general opinion questions should remain direct');
+assert.equal(shouldAutoSearch('وش صار؟', [{ role: 'user', content: 'ابحث في الويب عن آخر أخبار التقنية' }, { role: 'assistant', content: 'نتائج البحث المباشر\\n\\nالمصادر: https://example.com' }]), true, 'short follow-up after a sourced search should trigger refresh');
+assert.equal(shouldAutoSearch('وش صار؟', [{ role: 'user', content: 'اكتب لي رسالة شكر' }, { role: 'assistant', content: 'تفضل الرسالة' }]), false, 'short follow-up without recent research should stay in chat');
 
 assert.equal(shouldAutoSearch('اكتب لي جدول اليوم'), false, 'the word today alone should not trigger search');
 assert.equal(shouldAutoSearch('كمّل آخر خطوة اتفقنا عليها'), false, 'Arabic follow-up phrasing should not trigger search');
