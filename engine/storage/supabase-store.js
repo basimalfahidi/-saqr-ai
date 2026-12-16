@@ -9,14 +9,14 @@ const KNOWLEDGE_STOP_WORDS = new Set([
   'عن','في','من','الى','إلى','على','مع','ما','ماذا','وش','كيف','هل','هو','هي','هذا','هذه',
   'ذلك','تلك','الذي','التي','ثم','و','او','أو','واذكر','اذكر','اشرح','شرح','وضح','وضحلي',
   'اهم','أهم','معلومات','معلومة','المعلومات','المصادر','مصادر','مصدر','روابط','رابط',
-  'اعطني','عطني','اعرض','اعرضلي','فضلا','رجاء','لو','سمحت','بخصوص','حول','بشأن'
+  'اعطني','عطني','اعرض','اعرضلي','فضلا','رجاء','لو','سمحت','بخصوص','حول','بشأن','ذكر','واشرح','ويذكر','واذكر'
 ]);
 function buildKnowledgeSearchQuery(value) {
   const words = String(value || '').normalize('NFKC').toLowerCase()
     .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
     .replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي')
     .match(/[\p{L}\p{N}]{2,}/gu) || [];
-  const terms = [...new Set(words.filter(word => !KNOWLEDGE_STOP_WORDS.has(word)))];
+  const normalizedWords = words.map(word => word.length > 3 && word.startsWith('و') ? word.slice(1) : word);\n  const terms = [...new Set(normalizedWords.filter(word => !KNOWLEDGE_STOP_WORDS.has(word)))];
   return (terms.length ? terms : words).slice(0, 24).join(' ');
 }
 
