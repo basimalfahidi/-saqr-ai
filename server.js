@@ -8,6 +8,7 @@ const { verifySupabaseBearer } = require('./lib/security');
 const { createDailyQuotaClient } = require('./lib/daily-quota');
 const { buildIntelligenceContext, shouldAutoSearch } = require('./agent/intelligence');
 const { createProviderRegistry, selectProvider } = require('./lib/provider-routing');
+const { toPublicProviderError } = require('./lib/provider-errors');
 
 const PORT = process.env.PORT || 3000;
 const LIMIT = +process.env.DAILY_LIMIT || 40;
@@ -828,10 +829,10 @@ async function chat(req, res) {
     if (b.stream) return await streamChat(p, msgs, req, res, systemText);
     send(res, 200, { text: p === 'gemini' ? await callGemini(msgs, systemText) : await callClaude(msgs, systemText), model: p === 'gemini' ? GEMINI_MODEL : CLAUDE_MODEL });
   } catch (e) {
-    console.error(e.message);
-    if (res.headersSent) return;
-    if (e.status === 429) return send(res, 429, { error: 'وصلنا حد الاستخدام المجاني من Gemini. جرّب بعد قليل.' });
-    send(res, 502, { error: 'تعذّر الرد من النموذج' });
+    console.error('chat provider error:', p, e.status || e.name || e.message);
+    if (res.headersSent || res.destroyed) return;
+    const publicError = toPublicProviderError(e, p);
+    send(res, publicError.status, { error: publicError.message });
   }
 }
 
