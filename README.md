@@ -31,5 +31,5 @@ Do not commit API keys, user data, search snapshots, private corpora, or model w
 - `POST /api/engine/crawl` crawls a public same-origin site with SSRF protections, robots.txt checks, and a maximum of 10 pages per request.
 - `POST /api/engine/search` returns ranked BM25 results with source URLs and citations.
 - `POST /api/engine/snapshot` accepts a validated knowledge snapshot for the signed-in user's private index.
-- Hosted snapshots are stored in Supabase Postgres, keyed by authenticated user ID and protected by row-level security. The hosted snapshot limit is 5 MB per account; local CLI snapshots remain on disk outside GitHub.
+- Hosted snapshots are stored in Supabase Postgres, keyed by authenticated user ID and protected by row-level security. The hosted snapshot limit is 100 MB per account; local CLI snapshots remain on disk outside GitHub.
 - This is a private per-account knowledge index, not yet a shared global web index. It does not replace the existing live-search provider or production chat.
