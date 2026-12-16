@@ -131,6 +131,7 @@ async function crawl(startUrl, options = {}) {
   const robotsCache = new Map();
   const lastHostRequest = new Map();
   const documents = [];
+  const diagnostics = { blockedByRobots: 0, failedRequests: 0, unsupportedContent: 0, emptyOrNoindex: 0, errors: [] };
   let fetchedPages = 0;
   const fetch = opts.safeRequest || safeRequest;
 
@@ -160,7 +161,7 @@ async function crawl(startUrl, options = {}) {
     if (item.depth > opts.maxDepth) continue;
     if (item.depth > 0 && current.origin !== startOrigin) continue;
     const policy = await getRobots(current.toString());
-    if (!isAllowed(current.pathname + current.search, policy)) continue;
+    if (!isAllowed(current.pathname + current.search, policy)) { diagnostics.blockedByRobots++; continue; }
     const delay = Math.max(opts.perHostDelayMs, (policy.crawlDelay || 0) * 1000);
     const previous = lastHostRequest.get(current.origin) || 0;
     const wait = delay - (Date.now() - previous);
@@ -174,17 +175,17 @@ async function crawl(startUrl, options = {}) {
         const targetPolicy = await getRobots(target.toString());
         return isAllowed(target.pathname + target.search, targetPolicy);
       } });
-      if (finalUrl.origin !== startOrigin) continue;
+      if (finalUrl.origin !== startOrigin) { diagnostics.failedRequests++; continue; }
       const finalPolicy = await getRobots(finalUrl.toString());
-      if (!isAllowed(finalUrl.pathname + finalUrl.search, finalPolicy)) continue;
-      if (response.status < 200 || response.status >= 300) continue;
+      if (!isAllowed(finalUrl.pathname + finalUrl.search, finalPolicy)) { diagnostics.blockedByRobots++; continue; }
+      if (response.status < 200 || response.status >= 300) { diagnostics.failedRequests++; diagnostics.errors.push('HTTP ' + response.status); continue; }
       const type = String(response.headers && response.headers['content-type'] || '').toLowerCase();
-      if (!type.includes('text/html') && !type.includes('text/plain')) continue;
+      if (!type.includes('text/html') && !type.includes('text/plain')) { diagnostics.unsupportedContent++; continue; }
       const page = type.includes('text/plain')
         ? { title: finalUrl.hostname, text: response.body.slice(0, 150000), links: [], canonical: finalUrl.toString(), noindex: false }
         : extractHtml(response.body, finalUrl.toString());
       const xRobots = String(response.headers && response.headers['x-robots-tag'] || '').toLowerCase();
-      if (page.noindex || /(?:^|[,;\s])noindex(?:$|[,;\s])/.test(xRobots) || page.text.length < 40) continue;
+      if (page.noindex || /(?:^|[,;\s])noindex(?:$|[,;\s])/.test(xRobots) || page.text.length < 40) { diagnostics.emptyOrNoindex++; continue; }
       documents.push({ id: page.canonical, title: page.title || finalUrl.hostname, url: finalUrl.toString(), text: page.text, sourceType: 'web' });
       if (item.depth < opts.maxDepth && type.includes('text/html')) {
         for (const link of page.links) {
@@ -197,13 +198,15 @@ async function crawl(startUrl, options = {}) {
         }
       }
     } catch (error) {
+      diagnostics.failedRequests++;
+      if (diagnostics.errors.length < 5) diagnostics.errors.push(String(error && error.message || 'Network error').slice(0, 180));
       if (opts.onError) opts.onError({ url: current.toString(), error: error.message });
     }
   }
   if (opts.knowledgeEngine && typeof opts.knowledgeEngine.addSource === 'function') {
     for (const doc of documents) opts.knowledgeEngine.addSource(doc);
   }
-  return { startUrl: start.toString(), visited: visited.size, fetched: fetchedPages, indexed: documents.length, documents };
+  return { startUrl: start.toString(), visited: visited.size, fetched: fetchedPages, indexed: documents.length, documents, diagnostics };
 }
 
 module.exports = { crawl, safeRequest, extractHtml, resolvePinned, makeOptions };
