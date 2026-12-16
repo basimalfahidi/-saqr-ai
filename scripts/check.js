@@ -2,6 +2,11 @@
 const fs = require('node:fs');
 const vm = require('node:vm');
 const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+const providerRouting = require('../lib/provider-routing');
+if (typeof providerRouting.createProviderRegistry !== 'function' || typeof providerRouting.selectProvider !== 'function') throw new Error('Provider routing module exports are incomplete');
+new vm.Script(fs.readFileSync('lib/provider-routing.js', 'utf8'), { filename: 'lib/provider-routing.js' });
+new vm.Script(fs.readFileSync('scripts/provider-routing.test.js', 'utf8'), { filename: 'scripts/provider-routing.test.js' });
+
 const server = fs.readFileSync('server.js', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
 new vm.Script(server, { filename: 'server.js' });
