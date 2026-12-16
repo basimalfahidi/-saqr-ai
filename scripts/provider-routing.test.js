@@ -21,6 +21,13 @@ assert.equal(selectProvider(createProviderRegistry({
   claude: { apiKey: 'test-claude-key', model: 'claude-test', capabilities: { streaming: true } }
 }), { requires: ['vision'] }), null, 'provider without required capability must not be selected');
 assert.equal(selectProvider(both, { requires: ['search'] }), 'gemini');
+assert.equal(selectProvider(both, { requires: ['vision', 'documents'] }), null,
+  'Claude must not be selected for attachments it cannot process');
+assert.equal(selectProvider(both, { requires: ['text', 'streaming'] }), 'gemini');
+assert.equal(selectProvider(createProviderRegistry({
+  claude: { apiKey: 'test-claude-key', model: 'claude-test', capabilities: { text: true, streaming: true } }
+}), { requires: ['text', 'streaming'] }), 'claude',
+  'Claude remains eligible for text-only streaming requests when Gemini is unavailable');
 assert.equal(selectProvider(both, { requires: ['unknown-capability'] }), null);
 
 assert.equal(Object.isFrozen(both), true);
