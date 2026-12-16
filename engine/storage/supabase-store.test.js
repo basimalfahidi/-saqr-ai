@@ -1,7 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { SupabaseSnapshotStore, MAX_BYTES } = require('./supabase-store');
+const { SupabaseSnapshotStore, MAX_BYTES, buildKnowledgeSearchQuery } = require('./supabase-store');
 
 (async () => {
   const snapshot = { version: 1, sources: [], index: { version: 1, documents: [] } };
@@ -40,6 +40,7 @@ const { SupabaseSnapshotStore, MAX_BYTES } = require('./supabase-store');
   assert.equal(calls[0].options.headers.authorization, 'Bearer user-jwt');
   assert.deepEqual(JSON.parse(calls[0].options.body), { snapshot_data: snapshot });
 
+  assert.equal(buildKnowledgeSearchQuery('ابحث في معرفتي المحفوظة عن الذكاء الاصطناعي، واشرح أهم المعلومات مع ذكر المصادر وروابطها.'), 'الذكاء الاصطناعي');
   const results = await store.search('معلومة عربية', { limit: 4 });
   assert.equal(results.length, 1);
   assert.equal(results[0].source_id, 'source-1');
