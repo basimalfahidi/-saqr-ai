@@ -6,7 +6,8 @@ function normalizeDigits(value) {
 }
 
 function extractNumbers(text) {
-  const matches = normalizeDigits(text).match(/(?<![\p{L}\p{N}_])-?\d+(?:\.\d+)?/gu) || [];
+  const normalized = normalizeDigits(text).replace(/(\d)[,٬](?=\d{3}(?:\D|$))/g, '$1');
+  const matches = normalized.match(/(?<![\p{L}\p{N}_])-?\d+(?:\.\d+)?/gu) || [];
   return matches.map(Number).filter(Number.isFinite);
 }
 
