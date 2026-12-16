@@ -16,7 +16,8 @@ function buildKnowledgeSearchQuery(value) {
     .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
     .replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي')
     .match(/[\p{L}\p{N}]{2,}/gu) || [];
-  const normalizedWords = words.map(word => word.length > 3 && word.startsWith('و') ? word.slice(1) : word);\n  const terms = [...new Set(normalizedWords.filter(word => !KNOWLEDGE_STOP_WORDS.has(word)))];
+  const normalizedWords = words.map(word => word.length > 3 && word.startsWith('و') ? word.slice(1) : word);
+  const terms = [...new Set(normalizedWords.filter(word => !KNOWLEDGE_STOP_WORDS.has(word)))];
   return (terms.length ? terms : words).slice(0, 24).join(' ');
 }
 
