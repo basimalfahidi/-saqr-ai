@@ -114,9 +114,9 @@ function buildIntelligenceContext(messages, options = {}) {
   const routingGuidance = routing.requiresConfirmation
     ? 'قرار التوجيه المبدئي: ' + routing.route + '؛ النية: ' + routing.intent + '. هذا الطلب يتطلب تأكيداً قبل أي إجراء خارجي أو حساس. لا تدّعِ التنفيذ.'
     : 'قرار التوجيه المبدئي: ' + routing.route + '؛ النية: ' + routing.intent + '. إذا لم تكن الأداة المطلوبة متاحة في هذا المسار، وضّح ذلك ولا تدّعِ التنفيذ.';
-  return 'إطار توجيه ذكي ملائم لهذه الرسالة (اختر منه ما ينطبق ولا تكرر):\\n' +
-    selected.slice(0, cap).map((rule, index) => (index + 1) + '. ' + rule.text).join('\\n') +
-    '\\n' + routingGuidance;
+  return 'إطار توجيه ذكي ملائم لهذه الرسالة (اختر منه ما ينطبق ولا تكرر):\n' +
+    selected.slice(0, cap).map((rule, index) => (index + 1) + '. ' + rule.text).join('\n') +
+    '\n' + routingGuidance;
 }
 
 function shouldAutoSearch(value, history = []) {
