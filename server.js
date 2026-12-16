@@ -6,6 +6,7 @@ const mammoth = require('mammoth');
 const { createOfficeArtifact, MIME: OFFICE_MIME } = require('./agent/documents');
 const { createDailyLimiter, getTrustedClientIp, verifySupabaseBearer } = require('./lib/security');
 const { buildIntelligenceContext, shouldAutoSearch } = require('./agent/intelligence');
+const { createExecutionPlan, formatExecutionDirective } = require('./agent/orchestrator');
 
 const PORT = process.env.PORT || 3000;
 const LIMIT = +process.env.DAILY_LIMIT || 40;
@@ -484,6 +485,13 @@ async function agentRun(req, res) {
     return send(res, 400, { error: 'معرّف مساحة العمل غير صالح' });
   const workspaceId = requestedWorkspace || crypto.randomUUID();
   const taskText = b.task.trim();
+  const executionPlan = createExecutionPlan(taskText);
+  if (executionPlan.status === 'confirmation_required') {
+    return send(res, 409, { ok: false, status: 'confirmation_required', routing: executionPlan, error: 'هذا الطلب يحتاج موافقة صريحة قبل أي إجراء خارجي أو حساس.' });
+  }
+  if (executionPlan.route === 'image_generation') {
+    return send(res, 400, { ok: false, error: 'طلب الصور يجب أن يمر عبر أداة إنشاء الصور، وليس وكيل الملفات.' });
+  }
   const fileIntent = /(?:\b(?:create|make|save|export)\b.{0,60}\bfile\b|\bfile\b.{0,60}\b(?:create|make|save|export)\b|(?:أنشئ|انشئ|إنشاء|انشاء|سو[ّ]?|اعمل|جهّز|جهز|احفظ|صدّر|صدر|حوّل|حول).{0,90}(?:ملف|وورد|اكسل|إكسل|بوربوينت|عرض تقديمي|pdf)|(?:ملف|كملف).{0,70}(?:نصّي|نصي|وورد|ورد|اكسل|إكسل|بوربوينت|عرض تقديمي|pdf|txt|md|csv|json)|(?:احفظ|نزّل|نزل).{0,50}(?:الخطة|النص|المحتوى|النتيجة))/iu.test(taskText);
   if (fileIntent && !SUPABASE_URL) return send(res, 503, { error: 'إنشاء الملفات يحتاج إعداد التخزين السحابي في Supabase' });
   const history = [{ role: 'user', content: 'طلب المستخدم:\n' + taskText + (fileIntent ? '\nإذا احتجت بحثاً فابحث أولاً، ثم أنشئ الملف المطلوب في خطوة لاحقة.' : ''), files }];
@@ -492,7 +500,7 @@ async function agentRun(req, res) {
   let searches = 0;
   try {
     for (let turn = 0; turn < 5; turn++) {
-      const raw = await callGemini(history, AGENT_EXECUTOR_SYSTEM + '\n' + SAQR_SYSTEM);
+      const raw = await callGemini(history, AGENT_EXECUTOR_SYSTEM + '\n' + formatExecutionDirective(executionPlan) + '\n' + SAQR_SYSTEM);
       let decision = parseAgentDecision(raw);
       if (!decision || !['answer','search','create_file'].includes(decision.action)) {
         if (fileIntent && !createdFiles.length) {
@@ -591,10 +599,11 @@ async function agentPlan(req, res) {
     if (chars > MAX_FILE_CHARS || !FILE_TYPES[f.mime](Buffer.from(f.data.slice(0, 24), 'base64'))) return send(res, 400, { error: 'الملف كبير أو لا يطابق نوعه' });
   }
   if (!GEMINI_KEY) return send(res, 503, { error: 'ميزة تخطيط المهام تحتاج GEMINI_API_KEY على الخادم' });
+  const executionPlan = createExecutionPlan(b.task.trim());
   const msgs = [{ role: 'user', content: 'المهمة المطلوبة:\n' + b.task.trim(), files }];
   try {
-    const plan = await callGemini(msgs, AGENT_PLANNER + '\n' + SAQR_SYSTEM);
-    return send(res, 200, { ok: true, status: 'planned', plan, files_received: files.length, note: 'هذه خطة فقط؛ لم يتم تعديل الملفات أو تشغيل أكواد أو نشر أي شيء.' });
+    const plan = await callGemini(msgs, AGENT_PLANNER + '\n' + formatExecutionDirective(executionPlan) + '\n' + SAQR_SYSTEM);
+    return send(res, 200, { ok: true, status: executionPlan.status === 'confirmation_required' ? 'confirmation_required' : 'planned', plan, routing: executionPlan, files_received: files.length, note: 'هذه خطة فقط؛ لم يتم تعديل الملفات أو تشغيل أكواد أو نشر أي شيء.' });
   } catch (e) {
     console.error('agent plan: ' + e.message);
     return send(res, e.status === 429 ? 429 : 502, { error: e.status === 429 ? 'وصلنا حد استخدام Gemini. جرّب بعد قليل.' : 'تعذّر إعداد خطة المهمة' });
