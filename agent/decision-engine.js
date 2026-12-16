@@ -28,7 +28,7 @@ function classifyRequest(value, history = []) {
     return result('agent', 'external_or_sensitive_action', 0.96, 'explicit_action_needs_confirmation', true);
   }
 
-  if (/(?:ولد|انشئ|أنشئ|صمم|ارسم|سوي|سو)\s*(?:لي\s*)?(?:صوره|صورة|صوره|رسم|تصميم)|(?:انشاء|إنشاء)\s*(?:صوره|صورة)|generate\s+(?:an?\s+)?image/.test(text)) {
+  if (/(?:ولد|انش[ئي]|صمم|ارسم|سوي|سو)\s*(?:لي\s*)?(?:صوره|رسم|تصميم)|انشاء\s*(?:لي\s*)?(?:صوره|رسم|تصميم)|generate\s+(?:an?\s+)?image/.test(text)) {
     return result('image_generation', 'create_image', 0.97, 'explicit_image_request');
   }
 
