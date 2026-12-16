@@ -110,12 +110,20 @@ function buildIntelligenceContext(messages, options = {}) {
     selected.slice(0, cap).map((rule, index) => (index + 1) + '. ' + rule.text).join('\n');
 }
 
-function shouldAutoSearch(value) {
+function shouldAutoSearch(value, history = []) {
   const text = normalize(value).trim();
   if (!text) return false;
 
   // Explicit requests always use live search.
   if (/ابحث|بحث في الانترنت|بحث مباشر|دور لي|دور عن|فتش|تحقق من|تاكد من|قارن لي|هات مصادر|مصادر حديثه/.test(text)) return true;
+
+  // A short follow-up can inherit the subject of a recent, sourced search.
+  const recent = (Array.isArray(history) ? history.slice(-5) : [])
+    .map(message => message && typeof message.content === 'string' ? message.content : '')
+    .join(' ').slice(-9000);
+  const hadRecentResearch = /نتائج البحث المباشر|بحث في الانترنت عن|ابحث في الويب عن|المصادر:|https?:\\/\\//i.test(recent);
+  const followUp = /^(?:طيب[، ]*)?(?:وش صار|وش الجديد|وش اخر|هل فيه جديد|عطني تحديث|حدثني|والحين|والان|فيه تحديث|كمل البحث|تابع البحث|وش المستجدات)/.test(text);
+  if (hadRecentResearch && followUp) return true;
 
   // Do not mistake ordinary continuation or writing requests for research.
   if (/^(?:كمل|كمّل|تابع|استأنف|اكتب لي|اكتب|صغ لي|صمم لي)/.test(text) &&
