@@ -33,7 +33,7 @@ const { SupabaseSnapshotStore, MAX_BYTES } = require('./supabase-store');
   assert.equal(saved.sources, 0);
   assert.equal(saved.indexed, false);
   assert.equal(calls.length, 1);
-  assert.match(calls[0].url, /rpc\\/save_saqr_knowledge_snapshot$/);
+  assert.ok(calls[0].url.endsWith('/rpc/save_saqr_knowledge_snapshot'));
   assert.equal(calls[0].options.headers.authorization, 'Bearer user-jwt');
   assert.deepEqual(JSON.parse(calls[0].options.body), { snapshot_data: snapshot });
 
@@ -41,12 +41,12 @@ const { SupabaseSnapshotStore, MAX_BYTES } = require('./supabase-store');
   assert.equal(results.length, 1);
   assert.equal(results[0].source_id, 'source-1');
   assert.equal(results[0].citation, '[دليل صقر](https://example.org/guide)');
-  assert.match(calls[1].url, /rpc\\/search_saqr_knowledge$/);
+  assert.ok(calls[1].url.endsWith('/rpc/search_saqr_knowledge'));
   assert.equal(calls[1].options.headers.authorization, 'Bearer user-jwt');
 
   const stats = await store.stats();
   assert.deepEqual(stats, { sources: 7, chunks: 297 });
-  assert.match(calls[2].url, /rpc\\/get_saqr_knowledge_stats$/);
+  assert.ok(calls[2].url.endsWith('/rpc/get_saqr_knowledge_stats'));
   assert.equal(calls[2].options.headers.authorization, 'Bearer user-jwt');
 
   await assert.rejects(() => store.save({ version: 2 }), /Invalid SAQR/);
