@@ -19,23 +19,20 @@ async function main() {
     onError: event => errors.push({ url: event.url, error: event.error })
   });
 
+  const indexed = knowledge.search('IANA reserved domains', { limit: 3 });
+  console.log(JSON.stringify({
+    target, fetched: result.fetched, visited: result.visited,
+    indexed: result.indexed, chunks: knowledge.chunkCount,
+    documents: result.documents.map(doc => ({ title: doc.title, url: doc.url, chars: doc.text.length })),
+    errors
+  }, null, 2));
+
   assert.equal(result.indexed, 1, 'Expected exactly one live page to be indexed');
   assert.equal(knowledge.sourceCount, 1, 'Expected one source in the knowledge engine');
   assert.ok(knowledge.chunkCount >= 1, 'Expected at least one searchable chunk');
-  const indexed = knowledge.search('IANA reserved domains', { limit: 3 });
   assert.ok(indexed.length >= 1, 'Expected search to retrieve the crawled source');
   assert.equal(indexed[0].url, result.documents[0].url, 'Search result should cite the crawled page');
-
-  console.log(JSON.stringify({
-    outcome: 'passed',
-    target,
-    fetched: result.fetched,
-    indexed: result.indexed,
-    chunks: knowledge.chunkCount,
-    resultTitle: indexed[0].title,
-    resultUrl: indexed[0].url,
-    errors
-  }, null, 2));
+  console.log('SAQR live crawler smoke passed');
 }
 
 main().catch(error => {
