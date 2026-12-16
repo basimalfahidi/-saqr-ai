@@ -12,6 +12,18 @@ assert.equal(detectCapability('اشرح لي الذكاء الاصطناعي'), 
 assert.equal(detectCapability('اجمع الأرقام'), null);
 
 (async () => {
+  const { createSaqrEngineXService } = require('./service');
+  const realService = createSaqrEngineXService();
+  const realSum = await executeChatCapability('اجمع 125 و275', realService);
+  assert.equal(realSum.ok, true);
+  assert.deepEqual(realSum.output, { value: 400 });
+  const realAverage = await executeChatCapability('احسب المتوسط للأرقام 10 و20 و30', realService);
+  assert.equal(realAverage.ok, true);
+  assert.deepEqual(realAverage.output, { value: 20, count: 3 });
+  const realNormalize = await executeChatCapability('طبّع النص: إختبار محرك صقر', realService);
+  assert.equal(realNormalize.ok, true);
+  assert.equal(typeof realNormalize.output.text, 'string');
+
   const calls = [];
   const service = {
     async execute(request) {
