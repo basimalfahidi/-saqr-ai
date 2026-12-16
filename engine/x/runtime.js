@@ -30,6 +30,7 @@ class SaqrEngineX {
   }
 
   async execute(id, input, options = {}) {
+    this.metrics.executed += 1;
     const record = this.registry.get(id);
     if (!record) return this._failure(id, 'CAPABILITY_NOT_FOUND', 'القدرة المطلوبة غير مسجلة.');
     const meta = record.metadata;
@@ -57,7 +58,6 @@ class SaqrEngineX {
     );
     const controller = new AbortController();
     const startedAt = Date.now();
-    this.metrics.executed += 1;
     let timer;
     try {
       const result = await Promise.race([
@@ -78,7 +78,6 @@ class SaqrEngineX {
       validateSchema(result, meta.outputSchema, '$output');
       const output = JSON.parse(JSON.stringify(result));
       if (byteLength(output) > Math.min(meta.limits.maxOutputBytes, this.policy.maxOutputBytes)) {
-        this.metrics.failed += 1;
         return this._failure(id, 'OUTPUT_TOO_LARGE', 'حجم المخرجات أكبر من الحد المسموح.');
       }
       this.metrics.succeeded += 1;
@@ -90,7 +89,6 @@ class SaqrEngineX {
         durationMs: Date.now() - startedAt
       };
     } catch (error) {
-      this.metrics.failed += 1;
       if (error && error.code === 'EXECUTION_TIMEOUT') this.metrics.timedOut += 1;
       return this._failure(
         id,
@@ -103,6 +101,7 @@ class SaqrEngineX {
   }
 
   _failure(id, code, message) {
+    this.metrics.failed += 1;
     return { ok: false, capability: id, error: { code, message } };
   }
 }
