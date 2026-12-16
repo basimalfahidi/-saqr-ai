@@ -14,7 +14,8 @@
     "presentation-test": "node scripts/presentation.test.js",
     "security-test": "node scripts/security.test.js",
     "audit": "npm audit --omit=dev --audit-level=high",
-    "sbom": "npm sbom --sbom-format cyclonedx"
+    "sbom": "npm sbom --sbom-format cyclonedx",
+    "verify": "npm test && npm run audit && npm run sbom"
   },
   "engines": {
     "node": ">=22"
