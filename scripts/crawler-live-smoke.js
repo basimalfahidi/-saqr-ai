@@ -1,13 +1,25 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { crawl } = require('../engine/crawler/fetcher');
+const { crawl, safeRequest, makeOptions } = require('../engine/crawler/fetcher');
 const { SaqrKnowledgeEngine } = require('../engine/knowledge/pipeline');
 
 async function main() {
-  const target = process.env.SAQR_LIVE_CRAWL_URL || 'https://www.iana.org/domains/reserved';
+  const target = process.env.SAQR_LIVE_CRAWL_URL || 'https://en.wikipedia.org/wiki/Artificial_intelligence';
+  const origin = new URL(target).origin;
   const knowledge = new SaqrKnowledgeEngine();
   const errors = [];
+  let robotsDiagnostic;
+  try {
+    const probe = await safeRequest(new URL('/robots.txt', target).toString(), {
+      ...makeOptions({ timeoutMs: 12000, maxBytes: 512 * 1024, maxRedirects: 2 }),
+      beforeRequest: url => url.origin === origin
+    });
+    robotsDiagnostic = { status: probe.response.status, preview: probe.response.body.slice(0, 180) };
+  } catch (error) {
+    robotsDiagnostic = { error: error.message };
+  }
+
   const result = await crawl(target, {
     maxPages: 1,
     maxDepth: 0,
@@ -19,9 +31,9 @@ async function main() {
     onError: event => errors.push({ url: event.url, error: event.error })
   });
 
-  const indexed = knowledge.search('IANA reserved domains', { limit: 3 });
+  const indexed = knowledge.search('artificial intelligence', { limit: 3 });
   console.log(JSON.stringify({
-    target, fetched: result.fetched, visited: result.visited,
+    target, robotsDiagnostic, fetched: result.fetched, visited: result.visited,
     indexed: result.indexed, chunks: knowledge.chunkCount,
     documents: result.documents.map(doc => ({ title: doc.title, url: doc.url, chars: doc.text.length })),
     errors
