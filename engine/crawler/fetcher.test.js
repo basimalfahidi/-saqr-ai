@@ -1,0 +1,24 @@
+'use strict';
+const assert = require('node:assert/strict');
+const { crawl, extractHtml, makeOptions } = require('./fetcher');
+
+const page = extractHtml('<html><head><title>اختبار &amp; صقر</title><link rel="canonical" href="/article"></head><body><nav>تجاهل</nav><h1>المحتوى المهم</h1><script>secret()</script><a href="/next">التالي</a></body></html>', 'https://example.com/');
+assert.equal(page.title, 'اختبار & صقر');
+assert.match(page.text, /المحتوى المهم/);
+assert.doesNotMatch(page.text, /secret|تجاهل/);
+assert.equal(page.canonical, 'https://example.com/article');
+assert.deepEqual(page.links, ['https://example.com/next']);
+assert.throws(() => makeOptions({ maxPages: 101 }));
+
+(async () => {
+  const calls = [];
+  const fake = async (url) => {
+    calls.push(url);
+    if (url.endsWith('/robots.txt')) return { url: new URL(url), response: { status: 200, headers: {}, body: 'User-agent: *\nDisallow: /blocked' } };
+    return { url: new URL(url), response: { status: 200, headers: { 'content-type': 'text/html' }, body: '<title>صفحة</title><p>هذا محتوى تجريبي كاف للاختبار</p><a href="/next">next</a>' } };
+  };
+  const result = await crawl('https://example.com/', { safeRequest: fake, perHostDelayMs: 0, maxPages: 3 });
+  assert.equal(result.indexed, 2);
+  assert.equal(calls.filter(x => x.endsWith('/robots.txt')).length, 1);
+  console.log('crawler fetcher tests passed');
+})().catch(error => { console.error(error); process.exitCode = 1; });
