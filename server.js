@@ -47,10 +47,21 @@ function cors(req, res) {
   }
 }
 
-const limiter = createDailyLimiter(LIMIT);
-const limited = (userId, ip) => limiter.isLimited(userId, ip);
-// نستخدم آخر عنوان IP صالح أضافه البروكسي الموثوق، وليس أول قيمة يرسلها العميل.
-const getIp = getTrustedClientIp;
+const quotaClient = createDailyQuotaClient({ url: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY, limit: LIMIT });
+async function enforceDailyQuota(auth, res) {
+  try {
+    const quota = await quotaClient.consume(auth.token);
+    if (!quota.allowed) {
+      send(res, 429, { error: 'وصلت الحد اليومي. ارجع بكرة 🦅', used: quota.used, limit: quota.limit, resets_at: quota.resetsAt });
+      return true;
+    }
+    return false;
+  } catch (error) {
+    console.error('daily quota check failed:', error.status || error.message);
+    send(res, 503, { error: 'تعذر التحقق من حد الاستخدام الآن. حاول بعد قليل.' });
+    return true;
+  }
+}
 
 // دمج الرسائل المتتالية بنفس الدور، وضمان البداية برسالة مستخدم. المرفقات تبقى للرسالة الأخيرة فقط.
 function normalize(msgs) {
