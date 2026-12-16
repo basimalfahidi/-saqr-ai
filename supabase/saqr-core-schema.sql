@@ -116,8 +116,6 @@ with check ((select auth.uid()) = user_id);
 revoke all on public.conversations, public.messages, public.profiles, public.user_preferences, public.saqr_user_data from anon;
 grant select, insert on public.conversations to authenticated;
 grant select, insert on public.messages to authenticated;
-grant select, update on public.profiles to authenticated;
-grant select, insert, update, delete on public.user_preferences to authenticated;
 grant select, insert, update, delete on public.saqr_user_data to authenticated;
 
 create or replace function public.set_updated_at()
