@@ -8,6 +8,9 @@ function run() {
   assert.equal(normalizeArabic('إِنَّ الْعَرَبِيَّةَ'), 'ان العربيه');
   assert.deepEqual(tokenize('ما هو محرك البحث في صقر؟'), ['محرك', 'البحث', 'صقر']);
 
+  // Test Persian/Arabic variant normalization
+  assert.equal(normalizeArabic('گچپڤ'), 'كجبف');
+
   // A caller-supplied stop-word list replaces the defaults and is normalized too.
   assert.deepEqual(tokenize('في صقر محرك', { stopWords: ['صقر'] }), ['في', 'محرك']);
   assert.deepEqual(tokenize('إلى صقر', { stopWords: ['صقر'] }), ['الي']);
