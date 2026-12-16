@@ -632,20 +632,35 @@ async function liveSearchRoute(req, res) {
   } catch (e) {
     console.error('live search: ' + e.message);
     if (e.status === 429) {
-      // إذا وصلنا حد أداة البحث، نحاول إجابة عادية من Gemini بدون Google Search.
-      // لا نعرضها كنتيجة بحث ولا ننشئ مصادر غير موجودة.
+      // تجاوز حد أداة البحث بإجابة مرتبطة بالسؤال نفسه، دون ادعاء البحث الحي.
+      const fallbackSystem = SAQR_SYSTEM +
+        ' وضع احتياطي للبحث: لا تتحدث عن بداية المحادثة أو السياق أو هويتك أو طريقة عملك. لا تطلب من المستخدم إعادة السؤال أو تقديم تفاصيل عامة. مهمتك الوحيدة هي الإجابة عن عبارة البحث المحددة أدناه مباشرة. ابدأ بالجواب، ثم اشرح النقاط ذات الصلة. لا تدّعِ الوصول إلى الويب أو معرفة آخر المستجدات، ولا تختلق مصادر أو روابط أو تواريخ. إذا كان السؤال عن خبر أو معلومة حديثة لا يمكنك تأكيدها، قل بوضوح إن التحقق الحي غير متاح، ثم قدّم الخلفية الثابتة المفيدة فقط.';
+      const fallbackPrompt = 'أجب مباشرة عن طلب البحث التالي، ولا تجب عن أي سؤال آخر: «' + q +
+        '». اكتب بالعربية السعودية. إذا كان الطلب عن أحدث الأخبار أو الأسعار أو الأحداث الجارية، فلا تخمّن ولا تعرض معلومات قديمة على أنها حديثة؛ اذكر تعذّر التحقق المباشر ثم قدّم ما تعرفه من خلفية عامة مرتبطة بالموضوع.';
       try {
-        const fallback = await fetch(gUrl('generateContent'), {
-          method: 'POST', signal: AbortSignal.timeout(45000), headers: gHeaders(),
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: SAQR_SYSTEM + ' تعذّر البحث المباشر في الويب بسبب حد الاستخدام. أجب من معرفتك العامة فقط، ولا تدّعِ أنك بحثت أو تحققت من معلومات حديثة، ولا تخترع مصادر أو روابط. نبّه المستخدم باختصار إذا كانت الإجابة قد تحتاج إلى تحقق حديث.' }] },
-            contents: [{ role: 'user', parts: [{ text: 'تعذّر البحث المباشر عن الموضوع التالي. أعطني أفضل إجابة ممكنة من معرفتك الحالية، ووضّح حدود حداثة المعلومات عند الحاجة: ' + q }] }]
-          })
-        });
-        let fallbackJson = {}; try { fallbackJson = await fallback.json(); } catch {}
-        if (!fallback.ok) throw new UpstreamError('gemini search fallback ' + fallback.status, fallback.status);
-        const fallbackAnswer = textOf(fallbackJson).trim();
-        if (fallbackAnswer) {
+        const requestFallback = async (prompt, temperature) => {
+          const response = await fetch(gUrl('generateContent'), {
+            method: 'POST', signal: AbortSignal.timeout(45000), headers: gHeaders(),
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: fallbackSystem }] },
+              contents: [{ role: 'user', parts: [{ text: prompt }] }],
+              generationConfig: { temperature, maxOutputTokens: 2048 }
+            })
+          });
+          let data = {}; try { data = await response.json(); } catch {}
+          if (!response.ok) throw new UpstreamError('gemini search fallback ' + response.status, response.status);
+          return textOf(data).trim();
+        };
+        let fallbackAnswer = await requestFallback(fallbackPrompt, 0.4);
+        const genericReply = /بداية (?:هذه )?المحادثة|بداية محادثتنا|لا أملك سياقاً سابقاً|ما هي المشكلة التقنية|كيف أتعامل مع طلباتك|يرجى تزويدي بالتفاصيل كاملة/i;
+        if (fallbackAnswer && genericReply.test(fallbackAnswer)) {
+          fallbackAnswer = await requestFallback(
+            'إجابتك السابقة لم تجب عن عبارة البحث. أعد المحاولة الآن وأجب عن هذا الموضوع فقط: «' + q +
+            '». لا تذكر أنك بدأت محادثة جديدة، ولا تشرح هويتك أو قدراتك، ولا تطلب توضيحاً عاماً. إن لم تستطع تأكيد الحداثة فصرّح بذلك وقدّم خلفية مفيدة مرتبطة بالسؤال.',
+            0.2
+          );
+        }
+        if (fallbackAnswer && !genericReply.test(fallbackAnswer)) {
           return send(res, 200, {
             ok: true, answer: fallbackAnswer, sources: [],
             searched: false, fallback: true,
@@ -655,7 +670,7 @@ async function liveSearchRoute(req, res) {
       } catch (fallbackError) {
         console.error('live search fallback: ' + fallbackError.message);
       }
-      return send(res, 429, { error: 'البحث المباشر وصل حده مؤقتاً، وتعذّر الحصول على إجابة بديلة الآن. جرّب بعد قليل.' });
+      return send(res, 429, { error: 'البحث المباشر وصل حده مؤقتاً، ولم نتمكن من إعداد إجابة مرتبطة بطلبك. جرّب لاحقاً.' });
     }
     return send(res, 502, { error: 'تعذّر إكمال البحث المباشر الآن.' });
   }
