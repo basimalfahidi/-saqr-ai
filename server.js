@@ -11,6 +11,7 @@ const { createProviderRegistry, selectProvider } = require('./lib/provider-routi
 const { toPublicProviderError } = require('./lib/provider-errors');
 const { SaqrEngine } = require('./engine/runtime');
 const { SupabaseSnapshotStore } = require('./engine/storage/supabase-store');
+const { filterRelevantSources } = require('./lib/source-relevance');
 const { searchDuckDuckGo } = require('./lib/web-search');
 const { WORK_MAX_FILES, WORK_MAX_BYTES, WORK_MAX_FILE_BYTES, WORK_MAX_ARTIFACT_BYTES, validateWorkspaceUpload } = require('./lib/workspace-limits');
 
