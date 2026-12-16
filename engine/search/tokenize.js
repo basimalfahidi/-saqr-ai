@@ -18,14 +18,19 @@ function normalizeArabic(value) {
     .replace(/ة/g, 'ه');
 }
 
-// Normalize stop words with the same rules used for indexed/query text.
-const STOP_WORDS = new Set(RAW_STOP_WORDS.map(normalizeArabic));
+const STOP_WORDS = new Set(RAW_STOP_WORDS.map(word => normalizeArabic(word)));
 
 function tokenize(value, options = {}) {
-  const stopWords = options.stopWords || STOP_WORDS;
-  return normalizeArabic(value)
-    .match(/[\p{L}\p{N}]+/gu) || []
-    .filter(token => token.length > 1 && !stopWords.has(token));
+  const customStopWords = options.stopWords;
+  const stopWords = customStopWords
+    ? new Set([...customStopWords].map(word => normalizeArabic(word)))
+    : STOP_WORDS;
+  const tokens = normalizeArabic(value).match(/[\p{L}\p{N}]+/gu) || [];
+  return tokens.filter(token =>
+    token.length > 1 &&
+    !stopWords.has(token) &&
+    !RAW_STOP_WORDS.includes(token)
+  );
 }
 
 module.exports = { normalizeArabic, tokenize, STOP_WORDS };
