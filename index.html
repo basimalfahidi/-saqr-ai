@@ -1413,7 +1413,8 @@ async function liveSearch(queryText){
   const query=typeof queryText==="string"&&queryText.trim()?queryText.trim():prompt("وش تبي تبحث عنه في الإنترنت؟");if(!query||!query.trim())return;
   closeAll();toast("صقر يبحث في الإنترنت الآن…");
   try{
-    const r=await fetch(API_BASE+"/api/search",{method:"POST",headers:await apiAuthHeaders({"Content-Type":"application/json"}),body:JSON.stringify({query:query.trim()})});
+    const context=S.hist.slice(-8).filter(m=>m&&["user","assistant"].includes(m.role)&&typeof m.content==="string").map(m=>({role:m.role,content:m.content.slice(0,4000)}));
+    const r=await fetch(API_BASE+"/api/search",{method:"POST",headers:await apiAuthHeaders({"Content-Type":"application/json"}),body:JSON.stringify({query:query.trim(),context})});
     let j={};try{j=await r.json()}catch{}
     if(!r.ok)throw new Error(j.error||"تعذّر البحث");
     S.hist.push({role:"user",content:"ابحث في الإنترنت عن: "+query.trim()});
