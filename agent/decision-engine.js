@@ -46,7 +46,7 @@ function classifyRequest(value, history = []) {
     return result('search', 'web_research', explicitSearch ? 0.99 : 0.88, explicitSearch ? 'explicit_search_request' : 'time_sensitive_or_research_followup');
   }
 
-  if (/(?:انشئ|أنشئ|سو|سوي|جهز|جهّز|احفظ|صدر|صدّر|اكتب|اعمل).{0,80}(?:ملف|وورد|اكسل|اكسل|بوربوينت|عرض تقديمي|تقرير|جدول بيانات)/.test(text) ||
+  if (/(?:انش[ئي]|سو|سوي|جهز|جهّز|احفظ|صدر|صدّر|اكتب|اعمل).{0,80}(?:ملف|وورد|اكسل|بوربوينت|عرض تقديمي|تقرير|جدول بيانات)/.test(text) ||
       /(?:نفذ|نفّذ|رتب|خطط|خطّط)\s+(?:لي\s*)?(?:المهمة|الخطوات|المشروع|هذا الطلب)/.test(text)) {
     return result('agent', 'multi_step_task', 0.9, 'explicit_task_or_artifact_request');
   }
