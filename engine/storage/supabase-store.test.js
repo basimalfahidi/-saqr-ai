@@ -14,11 +14,14 @@ const { SupabaseSnapshotStore, MAX_BYTES } = require('./supabase-store');
       if (url.endsWith('/rpc/save_saqr_knowledge_snapshot')) {
         return { ok: true, json: async () => ({ persistent: true, sources: 0, chunks: 0, indexed: false }) };
       }
-      if (url.endsWith('/rpc/get_saqr_knowledge_stats')) return { ok: true, json: async () => ({ sources: 7, chunks: 297 }) };\n      if (url.endsWith('/rpc/search_saqr_knowledge')) {
+      if (url.endsWith('/rpc/search_saqr_knowledge')) {
         return { ok: true, json: async () => [{
           source_id: 'source-1', title: 'دليل صقر', url: 'https://example.org/guide',
           snippet: 'معلومة عربية', score: 0.75, updated_at: '2026-12-16T00:00:00Z'
         }] };
+      }
+      if (url.endsWith('/rpc/get_saqr_knowledge_stats')) {
+        return { ok: true, json: async () => ({ sources: 7, chunks: 297 }) };
       }
       throw new Error('Unexpected Supabase URL: ' + url);
     }
@@ -30,16 +33,21 @@ const { SupabaseSnapshotStore, MAX_BYTES } = require('./supabase-store');
   assert.equal(saved.sources, 0);
   assert.equal(saved.indexed, false);
   assert.equal(calls.length, 1);
-  assert.match(calls[0].url, /rpc\/save_saqr_knowledge_snapshot$/);
+  assert.match(calls[0].url, /rpc\\/save_saqr_knowledge_snapshot$/);
   assert.equal(calls[0].options.headers.authorization, 'Bearer user-jwt');
   assert.deepEqual(JSON.parse(calls[0].options.body), { snapshot_data: snapshot });
 
   const results = await store.search('معلومة عربية', { limit: 4 });
   assert.equal(results.length, 1);
   assert.equal(results[0].source_id, 'source-1');
-  assert.equal(results[0].citation, '[دليل صقر](https://example.org/guide)');\n  const stats = await store.stats();\n  assert.deepEqual(stats, { sources: 7, chunks: 297 });\n  assert.match(calls[2].url, /rpc\\/get_saqr_knowledge_stats$/);
-  assert.match(calls[1].url, /rpc\/search_saqr_knowledge$/);
-  assert.equal(calls[1].options.headers.authorization, 'Bearer user-jwt');\n  assert.equal(calls[2].options.headers.authorization, 'Bearer user-jwt');
+  assert.equal(results[0].citation, '[دليل صقر](https://example.org/guide)');
+  assert.match(calls[1].url, /rpc\\/search_saqr_knowledge$/);
+  assert.equal(calls[1].options.headers.authorization, 'Bearer user-jwt');
+
+  const stats = await store.stats();
+  assert.deepEqual(stats, { sources: 7, chunks: 297 });
+  assert.match(calls[2].url, /rpc\\/get_saqr_knowledge_stats$/);
+  assert.equal(calls[2].options.headers.authorization, 'Bearer user-jwt');
 
   await assert.rejects(() => store.save({ version: 2 }), /Invalid SAQR/);
   assert.deepEqual(await store.search('  '), []);
