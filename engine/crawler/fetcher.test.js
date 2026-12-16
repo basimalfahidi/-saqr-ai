@@ -7,6 +7,8 @@ assert.equal(page.title, 'اختبار & صقر');
 assert.match(page.text, /المحتوى المهم/);
 assert.doesNotMatch(page.text, /secret|تجاهل/);
 assert.equal(page.canonical, 'https://example.com/article');
+const externalCanonical = extractHtml('<link rel="canonical" href="https://evil.example/forged">', 'https://example.com/page');
+assert.equal(externalCanonical.canonical, 'https://example.com/page');
 assert.deepEqual(page.links, ['https://example.com/next']);
 assert.throws(() => makeOptions({ maxPages: 101 }));
 
