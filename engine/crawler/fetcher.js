@@ -7,7 +7,7 @@ const net = require('node:net');
 const { validateUrlShape, isPublicIpv4 } = require('./url-policy');
 const { evaluateRobotsResponse, isAllowed } = require('./robots');
 
-const DEFAULTS = Object.freeze({ userAgent: 'SAQRBot/0.1 (+https://github.com/basimalfahidi/-saqr-ai)', timeoutMs: 10000, maxBytes: 1024 * 1024, maxRedirects: 3, maxPages: 20, maxDepth: 1, perHostDelayMs: 1000 });
+const DEFAULTS = Object.freeze({ userAgent: 'SAQRBot/0.1 (+https://github.com/basimalfahidi/-saqr-ai)', timeoutMs: 10000, maxBytes: 5 * 1024 * 1024, maxRedirects: 3, maxPages: 20, maxDepth: 1, perHostDelayMs: 1000 });
 
 async function resolvePinned(url, lookup = dns.lookup) {
   const host = url.hostname.toLowerCase();
