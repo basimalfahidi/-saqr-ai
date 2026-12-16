@@ -140,7 +140,7 @@ async function crawl(startUrl, options = {}) {
     if (item.depth > opts.maxDepth) continue;
     if (item.depth > 0 && current.origin !== startOrigin) continue;
     const policy = await getRobots(current.toString());
-    if (!isAllowed(current.pathname, policy)) continue;
+    if (!isAllowed(current.pathname + current.search, policy)) continue;
     const delay = Math.max(opts.perHostDelayMs, (policy.crawlDelay || 0) * 1000);
     const previous = lastHostRequest.get(current.origin) || 0;
     const wait = delay - (Date.now() - previous);
@@ -150,6 +150,8 @@ async function crawl(startUrl, options = {}) {
     try {
       const { url: finalUrl, response } = await fetch(current.toString(), opts);
       if (finalUrl.origin !== startOrigin) continue;
+      const finalPolicy = await getRobots(finalUrl.toString());
+      if (!isAllowed(finalUrl.pathname + finalUrl.search, finalPolicy)) continue;
       if (response.status < 200 || response.status >= 300) continue;
       const type = String(response.headers && response.headers['content-type'] || '').toLowerCase();
       if (!type.includes('text/html') && !type.includes('text/plain')) continue;
