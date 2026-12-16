@@ -42,6 +42,7 @@ class SaqrKnowledgeEngine {
     this.index = options.index || new SaqrSearchIndex(options.search);
     this.sources = new Map();
     this.chunkIds = new Map();
+    this.chunkToSource = new Map();
   }
 
   addSource(source) {
@@ -58,7 +59,7 @@ class SaqrKnowledgeEngine {
     const ids = [];
     const contentHash = crypto.createHash('sha256').update(text).digest('hex');
     chunks.forEach((chunk, position) => {
-      const chunkId = crypto.createHash('sha256').update(id + ':' + position + ':' + chunk.text).digest('hex');
+      const chunkId = id + '::' + crypto.createHash('sha256').update(id + ':' + position + ':' + chunk.text).digest('hex');
       this.index.add({
         id: chunkId,
         title: chunks.length > 1 ? title + ' — جزء ' + (position + 1) : title,
@@ -67,6 +68,7 @@ class SaqrKnowledgeEngine {
         updatedAt: source.updatedAt || new Date().toISOString()
       });
       ids.push(chunkId);
+      this.chunkToSource.set(chunkId, id);
     });
     const record = {
       id, title, url, contentHash, chunks: chunks.length,
@@ -81,7 +83,7 @@ class SaqrKnowledgeEngine {
   removeSource(id) {
     const key = String(id || '');
     const ids = this.chunkIds.get(key) || [];
-    for (const chunkId of ids) this.index.remove(chunkId);
+    for (const chunkId of ids) { this.index.remove(chunkId); this.chunkToSource.delete(chunkId); }
     this.chunkIds.delete(key);
     return this.sources.delete(key);
   }
@@ -92,7 +94,7 @@ class SaqrKnowledgeEngine {
     const seen = new Set();
     const unique = [];
     for (const result of results) {
-      const sourceId = [...this.chunkIds.entries()].find(([, ids]) => ids.includes(result.id))?.[0];
+      const sourceId = this.chunkToSource.get(result.id);
       if (!sourceId || seen.has(sourceId)) continue;
       seen.add(sourceId);
       const source = this.sources.get(sourceId);
@@ -141,16 +143,24 @@ class SaqrKnowledgeEngine {
       throw new TypeError('Unsupported SAQR knowledge snapshot');
     }
     const sourceMap = new Map(snapshot.sources.map(source => [source.id, source]));
+    if (sourceMap.size !== snapshot.sources.length || snapshot.sources.some(source => !source || typeof source.id !== 'string')) {
+      throw new TypeError('Invalid source records in SAQR knowledge snapshot');
+    }
     const nextIndex = new SaqrSearchIndex();
     nextIndex.import(snapshot.index);
     const nextChunkIds = new Map([...sourceMap.keys()].map(id => [id, []]));
+    const nextChunkToSource = new Map();
     for (const doc of snapshot.index.documents) {
-      const source = [...sourceMap.values()].find(item => item.url === doc.url && (doc.title === item.title || doc.title.startsWith(item.title + ' — جزء ')));
-      if (source) nextChunkIds.get(source.id).push(doc.id);
+      const separator = doc.id.lastIndexOf('::');
+      const sourceId = separator > 0 ? doc.id.slice(0, separator) : '';
+      if (!sourceMap.has(sourceId)) throw new TypeError('Knowledge snapshot contains an orphan chunk');
+      nextChunkIds.get(sourceId).push(doc.id);
+      nextChunkToSource.set(doc.id, sourceId);
     }
     this.index = nextIndex;
     this.sources = sourceMap;
     this.chunkIds = nextChunkIds;
+    this.chunkToSource = nextChunkToSource;
     return this.sources.size;
   }
 
