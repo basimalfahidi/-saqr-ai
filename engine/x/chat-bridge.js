@@ -14,7 +14,7 @@ function extractNumbers(text) {
 function cleanTextCommand(text) {
   return String(text)
     .replace(/^\s*(?:يا صقر[،,:؛\s]*)?/u, '')
-    .replace(/^\s*(?:طبّع|طبع|وحّد|وحد|حلّل|حلل|جزّئ|جزئ|احسب عدد الكلمات?|استخرج الكلمات المفتاحية|استخرج الكلمات الدالة)\s*[:：-]?\s*/u, '')
+    .replace(/^\s*(?:طبّع|طبع|وحّد|وحد|حلّل|حلل|جزّئ|جزئ|قسّم|قسم|عدد الكلمات|احسب عدد الكلمات?|استخرج الكلمات المفتاحية|استخرج الكلمات الدالة)\s*[:：-]?\s*/u, '')
     .replace(/^\s*(?:normalize|tokenize|word count|extract keywords)\s*/i, '')
     .replace(/^\s*(?:النص|الكلمات)\s*[:：-]?\s*/u, '')
     .trim();
