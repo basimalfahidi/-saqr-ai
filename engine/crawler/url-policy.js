@@ -61,10 +61,11 @@ async function validateCrawlUrl(input, options = {}) {
   if (!Array.isArray(records) || records.length === 0) throw new Error('Crawler hostname did not resolve');
   // Pin an IPv4 answer only. Ignore IPv6 answers rather than failing dual-stack hosts,
   // but reject the entire hostname if any IPv4 answer is private or reserved.
-  const ipv4 = records.filter(record => record && net.isIP(record.address) === 4);
-  if (records.some(record => !record || ![4, 6].includes(net.isIP(record.address))) ||
+  const familyOf = record => record && typeof record.address === 'string' ? net.isIP(record.address) : 0;
+  const ipv4 = records.filter(record => familyOf(record) === 4);
+  if (records.some(record => ![4, 6].includes(familyOf(record))) ||
       ipv4.some(record => !isPublicIpv4(record.address)) || ipv4.length === 0) {
-    throw new Error('Crawler hostname has no safe public IPv4 destination');
+    throw new Error('Crawler hostname resolves to a non-public or unsupported destination; a public IPv4 answer is required');
   }
   return url;
 }
