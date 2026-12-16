@@ -60,7 +60,7 @@ if (!server.includes('RENDER_GIT_COMMIT')) throw new Error('Missing deployed bui
 if (!server.includes("url.pathname === '/api/health'") || !server.includes("service: 'saqr'") || server.includes('conversation_sync_verified: false')) throw new Error('Public health endpoint must remain minimal and unauthenticated');
 if (!server.includes("return typeof o === 'string' && ALLOWED.includes(o)")) throw new Error('CORS must allow only exact ALLOWED_ORIGINS entries');
 if (!server.includes('Content-Security-Policy')) throw new Error('Content-Security-Policy header is missing');
-if (/limited\\((?:ip|getIp\\(req\\))\\)/.test(server) || !server.includes('limited(auth.user.id')) throw new Error('Every authenticated API rate limit must be keyed by user id');
+if (server.includes('createDailyLimiter') || !server.includes('createDailyQuotaClient') || !server.includes('await enforceDailyQuota(auth, res)') || !server.includes('saqr_get_daily_quota')) throw new Error('Every authenticated API quota must use durable per-user Supabase storage');
 const runner = fs.readFileSync('agent/runner.mjs', 'utf8');
 if (!runner.includes('function safePath(input, { forWrite = false } = {})') || !runner.includes('safePath(args.path, { forWrite: true })')) throw new Error('Coding agent must block scripts/.github writes without blocking safe reads');
 if (!server.includes('noFreeImageQuota') || !server.includes('الحصة المتاحة صفر') || !server.includes('إعادة المحاولة لن تحل المشكلة')) throw new Error('Image generation must explain zero free-tier quota accurately');
