@@ -22,5 +22,12 @@ assert.equal(shouldAutoSearch('ابحث عن آخر تحديث للمشروع'),
 assert.equal(shouldAutoSearch('كمل آخر خطوة اتفقنا عليها'), false, 'continuation should not trigger automatic search');
 assert.equal(shouldAutoSearch('اكتب لي رسالة شكر'), false, 'ordinary writing should not trigger automatic search');
 assert.equal(shouldAutoSearch('وش آخر أخبار التقنية اليوم؟'), true, 'latest news phrasing should trigger search');
+assert.equal(shouldAutoSearch('وش آخر تطورات الذكاء الاصطناعي؟'), true, 'latest technology developments should trigger search');
+assert.equal(shouldAutoSearch('كم سعر الذهب؟'), true, 'commodity prices are inherently current');
+assert.equal(shouldAutoSearch('من فاز في المباراة؟'), true, 'match results are inherently current');
+assert.equal(shouldAutoSearch('اكتب لي جدول اليوم'), false, 'ordinary planning with today should not trigger search');
+assert.equal(shouldAutoSearch('اكتب لي رسالة عن آخر يوم في العمل'), false, 'writing requests should not trigger search');
+assert.equal(shouldAutoSearch('وش رأيك في الذكاء الاصطناعي؟'), false, 'general opinion questions should remain direct');
+
 assert.equal(shouldAutoSearch('اكتب لي جدول اليوم'), false, 'the word today alone should not trigger search');
 assert.equal(shouldAutoSearch('كمّل آخر خطوة اتفقنا عليها'), false, 'Arabic follow-up phrasing should not trigger search');
