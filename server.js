@@ -11,6 +11,8 @@ const { createProviderRegistry, selectProvider } = require('./lib/provider-routi
 const { toPublicProviderError } = require('./lib/provider-errors');
 const { SaqrEngine } = require('./engine/runtime');
 const { SupabaseSnapshotStore } = require('./engine/storage/supabase-store');
+const { filterRelevantSources } = require('./lib/source-relevance');
+const { searchDuckDuckGo } = require('./lib/web-search');
 const { WORK_MAX_FILES, WORK_MAX_BYTES, WORK_MAX_FILE_BYTES, WORK_MAX_ARTIFACT_BYTES, validateWorkspaceUpload } = require('./lib/workspace-limits');
 
 const PORT = process.env.PORT || 3000;
@@ -397,6 +399,31 @@ function parseAgentDecision(raw) {
   try { return JSON.parse(match[0]); } catch { return null; }
 }
 
+async function fallbackWebSearch(query, context = '') {
+  const sources = filterRelevantSources(query, await searchDuckDuckGo(query, { limit: 8 }), { limit: 8 });
+  if (!sources.length) return null;
+  const evidence = sources.map((source, index) =>
+    '[' + (index + 1) + '] ' + source.title + '\n' + source.url + '\n' + (source.snippet || '')
+  ).join('\n\n');
+  let answer = '';
+  if (GEMINI_KEY) {
+    try {
+      answer = await callGemini([{ role: 'user', content:
+        'أجب عن طلب البحث التالي اعتماداً على نتائج الويب المرفقة فقط. إذا لم تدعم النتائج جزءاً من الإجابة فاذكر ذلك. لا تخترع مصدراً أو معلومة.\n' +
+        'السياق السابق: ' + String(context || '').slice(0, 3000) + '\nطلب البحث: ' + String(query).slice(0, 1200) +
+        '\nنتائج البحث:\n' + evidence
+      }], SAQR_SYSTEM + '\nأنت تلخص نتائج بحث ويب فعلية. اربط كل ادعاء بالمقتطف الذي يدعمه ولا تتجاوز الأدلة.');
+    } catch (error) {
+      console.error('web search fallback summarization:', error.status || error.message);
+    }
+  }
+  if (!answer) {
+    answer = 'هذه نتائج بحث ويب مباشرة، لكن تعذّر إنشاء ملخص ذكي لها حالياً:\n\n' +
+      sources.map(source => '- **' + source.title + '**\n  ' + (source.snippet || 'لا يتوفر مقتطف.') + '\n  ' + source.url).join('\n\n');
+  }
+  return { answer, sources, provider: 'DuckDuckGo' };
+}
+
 async function agentSearch(query) {
   const r = await fetch(gUrl('generateContent'), {
     method: 'POST', signal: AbortSignal.timeout(60000), headers: gHeaders(),
@@ -411,7 +438,7 @@ async function agentSearch(query) {
   const answer = textOf(j).trim();
   const meta = j.candidates && j.candidates[0] && j.candidates[0].groundingMetadata;
   const chunks = meta && Array.isArray(meta.groundingChunks) ? meta.groundingChunks : [];
-  const sources = chunks.map(x => x.web).filter(x => x && typeof x.uri === 'string' && /^https:\/\//i.test(x.uri)).slice(0, 8).map(x => ({ title: String(x.title || x.uri).slice(0, 200), url: x.uri }));
+  const sources = filterRelevantSources(query, chunks.map(x => x.web).filter(x => x && typeof x.uri === 'string' && /^https:\/\//i.test(x.uri)).map(x => ({ title: String(x.title || x.uri).slice(0, 200), url: x.uri })), { limit: 8 });
   if (!answer) throw new UpstreamError('agent search empty', 502);
   return { answer, sources };
 }
@@ -497,8 +524,7 @@ async function agentRun(req, res) {
   if (files.length > 3) return send(res, 400, { error: 'الحد الأعلى 3 ملفات' });
   let chars = 0;
   for (const f of files) {
-    if (!f || !FILE_TYPES[f.mime] || typeof f.data !== 'string' || !/^[A-Za-z0-9+/=]+$/.test(f.data)) return send(res, 400, { error: 'نوع الملف غير مدعوم' });
-    chars += f.data.length;
+    if (!f || !FILE_TYPES[f.mime] || typeof f.data !== 'string' || !/^[A-Za-z0-9+/=]+$/.test(f.data)) return send(res, 400, { error: 'نوع الملف غير مدعوم' });    chars += f.data.length;
     if (chars > MAX_FILE_CHARS || !FILE_TYPES[f.mime](Buffer.from(f.data.slice(0, 24), 'base64'))) return send(res, 400, { error: 'الملف كبير أو لا يطابق نوعه' });
   }
   if (!GEMINI_KEY) return send(res, 503, { error: 'الوكيل يحتاج GEMINI_API_KEY على الخادم' });
@@ -732,7 +758,13 @@ async function liveSearchRoute(req, res) {
   const lastTurn = contents[contents.length - 1];
   if (lastTurn && lastTurn.role === 'user') lastTurn.parts[0].text += '\n\n' + searchPrompt;
   else contents.push({ role: 'user', parts: [{ text: searchPrompt }] });
-  if (!GEMINI_KEY) return send(res, 503, { error: 'البحث المباشر يحتاج GEMINI_API_KEY على الخادم' });
+  if (!GEMINI_KEY) {
+    try {
+      const webFallback = await fallbackWebSearch(q, context.map(item => item.text).join('\n'));
+      if (webFallback) return send(res, 200, { ok: true, answer: webFallback.answer, sources: webFallback.sources, searched: true, fallback: true, search_provider: webFallback.provider });
+    } catch (fallbackError) { console.error('keyless web search fallback:', fallbackError.message); }
+    return send(res, 503, { error: 'مفتاح Gemini غير متاح، كما تعذّر الوصول إلى محرك البحث البديل حالياً.' });
+  }
   try {
     const r = await fetch(gUrl('generateContent'), {
       method: 'POST', signal: AbortSignal.timeout(60000), headers: gHeaders(),
@@ -747,11 +779,20 @@ async function liveSearchRoute(req, res) {
     const answer = textOf(j).trim();
     const meta = j.candidates && j.candidates[0] && j.candidates[0].groundingMetadata;
     const chunks = meta && Array.isArray(meta.groundingChunks) ? meta.groundingChunks : [];
-    const sources = chunks.map(x => x.web).filter(x => x && x.uri).slice(0, 8).map(x => ({ title: x.title || x.uri, url: x.uri }));
+    const sources = filterRelevantSources(q, chunks.map(x => x.web).filter(x => x && x.uri).map(x => ({ title: x.title || x.uri, url: x.uri })), { limit: 8 });
     if (!answer) return send(res, 502, { error: 'ما وصلنا رد من البحث. جرّب صياغة ثانية.' });
     return send(res, 200, { ok: true, answer, sources, searched: true });
   } catch (e) {
     console.error('live search: ' + e.message);
+    try {
+      const webFallback = await fallbackWebSearch(q, context.map(item => item.text).join('\n'));
+      if (webFallback) return send(res, 200, {
+        ok: true, answer: webFallback.answer, sources: webFallback.sources,
+        searched: true, fallback: true, search_provider: webFallback.provider
+      });
+    } catch (fallbackError) {
+      console.error('live search alternate provider:', fallbackError.message);
+    }
     if (e.status === 429) {
       // تجاوز حد أداة البحث بإجابة مرتبطة بالسؤال نفسه، دون ادعاء البحث الحي.
       const fallbackSystem = SAQR_SYSTEM +
@@ -908,20 +949,29 @@ async function chat(req, res) {
       });
       let data = {}; try { data = await response.json(); } catch {}
       if (!response.ok) {
-        if (response.status === 429) {
-          // Google Search grounding has its own quota. Preserve ordinary chat when
-          // that quota is exhausted, but never claim that a live search occurred.
+        if (response.status === 429 || response.status >= 500) {
+          const webFallback = await fallbackWebSearch(latestUser.content, msgs.slice(-4).map(item => item.content).join('\n'));
+          if (webFallback) {
+            const cited = webFallback.answer + '\n\nمصادر البحث المباشر:\n' +
+              webFallback.sources.map(source => '- [' + source.title.replace(/[\\[\\]]/g, '') + '](' + source.url + ')').join('\n');
+            if (b.stream) {
+              res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache, no-transform', 'x-accel-buffering': 'no' });
+              sse(res, { t: cited }); sse(res, { done: true }); return res.end();
+            }
+            return send(res, 200, { text: cited, model: GEMINI_MODEL, searched: true, fallback: true, search_provider: webFallback.provider, sources: webFallback.sources, knowledge_sources: knowledgeSources });
+          }
+          // No independent web results were available; fall back to model knowledge without claiming a live search.
           const fallbackAnswer = (await callGemini(msgs, systemText)) + knowledgeCitationText;
           const notice = knowledgeSources.length
-            ? 'تعذّر البحث المباشر مؤقتاً، لكن استخدمت معرفة صقر المحفوظة للإجابة وأرفقت مصادرها.'
-            : 'انتهت حصة البحث المباشر مؤقتاً؛ هذه إجابة من نموذج صقر دون بحث حي.';
+            ? 'تعذّر البحث المباشر؛ استخدمت معرفة صقر المحفوظة فقط وأرفقت المصادر ذات الصلة.'
+            : 'تعذّر البحث المباشر مؤقتاً؛ هذه إجابة من معرفة النموذج وليست نتيجة بحث حي.';
           if (b.stream) {
             res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache, no-transform', 'x-accel-buffering': 'no' });
             sse(res, { t: fallbackAnswer + '\n\n' + notice }); sse(res, { done: true }); return res.end();
           }
           return send(res, 200, { text: fallbackAnswer, model: GEMINI_MODEL, searched: false, fallback: true, notice, knowledge_sources: knowledgeSources });
         }
-        throw new UpstreamError('gemini grounded search ' + response.status, response.status);
+
       }
       let answer = textOf(data).trim();
       if (!answer) throw new UpstreamError('gemini grounded search: empty', 502);
@@ -929,7 +979,7 @@ async function chat(req, res) {
       const metadata = data.candidates && data.candidates[0] && data.candidates[0].groundingMetadata;
       const sources = metadata && Array.isArray(metadata.groundingChunks) ? metadata.groundingChunks
         .map(item => item && item.web).filter(item => item && item.uri)
-        .slice(0, 8).map(item => ({ title: item.title || item.uri, url: item.uri })) : [];
+        .map(item => ({ title: item.title || item.uri, url: item.uri })), { limit: 8 }) : [];
       if (sources.length) answer += '\n\nالمصادر:\n' + sources.map(source => '- [' + source.title.replace(/[\[\]]/g, '') + '](' + source.url + ')').join('\n');
       if (b.stream) {
         res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache, no-transform', 'x-accel-buffering': 'no' });
@@ -997,8 +1047,7 @@ http.createServer(async (req, res) => {
   if (req.method === 'POST' && url.pathname === '/api/images/generate') return imageGenerationRoute(req, res);
   if (req.method === 'POST' && url.pathname === '/api/chat') return chat(req, res);
   if (req.method === 'POST' && url.pathname === '/api/agent/plan') return agentPlan(req, res);
-  if (req.method === 'POST' && url.pathname === '/api/agent/run') return agentRun(req, res);
-  if (req.method === 'POST' && url.pathname === '/api/agent/coding') return triggerCodingAgent(req, res);
+  if (req.method === 'POST' && url.pathname === '/api/agent/run') return agentRun(req, res);  if (req.method === 'POST' && url.pathname === '/api/agent/coding') return triggerCodingAgent(req, res);
   if (req.method === 'POST' && url.pathname === '/api/agent/workspaces') return workspaceCreate(req, res);
   if (url.pathname.startsWith('/api/agent/workspaces/')) return workspaceRoute(req, res, url);
   if (req.method === 'GET' && url.pathname === '/api/health') {
