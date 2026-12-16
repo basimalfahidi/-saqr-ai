@@ -67,7 +67,7 @@ class SupabaseSnapshotStore {
     };
   }
 
-  async search(query, options = {}) {
+  async stats() {\n    const response = await this.fetchImpl(this.url + '/rest/v1/rpc/get_saqr_knowledge_stats', {\n      method: 'POST', headers: this.headers(), body: '{}', signal: AbortSignal.timeout(10000)\n    });\n    if (!response.ok) throw new Error('Supabase knowledge stats failed (' + response.status + ')');\n    const result = await response.json();\n    if (!result || typeof result !== 'object') throw new Error('Supabase knowledge stats response is invalid');\n    return { sources: Number(result.sources) || 0, chunks: Number(result.chunks) || 0 };\n  }\n\n  async search(query, options = {}) {
     const value = typeof query === 'string' ? query.trim().slice(0, 500) : '';
     if (!value) return [];
     const limit = Math.max(1, Math.min(12, Number(options.limit) || 6));
@@ -80,15 +80,23 @@ class SupabaseSnapshotStore {
     if (!response.ok) throw new Error('Supabase knowledge search failed (' + response.status + ')');
     const rows = await response.json();
     if (!Array.isArray(rows)) throw new Error('Supabase knowledge search response is invalid');
-    return rows.map(row => ({
-      source_id: row.source_id,
-      title: row.title,
-      url: row.url,
-      snippet: row.snippet,
-      score: Number(row.score) || 0,
-      updated_at: row.updated_at,
-      citation: row.url ? '[' + String(row.title || 'المصدر').replace(/[\[\]]/g, '') + '](' + row.url + ')' : String(row.title || 'المصدر')
-    }));
+    const seen = new Set();
+    const results = [];
+    for (const row of rows) {
+      if (!row || !row.source_id || seen.has(row.source_id)) continue;
+      seen.add(row.source_id);
+      results.push({
+        source_id: row.source_id,
+        title: row.title,
+        url: row.url,
+        snippet: row.snippet,
+        score: Number(row.score) || 0,
+        updated_at: row.updated_at,
+        citation: row.url ? '[' + String(row.title || 'المصدر').replace(/[\\[\\]]/g, '') + '](' + row.url + ')' : String(row.title || 'المصدر')
+      });
+      if (results.length >= limit) break;
+    }
+    return results;
   }
 }
 
