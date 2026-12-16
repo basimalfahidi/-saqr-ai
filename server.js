@@ -764,7 +764,7 @@ async function chat(req, res) {
   const systemText = SAQR_SYSTEM + '\n\n' + intelligenceContext;
   try {
     const latestUser = [...msgs].reverse().find(message => message.role === 'user');
-    const autoSearch = p === 'gemini' && latestUser && !(latestUser.files && latestUser.files.length) && shouldAutoSearch(latestUser.content);
+    const autoSearch = p === 'gemini' && latestUser && !(latestUser.files && latestUser.files.length) && shouldAutoSearch(latestUser.content, msgs);
     if (autoSearch) {
       const contents = JSON.parse(await geminiBody(msgs, systemText));
       const response = await fetch(gUrl('generateContent'), {
