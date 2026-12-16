@@ -32,13 +32,29 @@ class SaqrEngine {
   }
 
   async search(query, options = {}) {
+    if (this.store && typeof this.store.search === 'function') {
+      return this.store.search(query, options);
+    }
     if (!this.loaded) await this.load();
     return this.knowledge.search(query, options);
   }
 
   async answerContext(query, options = {}) {
-    if (!this.loaded) await this.load();
-    return this.knowledge.buildContext(query, options);
+    const results = await this.search(query, options);
+    const maxChars = Math.max(1000, Math.min(12000, Number(options.maxContextChars) || 7000));
+    let used = 0;
+    const selected = [];
+    for (const item of results) {
+      const block = 'المصدر: ' + item.title + (item.url ? '\nالرابط: ' + item.url : '') + '\nالمقتطف: ' + item.snippet;
+      if (used + block.length > maxChars) continue;
+      selected.push(block);
+      used += block.length;
+    }
+    if (!selected.length) return { context: '', sources: [] };
+    return {
+      context: 'معلومات مسترجعة من قاعدة معرفة صقر. استخدمها كأدلة مساعدة، ولا تنسب إليها ما لا تقوله. إذا لم تكفِ للإجابة فاذكر ذلك.\n\n' + selected.join('\n\n---\n\n'),
+      sources: results
+    };
   }
 }
 

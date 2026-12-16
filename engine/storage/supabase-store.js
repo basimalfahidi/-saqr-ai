@@ -49,14 +49,67 @@ class SupabaseSnapshotStore {
 
   async save(snapshot) {
     const bytes = this.validate(snapshot);
-    const response = await this.fetchImpl(this.url + '/rest/v1/saqr_engine_snapshots?on_conflict=user_id', {
+    const response = await this.fetchImpl(this.url + '/rest/v1/rpc/save_saqr_knowledge_snapshot', {
       method: 'POST',
-      headers: this.headers({ prefer: 'resolution=merge-duplicates,return=minimal' }),
-      body: JSON.stringify({ user_id: this.userId, snapshot, updated_at: new Date().toISOString() }),
-      signal: AbortSignal.timeout(20000)
+      headers: this.headers(),
+      body: JSON.stringify({ snapshot_data: snapshot }),
+      signal: AbortSignal.timeout(45000)
     });
-    if (!response.ok) throw new Error('Supabase snapshot write failed (' + response.status + ')');
-    return { bytes, sources: snapshot.sources.length, chunks: snapshot.index.documents.length, persistent: true };
+    if (!response.ok) throw new Error('Supabase knowledge snapshot write failed (' + response.status + ')');
+    let result = {};
+    try { result = await response.json(); } catch {}
+    return {
+      bytes,
+      sources: Number(result.sources ?? snapshot.sources.length),
+      chunks: Number(result.chunks ?? snapshot.index.documents.length),
+      persistent: result.persistent !== false,
+      indexed: result.indexed !== false
+    };
+  }
+
+  async stats() {
+    const response = await this.fetchImpl(this.url + '/rest/v1/rpc/get_saqr_knowledge_stats', {
+      method: 'POST',
+      headers: this.headers(),
+      body: '{}',
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!response.ok) throw new Error('Supabase knowledge stats failed (' + response.status + ')');
+    const result = await response.json();
+    if (!result || typeof result !== 'object') throw new Error('Supabase knowledge stats response is invalid');
+    return { sources: Number(result.sources) || 0, chunks: Number(result.chunks) || 0 };
+  }
+
+  async search(query, options = {}) {
+    const value = typeof query === 'string' ? query.trim().slice(0, 500) : '';
+    if (!value) return [];
+    const limit = Math.max(1, Math.min(12, Number(options.limit) || 6));
+    const response = await this.fetchImpl(this.url + '/rest/v1/rpc/search_saqr_knowledge', {
+      method: 'POST',
+      headers: this.headers(),
+      body: JSON.stringify({ query_text: value, result_limit: limit }),
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!response.ok) throw new Error('Supabase knowledge search failed (' + response.status + ')');
+    const rows = await response.json();
+    if (!Array.isArray(rows)) throw new Error('Supabase knowledge search response is invalid');
+    const seen = new Set();
+    const results = [];
+    for (const row of rows) {
+      if (!row || !row.source_id || seen.has(row.source_id)) continue;
+      seen.add(row.source_id);
+      results.push({
+        source_id: row.source_id,
+        title: row.title,
+        url: row.url,
+        snippet: row.snippet,
+        score: Number(row.score) || 0,
+        updated_at: row.updated_at,
+        citation: row.url ? '[' + String(row.title || 'المصدر').replace(/[\\[\\]]/g, '') + '](' + row.url + ')' : String(row.title || 'المصدر')
+      });
+      if (results.length >= limit) break;
+    }
+    return results;
   }
 }
 
