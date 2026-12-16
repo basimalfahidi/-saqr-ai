@@ -78,3 +78,11 @@ A stage is complete only when:
 - There is no public/authenticated search API, production chat integration, scheduler, distributed queue, general web discovery, full HTML5 parser, PDF/Office crawler ingestion, semantic embeddings, independent language model, or image-generation worker.
 - Production deployment and durable hosted storage are not configured.
 - The repository remains public; do not put private information or credentials in it.
+
+
+
+### Native search interface
+- Open `/engine-search` to use the SAQR-AI-1 Arabic index search page.
+- `POST /api/engine/search` is authenticated and returns ranked BM25 results with source URLs and citations.
+- The API reads the same local knowledge snapshot used by the crawler/CLI. Set `SAQR_DATA_DIR` to a persistent directory before enabling it on a hosted server; without it, the endpoint deliberately returns `503` instead of silently using ephemeral storage.
+- This endpoint searches already indexed content only. It does not crawl the web or replace the existing live-search provider.
