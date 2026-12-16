@@ -56,6 +56,7 @@ async function safeRequest(input, options) {
   let url = validateUrlShape(input);
   for (let hop = 0; hop <= options.maxRedirects; hop++) {
     // Resolve once, reject mixed/private DNS answers, then pin the socket to that exact IP.
+    if (options.beforeRequest && !(await options.beforeRequest(url))) throw new Error('Crawler policy rejected redirect target');
     const address = await resolvePinned(url, options.lookup || dns.lookup);
     const response = await (options.requestOnce || requestOnce)(url, address, options);
     if (![301, 302, 303, 307, 308].includes(response.status)) return { url, response };
@@ -120,7 +121,7 @@ async function crawl(startUrl, options = {}) {
     const robotsUrl = new URL('/robots.txt', u).toString();
     let policy;
     try {
-      const { url, response } = await fetch(robotsUrl, opts);
+      const { url, response } = await fetch(robotsUrl, { ...opts, beforeRequest: target => target.origin === u.origin });
       if (url.origin !== u.origin) throw new Error('Cross-origin robots redirect');
       const evaluated = evaluateRobotsResponse(response.status, response.body, opts.userAgent);
       policy = evaluated.policy;
@@ -148,7 +149,11 @@ async function crawl(startUrl, options = {}) {
     lastHostRequest.set(current.origin, Date.now());
 
     try {
-      const { url: finalUrl, response } = await fetch(current.toString(), opts);
+      const { url: finalUrl, response } = await fetch(current.toString(), { ...opts, beforeRequest: async target => {
+        if (target.origin !== startOrigin) return false;
+        const targetPolicy = await getRobots(target.toString());
+        return isAllowed(target.pathname + target.search, targetPolicy);
+      } });
       if (finalUrl.origin !== startOrigin) continue;
       const finalPolicy = await getRobots(finalUrl.toString());
       if (!isAllowed(finalUrl.pathname + finalUrl.search, finalPolicy)) continue;
