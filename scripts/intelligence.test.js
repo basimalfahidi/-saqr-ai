@@ -45,6 +45,9 @@ assert.equal(classifyRequest('اشرح لي كيف يعمل الذكاء الا�
 assert.equal(classifyRequest('حلل هذه الفكرة').intent, 'analysis');
 assert.equal(classifyRequest('اكتب لي تقرير في ملف وورد').route, 'agent');
 assert.equal(classifyRequest('أنشئ لي صورة لصقر').route, 'image_generation');
+assert.equal(classifyRequest('انشئ صورة لصقر').route, 'image_generation');
+assert.equal(classifyRequest('صمم لي صورة لطائر').route, 'image_generation');
+assert.equal(classifyRequest('ارسم لي صورة لصقر').route, 'image_generation');
 assert.equal(classifyRequest('عدّل ملفات المشروع في GitHub').route, 'coding_agent');
 assert.equal(classifyRequest('احذف المشروع').requiresConfirmation, true);
 assert.equal(classifyRequest('عندي خطأ في JavaScript').route, 'chat');
