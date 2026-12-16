@@ -7,6 +7,7 @@ const { createOfficeArtifact, MIME: OFFICE_MIME } = require('./agent/documents')
 const { verifySupabaseBearer } = require('./lib/security');
 const { createDailyQuotaClient } = require('./lib/daily-quota');
 const { buildIntelligenceContext, shouldAutoSearch } = require('./agent/intelligence');
+const { createProviderRegistry, selectProvider } = require('./lib/provider-routing');
 
 const PORT = process.env.PORT || 3000;
 const LIMIT = +process.env.DAILY_LIMIT || 40;
@@ -21,6 +22,10 @@ const GEMINI_KEY = process.env.GEMINI_API_KEY;
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
 const CLAUDE_KEY = process.env.ANTHROPIC_API_KEY;          // احتياطي اختياري فقط
 const CLAUDE_MODEL = process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5';
+const PROVIDERS = createProviderRegistry({
+  gemini: { apiKey: GEMINI_KEY, model: GEMINI_MODEL, capabilities: { text: true, vision: true, documents: true, search: true, streaming: true } },
+  claude: { apiKey: CLAUDE_KEY, model: CLAUDE_MODEL, capabilities: { text: true, streaming: true } }
+});
 
 const MAX_BODY = 32 * 1024 * 1024;           // حجم الطلب الأقصى (بايت)
 const MAX_FILE_CHARS = 6.5e6;   // مجموع base64 للمرفقات (تقريباً 4.8MB فعلية)
@@ -131,7 +136,7 @@ async function callClaude(msgs, systemText) {
   if (!text) throw new UpstreamError('claude: empty', 502);
   return text;
 }
-const provider = () => GEMINI_KEY ? 'gemini' : CLAUDE_KEY ? 'claude' : null;
+function provider() { return selectProvider(PROVIDERS); }
 
 async function authenticatedUser(req) {
   return verifySupabaseBearer(req.headers.authorization, { url: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY });
