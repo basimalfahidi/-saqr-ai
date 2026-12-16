@@ -67,7 +67,20 @@ class SupabaseSnapshotStore {
     };
   }
 
-  async stats() {\n    const response = await this.fetchImpl(this.url + '/rest/v1/rpc/get_saqr_knowledge_stats', {\n      method: 'POST', headers: this.headers(), body: '{}', signal: AbortSignal.timeout(10000)\n    });\n    if (!response.ok) throw new Error('Supabase knowledge stats failed (' + response.status + ')');\n    const result = await response.json();\n    if (!result || typeof result !== 'object') throw new Error('Supabase knowledge stats response is invalid');\n    return { sources: Number(result.sources) || 0, chunks: Number(result.chunks) || 0 };\n  }\n\n  async search(query, options = {}) {
+  async stats() {
+    const response = await this.fetchImpl(this.url + '/rest/v1/rpc/get_saqr_knowledge_stats', {
+      method: 'POST',
+      headers: this.headers(),
+      body: '{}',
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!response.ok) throw new Error('Supabase knowledge stats failed (' + response.status + ')');
+    const result = await response.json();
+    if (!result || typeof result !== 'object') throw new Error('Supabase knowledge stats response is invalid');
+    return { sources: Number(result.sources) || 0, chunks: Number(result.chunks) || 0 };
+  }
+
+  async search(query, options = {}) {
     const value = typeof query === 'string' ? query.trim().slice(0, 500) : '';
     if (!value) return [];
     const limit = Math.max(1, Math.min(12, Number(options.limit) || 6));
