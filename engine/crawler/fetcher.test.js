@@ -11,6 +11,8 @@ const externalCanonical = extractHtml('<link rel="canonical" href="https://evil.
 assert.equal(externalCanonical.canonical, 'https://example.com/page');
 assert.deepEqual(page.links, ['https://example.com/next']);
 assert.throws(() => makeOptions({ maxPages: 101 }));
+assert.equal(makeOptions().maxBytes, 5 * 1024 * 1024);
+assert.equal(makeOptions({ maxBytes: 5 * 1024 * 1024 }).maxBytes, 5 * 1024 * 1024);
 
 (async () => {
   let requested = false;
