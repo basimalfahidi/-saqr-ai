@@ -35,7 +35,7 @@ These are code-level observations, not a substitute for penetration testing or l
 
 ## Current architectural limitations to resolve
 
-1. Replace process-memory-only quotas with a shared durable store before horizontal scaling.
+1. Daily quotas now use an atomic Supabase RPC backed by an RLS-protected per-user UTC-day table. Re-test authenticated consumption after deployment and monitor database latency.
 2. Add structured logs, request IDs, metrics, alerting, and a documented incident response process.
 3. Add automated backup/restore and account-data export/deletion tests.
 4. Make provider routing, retry behavior, and quota exhaustion explicit and observable.
