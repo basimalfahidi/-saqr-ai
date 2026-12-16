@@ -75,3 +75,9 @@ const chatPlan = createExecutionPlan('هلا صقر كيف حالك');
 assert.equal(chatPlan.specialists[0].id, 'responder');
 
 console.log('SAQR orchestration tests passed: specialist selection and confirmation gates.');
+
+const writerPlan = createExecutionPlan('اكتب لي رسالة شكر قصيرة');
+assert.equal(writerPlan.specialists[0].id, 'writer');
+
+const analystPlan = createExecutionPlan('حلل هذه الفكرة واذكر المخاطر');
+assert.equal(analystPlan.specialists[0].id, 'analyst');
