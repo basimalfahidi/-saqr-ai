@@ -13,9 +13,9 @@ const KNOWLEDGE_STOP_WORDS = new Set([
 ]);
 function buildKnowledgeSearchQuery(value) {
   const words = String(value || '').normalize('NFKC').toLowerCase()
-    .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, '')
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
     .replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي')
-    .match(/[\\p{L}\\p{N}]{2,}/gu) || [];
+    .match(/[\p{L}\p{N}]{2,}/gu) || [];
   const terms = [...new Set(words.filter(word => !KNOWLEDGE_STOP_WORDS.has(word)))];
   return (terms.length ? terms : words).slice(0, 24).join(' ');
 }
