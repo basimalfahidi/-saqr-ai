@@ -1,0 +1,51 @@
+name: SAQR Dependency Lock Refresh
+
+on:
+  push:
+    branches:
+      - acquisition-readiness
+    paths:
+      - package.json
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: saqr-dependency-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    name: Resolve, test, and commit lockfile
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          ref: acquisition-readiness
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Regenerate lockfile without lifecycle scripts
+        run: npm install --package-lock-only --ignore-scripts
+      - name: Install exact locked dependencies
+        run: npm ci
+      - name: Run complete test suite
+        run: npm test
+      - name: Audit production dependency tree
+        run: npm audit --omit=dev --audit-level=high
+      - name: Commit verified lockfile
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          if git diff --cached --quiet; then
+            echo "Lockfile already current."
+          else
+            git commit -m "chore: refresh dependency lockfile [skip ci]"
+            git push origin HEAD:acquisition-readiness
+          fi
