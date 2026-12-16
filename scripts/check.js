@@ -108,7 +108,7 @@ if (envExample.split(/\r?\n/).some(line => /^(GEMINI_API_KEY|SUPABASE_ANON_KEY|A
   throw new Error('The environment example must not contain real secrets');
 }
 if (!pkg.dependencies || !pkg.dependencies.mammoth) throw new Error('Word extraction dependency is not declared');
-if (!pkg.engines.node || !pkg.engines.node.includes('20')) throw new Error('Node.js 20+ must be declared');
+if (!pkg.engines.node || !pkg.engines.node.includes('22')) throw new Error('Node.js 22+ must be declared');
 const readme = fs.readFileSync('README.md', 'utf8');
 if (readme.includes('يجمع Claude وChatGPT وGemini')) throw new Error('README contains an obsolete provider claim');
 if (readme.includes('انسخ `.env.example`') && !fs.existsSync('.env.example')) throw new Error('README points to a missing environment template');
