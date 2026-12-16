@@ -13,15 +13,15 @@ const KNOWLEDGE_STOP_WORDS = new Set([
 ]);
 function normalizeArabicMatchText(value) {
   return String(value || '').normalize('NFKC').toLowerCase()
-    .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, '')
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
     .replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي')
-    .replace(/[^\\p{L}\\p{N}]+/gu, ' ')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
 }
 
 function hasRelevantTitle(title, query) {
-  const queryTerms = normalizeArabicMatchText(query).split(/\\s+/).filter(Boolean);
-  const titleTerms = new Set(normalizeArabicMatchText(title).split(/\\s+/).filter(Boolean)
+  const queryTerms = normalizeArabicMatchText(query).split(/\s+/).filter(Boolean);
+  const titleTerms = new Set(normalizeArabicMatchText(title).split(/\s+/).filter(Boolean)
     .map(term => term.startsWith('ال') && term.length > 3 ? term.slice(2) : term));
   const matched = queryTerms.filter(term => titleTerms.has(term.startsWith('ال') && term.length > 3 ? term.slice(2) : term)).length;
   return queryTerms.length > 0 && matched / queryTerms.length >= 0.5;
