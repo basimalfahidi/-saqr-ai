@@ -6,7 +6,7 @@
 | Priority | Finding | Evidence / impact | Required action |
 |---|---|---|---|
 | Critical | No subscription/payment implementation | README explicitly says payments and subscriptions are not enabled | Treat as not included; implement only with a chosen provider and legal/commercial requirements |
-| High | In-memory daily usage limit | Server uses process-local limiter; resets on restart and does not coordinate multiple instances | Design and test durable atomic quota storage before scaling |
+| Resolved in this branch | In-memory daily usage limit | Replaced with Supabase atomic per-user daily quota RPCs, RLS and persistent UTC-day counters; database table/policies/functions verified | Await app deployment and authenticated end-to-end smoke test |
 | High | Dependency audit warnings | Render build logs on 2026-12-16 report 10 vulnerabilities: 6 moderate and 4 high | Run fresh npm audit, identify affected packages, patch without force-upgrading breaking majors, re-test |
 | High | Leaked-password protection disabled | Supabase security advisor warning | Enable in Supabase Auth settings and verify behavior |
 | High | Provider quota failures | Render logs show Gemini grounded-search 429 responses | Define quota handling, user-facing fallbacks, provider billing/limits, and cost monitoring |
