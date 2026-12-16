@@ -1,7 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { SupabaseSnapshotStore } = require('./supabase-store');
+const { SupabaseSnapshotStore, MAX_BYTES } = require('./supabase-store');
 
 (async () => {
   const snapshot = { version: 1, sources: [], index: { version: 1, documents: [] } };
@@ -15,6 +15,7 @@ const { SupabaseSnapshotStore } = require('./supabase-store');
       return { ok: true, status: 201 };
     }
   });
+  assert.equal(MAX_BYTES, 100 * 1024 * 1024);
   assert.deepEqual(await store.load(), snapshot);
   const saved = await store.save(snapshot);
   assert.equal(saved.persistent, true);
