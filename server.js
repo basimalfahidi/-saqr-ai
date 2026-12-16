@@ -11,6 +11,7 @@ const { createProviderRegistry, selectProvider } = require('./lib/provider-routi
 const { toPublicProviderError } = require('./lib/provider-errors');
 const { SaqrEngine } = require('./engine/runtime');
 const { SupabaseSnapshotStore } = require('./engine/storage/supabase-store');
+const { WORK_MAX_FILES, WORK_MAX_BYTES, WORK_MAX_FILE_BYTES, WORK_MAX_ARTIFACT_BYTES, validateWorkspaceUpload } = require('./lib/workspace-limits');
 
 const PORT = process.env.PORT || 3000;
 const LIMIT = +process.env.DAILY_LIMIT || 40;
@@ -37,8 +38,6 @@ const FILE_TYPES = { 'image/jpeg': b => b[0] === 0xFF && b[1] === 0xD8, 'image/p
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document': b => b[0] === 0x50 && b[1] === 0x4B && b[2] === 0x03 && b[3] === 0x04 };
 
 const ROOT = __dirname;
-const WORK_MAX_FILES = 8;
-const WORK_MAX_BYTES = 50 * 1024 * 1024;
 const STATIC = { '/engine-search': 'engine-search.html', '/engine-search.html': 'engine-search.html', '/': 'index.html', '/index.html': 'index.html', '/manifest.webmanifest': 'manifest.webmanifest', '/icon.svg': 'icon.svg', '/icon-light.svg': 'icon-light.svg', '/sw.js': 'sw.js', '/icon-180.webp': 'icon-180.webp', '/icon-512.webp': 'icon-512.webp' };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp' };
 
@@ -336,10 +335,12 @@ async function workspaceRoute(req, res, url) {
       let b; try { b = JSON.parse(await readBody(req)); } catch (e) { return send(res, e.message === 'big' ? 413 : 400, { error: 'الطلب غير صالح أو كبير جداً' }); }
       const name = cleanFileName(b && b.name);
       if (!name || typeof b.data !== 'string' || !/^[A-Za-z0-9+/=]+$/.test(b.data)) return send(res, 400, { error: 'بيانات الملف غير صالحة' });
-      if (files.length >= WORK_MAX_FILES) return send(res, 400, { error: 'وصلت الحد الأعلى لعدد الملفات' });
       const data = Buffer.from(b.data, 'base64');
       const used = files.reduce((sum, f) => sum + Number(f.metadata && f.metadata.size || 0), 0);
-      if (!data.length || data.length > 20 * 1024 * 1024 || used + data.length > WORK_MAX_BYTES) return send(res, 413, { error: 'حجم الملف يتجاوز الحد المسموح' });
+      const quotaError = validateWorkspaceUpload({ fileCount: files.length, usedBytes: used, incomingBytes: data.length, maxFileBytes: WORK_MAX_FILE_BYTES });
+      if (quotaError === 'file_count') return send(res, 400, { error: 'وصلت الحد الأعلى لعدد الملفات' });
+      if (quotaError === 'empty') return send(res, 400, { error: 'الملف فارغ' });
+      if (quotaError) return send(res, 413, { error: quotaError === 'file_too_large' ? 'الحد الأقصى للملف الواحد 20 ميجابايت' : 'حجم الملف يتجاوز سعة مساحة العمل البالغة 100 ميجابايت' });
       const ext = path.extname(name).toLowerCase();
       const mimeByExt = { '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.webp':'image/webp', '.pdf':'application/pdf' };
       const mime = mimeByExt[ext];
@@ -358,12 +359,14 @@ async function workspaceRoute(req, res, url) {
       if (!name || typeof b.content !== 'string') return send(res, 400, { error: 'اسم الملف أو محتواه غير صالح' });
       const ext = path.extname(name).toLowerCase();
       if (['.png','.jpg','.jpeg','.webp','.pdf'].includes(ext)) return send(res, 400, { error: 'هذا النوع يحتاج مولّد وسائط مخصص.' });
-      if (files.length >= WORK_MAX_FILES) return send(res, 400, { error: 'وصلت الحد الأعلى لعدد الملفات' });
       let data, mime = 'text/plain; charset=utf-8';
       if (OFFICE_MIME[ext]) { const artifact = await createOfficeArtifact(name, b.content); data = artifact.buffer; mime = artifact.mime; }
       else data = Buffer.from(b.content, 'utf8');
       const used = files.reduce((sum, f) => sum + Number(f.metadata && f.metadata.size || 0), 0);
-      if (!data.length || data.length > 2 * 1024 * 1024 || used + data.length > WORK_MAX_BYTES) return send(res, 413, { error: 'الملف يتجاوز حدود مساحة العمل' });
+      const quotaError = validateWorkspaceUpload({ fileCount: files.length, usedBytes: used, incomingBytes: data.length, maxFileBytes: WORK_MAX_ARTIFACT_BYTES });
+      if (quotaError === 'file_count') return send(res, 400, { error: 'وصلت الحد الأعلى لعدد الملفات' });
+      if (quotaError === 'empty') return send(res, 400, { error: 'محتوى الملف فارغ' });
+      if (quotaError) return send(res, 413, { error: quotaError === 'file_too_large' ? 'الملف المنشأ يتجاوز 2 ميجابايت' : 'الملف يتجاوز سعة مساحة العمل البالغة 100 ميجابايت' });
       const objectPath = prefix + crypto.randomBytes(12).toString('hex') + '-' + name;
       await storageRequest(token, 'POST', 'object/' + encodeURIComponent(WORK_BUCKET) + '/' + storagePath(objectPath), data, { 'content-type': mime, 'x-upsert': 'false' });
       const signed = await storageRequest(token, 'POST', 'object/sign/' + encodeURIComponent(WORK_BUCKET) + '/' + storagePath(objectPath), { expiresIn: 60 * 60 });
