@@ -9,7 +9,7 @@ const { createDailyQuotaClient } = require('./lib/daily-quota');
 const { buildIntelligenceContext, shouldAutoSearch } = require('./agent/intelligence');
 const { createProviderRegistry, selectProvider } = require('./lib/provider-routing');
 const { toPublicProviderError } = require('./lib/provider-errors');
-const { searchDuckDuckGo } = require('./lib/web-search-fallback');
+const { searchSearxng } = require('./lib/web-search-fallback');
 
 const PORT = process.env.PORT || 3000;
 const LIMIT = +process.env.DAILY_LIMIT || 40;
@@ -620,7 +620,7 @@ async function agentPlan(req, res) {
 }
 
 async function fallbackWebSearch(query) {
-  const results = await searchDuckDuckGo(query, { limit: 6, timeout: 10000 });
+  const results = await searchSearxng(query, { limit: 6, timeout: 12000 });
   const evidence = results.map((item, index) =>
     (index + 1) + '. ' + item.title + '\nURL: ' + item.url + '\nملخص النتيجة: ' + (item.snippet || 'لا يوجد ملخص متاح')
   ).join('\n\n');
@@ -636,7 +636,7 @@ async function fallbackWebSearch(query) {
   if (!response.ok) throw new UpstreamError('search summary ' + response.status, response.status);
   const answer = textOf(data).trim();
   if (!answer) throw new UpstreamError('search summary empty', 502);
-  return { answer, sources: results.map(({ title, url }) => ({ title, url })), provider: 'duckduckgo' };
+  return { answer, sources: results.map(({ title, url }) => ({ title, url })), provider: 'searxng' };
 }
 
 async function liveSearchRoute(req, res) {
