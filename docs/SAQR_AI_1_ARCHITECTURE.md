@@ -77,5 +77,5 @@ A stage is complete only when:
 - Native search prototype exists on the `feat/saqr-native-engine` line.
 - Private filesystem snapshot adapter exists on `feat/saqr-private-storage`.
 - These changes are proposed in draft PRs #67 and #68; neither is merged into `main`.
-- The crawler, live search API, production index integration, independent language model, and image-generation worker are not implemented yet.
+- A first-party knowledge retrieval module now exists in the feature branch, but it is not yet connected to authenticated ingestion routes or the production chat path.\n- The crawler, first-party web fetcher, robots parser, production index integration, independent language model, and image-generation worker are not implemented yet.
 - The repository remains public; do not put private information or credentials in it.
