@@ -47,18 +47,18 @@ begin
     raise exception using errcode = '22023', message = 'Invalid daily quota limit';
   end if;
 
-  insert into public.saqr_daily_usage as usage (user_id, usage_day, request_count, updated_at)
+  insert into public.saqr_daily_usage as daily (user_id, usage_day, request_count, updated_at)
   values (v_user_id, v_day, 1, now())
   on conflict (user_id, usage_day) do update
-    set request_count = usage.request_count + 1,
+    set request_count = daily.request_count + 1,
         updated_at = now()
-    where usage.request_count < p_limit
+    where daily.request_count < p_limit
   returning request_count into v_used;
 
   if v_used is null then
-    select usage.request_count into v_used
-    from public.saqr_daily_usage as usage
-    where usage.user_id = v_user_id and usage.usage_day = v_day;
+    select daily.request_count into v_used
+    from public.saqr_daily_usage as daily
+    where daily.user_id = v_user_id and daily.usage_day = v_day;
   end if;
 
   return query
@@ -78,10 +78,10 @@ set search_path = ''
 as $$
   select
     coalesce((
-      select usage.request_count
-      from public.saqr_daily_usage as usage
-      where usage.user_id = auth.uid()
-        and usage.usage_day = (now() at time zone 'UTC')::date
+      select daily.request_count
+      from public.saqr_daily_usage as daily
+      where daily.user_id = auth.uid()
+        and daily.usage_day = (now() at time zone 'UTC')::date
     ), 0)::integer,
     p_limit,
     (date_trunc('day', now() at time zone 'UTC') + interval '1 day') at time zone 'UTC'
