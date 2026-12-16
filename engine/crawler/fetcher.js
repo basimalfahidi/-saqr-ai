@@ -20,9 +20,10 @@ async function resolvePinned(url, lookup = dns.lookup) {
   if (!Array.isArray(records) || !records.length) throw new Error('DNS target did not resolve');
   // Use a pinned public IPv4 address. Public IPv6 answers are ignored (not connected),
   // while any private/reserved IPv4 answer makes the hostname unsafe.
-  const ipv4 = records.filter(r => r && net.isIP(r.address) === 4);
-  if (records.some(r => !r || ![4, 6].includes(net.isIP(r.address))) ||
-      ipv4.some(r => !isPublicIpv4(r.address)) || ipv4.length === 0) {
+  const familyOf = record => record && typeof record.address === 'string' ? net.isIP(record.address) : 0;
+  const ipv4 = records.filter(record => familyOf(record) === 4);
+  if (records.some(record => ![4, 6].includes(familyOf(record))) ||
+      ipv4.some(record => !isPublicIpv4(record.address)) || ipv4.length === 0) {
     throw new Error('DNS target has no safe public IPv4 destination');
   }
   return ipv4[0].address;
