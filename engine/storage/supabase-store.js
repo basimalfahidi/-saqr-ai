@@ -1,6 +1,6 @@
 'use strict';
 
-const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_BYTES = 100 * 1024 * 1024;
 
 class SupabaseSnapshotStore {
   constructor(options = {}) {
@@ -29,7 +29,7 @@ class SupabaseSnapshotStore {
       throw new TypeError('Invalid SAQR knowledge snapshot');
     }
     const bytes = Buffer.byteLength(JSON.stringify(snapshot), 'utf8');
-    if (bytes > MAX_BYTES) throw new RangeError('SAQR snapshot exceeds the 5 MB hosted storage limit');
+    if (bytes > MAX_BYTES) throw new RangeError('SAQR snapshot exceeds the 100 MB hosted storage limit');
     return bytes;
   }
 
