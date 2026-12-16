@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const { detectCapability, executeChatCapability, buildEngineXContext, extractNumbers } = require('./chat-bridge');
 
 assert.deepEqual(extractNumbers('اجمع ١٢ و ٢٥٫٥'), [12, 25.5]);
+assert.deepEqual(extractNumbers('اجمع ١٠٬٠٠٠ و 2,500'), [10000, 2500]);
 assert.deepEqual(detectCapability('اجمع الأرقام 125 و275'), { id: 'data.sum', input: { numbers: [125, 275] } });
 assert.deepEqual(detectCapability('احسب المتوسط للأرقام 10 و20 و30'), { id: 'data.average', input: { numbers: [10, 20, 30] } });
 assert.deepEqual(detectCapability('أوجد أكبر وأصغر قيمة: 4 و9 و2'), { id: 'data.min-max', input: { numbers: [4, 9, 2] } });
