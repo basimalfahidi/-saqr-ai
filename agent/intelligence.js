@@ -121,7 +121,7 @@ function shouldAutoSearch(value, history = []) {
   const recent = (Array.isArray(history) ? history.slice(-5) : [])
     .map(message => message && typeof message.content === 'string' ? message.content : '')
     .join(' ').slice(-9000);
-  const hadRecentResearch = /نتائج البحث المباشر|بحث في الانترنت عن|ابحث في الويب عن|المصادر:|https?:\\/\\//i.test(recent);
+  const hadRecentResearch = /نتائج البحث المباشر|بحث في الانترنت عن|ابحث في الويب عن|المصادر:/.test(recent) || recent.includes('http');
   const followUp = /^(?:طيب[، ]*)?(?:وش صار|وش الجديد|وش اخر|هل فيه جديد|عطني تحديث|حدثني|والحين|والان|فيه تحديث|كمل البحث|تابع البحث|وش المستجدات)/.test(text);
   if (hadRecentResearch && followUp) return true;
 
