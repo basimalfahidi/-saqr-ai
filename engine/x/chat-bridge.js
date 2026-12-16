@@ -7,7 +7,8 @@ function normalizeDigits(value) {
 
 function extractNumbers(text) {
   const normalized = normalizeDigits(text).replace(/(\d)[,٬](?=\d{3}(?:\D|$))/g, '$1');
-  const matches = normalized.match(/(?<![\p{L}\p{N}_])-?\d+(?:\.\d+)?/gu) || [];
+  // Arabic conjunctions (و) can directly precede a number; only reject digit/underscore adjacency.
+  const matches = normalized.match(/(?<![\p{N}_])-?\d+(?:\.\d+)?(?![\p{N}_])/gu) || [];
   return matches.map(Number).filter(Number.isFinite);
 }
 
