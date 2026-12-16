@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { crawl, extractHtml, makeOptions } = require('./fetcher');
+const { crawl, extractHtml, makeOptions, safeRequest } = require('./fetcher');
 
 const page = extractHtml('<html><head><title>اختبار &amp; صقر</title><link rel="canonical" href="/article"></head><body><nav>تجاهل</nav><h1>المحتوى المهم</h1><script>secret()</script><a href="/next">التالي</a></body></html>', 'https://example.com/');
 assert.equal(page.title, 'اختبار & صقر');
@@ -9,6 +9,15 @@ assert.doesNotMatch(page.text, /secret|تجاهل/);
 assert.equal(page.canonical, 'https://example.com/article');
 assert.deepEqual(page.links, ['https://example.com/next']);
 assert.throws(() => makeOptions({ maxPages: 101 }));
+
+(async () => {
+  let requested = false;
+  await assert.rejects(() => safeRequest('https://8.8.8.8/', {
+    ...makeOptions(), beforeRequest: async () => false,
+    requestOnce: async () => { requested = true; return { status: 200, headers: {}, body: '' }; }
+  }), /policy rejected/);
+  assert.equal(requested, false);
+})().catch(error => { console.error(error); process.exitCode = 1; });
 
 (async () => {
   const calls = [];
