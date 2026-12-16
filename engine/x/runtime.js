@@ -1,6 +1,6 @@
 'use strict';
 
-const { assertJsonValue } = require('./registry');
+const { assertJsonValue, validateSchema } = require('./registry');
 
 function byteLength(value) {
   return Buffer.byteLength(JSON.stringify(value), 'utf8');
@@ -41,9 +41,9 @@ class SaqrEngineX {
     let safeInput;
     try {
       assertJsonValue(input, '$input');
+      validateSchema(input, meta.inputSchema, '$input');
       safeInput = JSON.parse(JSON.stringify(input));
-      const size = byteLength(safeInput);
-      if (size > Math.min(meta.limits.maxInputBytes, this.policy.maxInputBytes)) {
+      if (byteLength(safeInput) > Math.min(meta.limits.maxInputBytes, this.policy.maxInputBytes)) {
         return this._failure(id, 'INPUT_TOO_LARGE', 'حجم المدخلات أكبر من الحد المسموح.');
       }
     } catch (error) {
@@ -75,8 +75,10 @@ class SaqrEngineX {
         })
       ]);
       assertJsonValue(result, '$output');
+      validateSchema(result, meta.outputSchema, '$output');
       const output = JSON.parse(JSON.stringify(result));
       if (byteLength(output) > Math.min(meta.limits.maxOutputBytes, this.policy.maxOutputBytes)) {
+        this.metrics.failed += 1;
         return this._failure(id, 'OUTPUT_TOO_LARGE', 'حجم المخرجات أكبر من الحد المسموح.');
       }
       this.metrics.succeeded += 1;
