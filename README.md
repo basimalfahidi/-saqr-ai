@@ -26,8 +26,10 @@ The current web app and provider-based chat service remain in place. They have n
 Do not commit API keys, user data, search snapshots, private corpora, or model weights. GitHub stores source code; runtime compute and persistent storage must be provisioned separately. Start crawling with sites you own or have permission to crawl.
 
 
-### Native search interface
-- Open `/engine-search` to use the SAQR-AI-1 Arabic index search page.
-- `POST /api/engine/search` is authenticated and returns ranked BM25 results with source URLs and citations.
-- The API reads the same local knowledge snapshot used by the crawler/CLI. Set `SAQR_DATA_DIR` to a persistent directory before enabling it on a hosted server; without it, the endpoint deliberately returns `503` instead of silently using ephemeral storage.
-- This endpoint searches already indexed content only. It does not crawl the web or replace the existing live-search provider.
+### Native search and persistent knowledge
+- Open `/engine-search` to use the authenticated Arabic search page.
+- `POST /api/engine/crawl` crawls a public same-origin site with SSRF protections, robots.txt checks, and a maximum of 10 pages per request.
+- `POST /api/engine/search` returns ranked BM25 results with source URLs and citations.
+- `POST /api/engine/snapshot` accepts a validated knowledge snapshot for the signed-in user's private index.
+- Hosted snapshots are stored in Supabase Postgres, keyed by authenticated user ID and protected by row-level security. The hosted snapshot limit is 5 MB per account; local CLI snapshots remain on disk outside GitHub.
+- This is a private per-account knowledge index, not yet a shared global web index. It does not replace the existing live-search provider or production chat.
