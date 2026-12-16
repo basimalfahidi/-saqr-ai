@@ -7,7 +7,7 @@
     "start": "node server.js",
     "check": "node scripts/check.js",
     "smoke": "node scripts/smoke.js",
-    "test": "npm run check && npm run provider-test && npm run security-test && npm run quota-test && npm run ui-smoke && npm run agent-test && npm run intelligence-test && npm run presentation-test && npm run smoke",
+    "test": "npm run check && npm run provider-test && npm run provider-errors-test && npm run security-test && npm run quota-test && npm run ui-smoke && npm run agent-test && npm run intelligence-test && npm run presentation-test && npm run smoke",
     "ui-smoke": "node scripts/ui-smoke.js",
     "agent-test": "node scripts/agent.test.js",
     "intelligence-test": "node scripts/intelligence.test.js",
@@ -17,7 +17,8 @@
     "sbom": "npm sbom --sbom-format cyclonedx",
     "verify": "npm test && npm run audit && npm run sbom",
     "quota-test": "node scripts/quota.test.js",
-    "provider-test": "node scripts/provider-routing.test.js"
+    "provider-test": "node scripts/provider-routing.test.js",
+    "provider-errors-test": "node scripts/provider-errors.test.js"
   },
   "engines": {
     "node": ">=22 <23"

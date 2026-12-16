@@ -8,6 +8,7 @@ const { verifySupabaseBearer } = require('./lib/security');
 const { createDailyQuotaClient } = require('./lib/daily-quota');
 const { buildIntelligenceContext, shouldAutoSearch } = require('./agent/intelligence');
 const { createProviderRegistry, selectProvider } = require('./lib/provider-routing');
+const { toPublicProviderError } = require('./lib/provider-errors');
 
 const PORT = process.env.PORT || 3000;
 const LIMIT = +process.env.DAILY_LIMIT || 40;
@@ -136,7 +137,7 @@ async function callClaude(msgs, systemText) {
   if (!text) throw new UpstreamError('claude: empty', 502);
   return text;
 }
-function provider() { return selectProvider(PROVIDERS); }
+function provider(requires = []) { return selectProvider(PROVIDERS, { requires }); }
 
 async function authenticatedUser(req) {
   return verifySupabaseBearer(req.headers.authorization, { url: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY });
@@ -768,11 +769,20 @@ async function chat(req, res) {
   try { b = JSON.parse(await readBody(req)); } catch (e) { res.setHeader('connection', 'close'); return send(res, e.message === 'big' ? 413 : 400, { error: e.message === 'big' ? 'الطلب كبير جداً' : 'طلب غير صالح' }); }
   const bad = validate(b);
   if (bad) return send(res, bad === 'big' ? 413 : 400, { error: bad === 'big' ? 'المرفقات كبيرة جداً' : bad });
-  const p = provider();
-  if (!p) return send(res, 503, { error: 'ما فيه مفتاح GEMINI_API_KEY مضبوط على الخادم' });
   const msgs = normalize(b.messages);
   if (!msgs.length) return send(res, 400, { error: 'رسائل غير صالحة' });
-  if (p === 'claude' && msgs.some(m => m.files)) return send(res, 400, { error: 'المرفقات تحتاج Gemini' });
+  const files = msgs.flatMap(message => message.files || []);
+  const required = ['text'];
+  if (b.stream) required.push('streaming');
+  if (files.some(file => file.mime.startsWith('image/'))) required.push('vision');
+  if (files.some(file => file.mime === 'application/pdf' || file.mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')) required.push('documents');
+  const p = provider([...new Set(required)]);
+  if (!p) {
+    const attachmentNeeds = required.some(capability => capability === 'vision' || capability === 'documents');
+    return send(res, 503, { error: attachmentNeeds
+      ? 'المزوّد المتاح لا يدعم نوع المرفقات المرسلة. فعّل Gemini أو أرسل الرسالة بدون مرفقات.'
+      : 'ما فيه مزوّد ذكاء اصطناعي متاح على الخادم. تحقق من إعداد مفاتيح Gemini أو Claude.' });
+  }
   const intelligenceContext = buildIntelligenceContext(msgs);
   const systemText = SAQR_SYSTEM + '\n\n' + intelligenceContext;
   try {
@@ -819,10 +829,10 @@ async function chat(req, res) {
     if (b.stream) return await streamChat(p, msgs, req, res, systemText);
     send(res, 200, { text: p === 'gemini' ? await callGemini(msgs, systemText) : await callClaude(msgs, systemText), model: p === 'gemini' ? GEMINI_MODEL : CLAUDE_MODEL });
   } catch (e) {
-    console.error(e.message);
-    if (res.headersSent) return;
-    if (e.status === 429) return send(res, 429, { error: 'وصلنا حد الاستخدام المجاني من Gemini. جرّب بعد قليل.' });
-    send(res, 502, { error: 'تعذّر الرد من النموذج' });
+    console.error('chat provider error:', p, e.status || e.name || e.message);
+    if (res.headersSent || res.destroyed) return;
+    const publicError = toPublicProviderError(e, p);
+    send(res, publicError.status, { error: publicError.message });
   }
 }
 
