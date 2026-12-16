@@ -12,7 +12,9 @@
     "agent-test": "node scripts/agent.test.js",
     "intelligence-test": "node scripts/intelligence.test.js",
     "presentation-test": "node scripts/presentation.test.js",
-    "security-test": "node scripts/security.test.js"
+    "security-test": "node scripts/security.test.js",
+    "audit": "npm audit --omit=dev --audit-level=high",
+    "sbom": "npm sbom --sbom-format cyclonedx"
   },
   "engines": {
     "node": ">=22"
