@@ -893,7 +893,7 @@ async function chat(req, res) {
       }
     }
     const knowledgeCitationText = knowledgeSources.length
-      ? '\n\nمصادر معرفة صقر:\n' + knowledgeSources.map(item => '- [' + String(item.title || 'المصدر').replace(/[\[\]]/g, '') + '](' + item.url + ')').join('\n')
+      ? '\n\nمصادر معرفة صقر:\n' + knowledgeSources.map(item => item.url ? '- [' + String(item.title || 'المصدر').replace(/[\[\]]/g, '') + '](' + item.url + ')' : '- ' + String(item.title || 'المصدر')).join('\n')
       : '';
     const autoSearch = p === 'gemini' && latestUser && !(latestUser.files && latestUser.files.length) && shouldAutoSearch(latestUser.content, msgs);
     if (autoSearch) {
@@ -917,16 +917,17 @@ async function chat(req, res) {
             res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache, no-transform', 'x-accel-buffering': 'no' });
             sse(res, { t: fallbackAnswer + '\n\n' + notice }); sse(res, { done: true }); return res.end();
           }
-          return send(res, 200, { text: fallbackAnswer, model: GEMINI_MODEL, searched: false, fallback: true, notice });
+          return send(res, 200, { text: fallbackAnswer, model: GEMINI_MODEL, searched: false, fallback: true, notice, knowledge_sources: knowledgeSources });
         }
         throw new UpstreamError('gemini grounded search ' + response.status, response.status);
       }
-      let answer = textOf(data).trim() + knowledgeCitationText;
+      let answer = textOf(data).trim();
+      if (!answer) throw new UpstreamError('gemini grounded search: empty', 502);
+      answer += knowledgeCitationText;
       const metadata = data.candidates && data.candidates[0] && data.candidates[0].groundingMetadata;
       const sources = metadata && Array.isArray(metadata.groundingChunks) ? metadata.groundingChunks
         .map(item => item && item.web).filter(item => item && item.uri)
         .slice(0, 8).map(item => ({ title: item.title || item.uri, url: item.uri })) : [];
-      if (!answer) throw new UpstreamError('gemini grounded search: empty', 502);
       if (sources.length) answer += '\n\nالمصادر:\n' + sources.map(source => '- [' + source.title.replace(/[\[\]]/g, '') + '](' + source.url + ')').join('\n');
       if (b.stream) {
         res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache, no-transform', 'x-accel-buffering': 'no' });
@@ -948,7 +949,7 @@ async function chat(req, res) {
 const sse = (res, o) => res.write('data: ' + JSON.stringify(o) + '\n\n');
 async function streamChat(p, msgs, req, res, systemText = SAQR_SYSTEM, knowledgeSources = []) {
   const head = { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache, no-transform', 'x-accel-buffering': 'no' };
-  const citationText = knowledgeSources.length ? '\n\nمصادر معرفة صقر:\n' + knowledgeSources.map(item => '- [' + String(item.title || 'المصدر').replace(/[\[\]]/g, '') + '](' + item.url + ')').join('\n') : '';
+  const citationText = knowledgeSources.length ? '\n\nمصادر معرفة صقر:\n' + knowledgeSources.map(item => item.url ? '- [' + String(item.title || 'المصدر').replace(/[\[\]]/g, '') + '](' + item.url + ')' : '- ' + String(item.title || 'المصدر')).join('\n') : '';
   if (p === 'claude') { const t = await callClaude(msgs, systemText); res.writeHead(200, head); sse(res, { t: t + citationText }); sse(res, { done: true }); return res.end(); }
   const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 90000);
   res.on('close', () => { if (!res.writableEnded) ctl.abort(); });
