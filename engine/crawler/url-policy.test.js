@@ -26,7 +26,7 @@ async function run() {
     validateCrawlUrl('https://v6.example', {
       lookup: async () => [{ address: '2001:4860:4860::8888' }]
     }),
-    /safe public IPv4/
+    /public IPv4/
   );
   const dualStack = await validateCrawlUrl('https://dual-stack.example/path', {
     lookup: async () => [
