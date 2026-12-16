@@ -153,3 +153,5 @@ drop trigger if exists saqr_touch_conversation_after_message on public.messages;
 create trigger saqr_touch_conversation_after_message
 after insert on public.messages
 for each row execute function public.saqr_touch_conversation();
+
+grant execute on function public.saqr_touch_conversation() to authenticated;
