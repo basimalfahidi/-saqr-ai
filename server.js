@@ -10,6 +10,8 @@ const { buildIntelligenceContext, shouldAutoSearch } = require('./agent/intellig
 const { createProviderRegistry, selectProvider } = require('./lib/provider-routing');
 const { toPublicProviderError } = require('./lib/provider-errors');
 const { SaqrEngine } = require('./engine/runtime');
+const { createSaqrEngineXService } = require('./engine/x/service');
+const saqrEngineXService = createSaqrEngineXService();
 const { SupabaseSnapshotStore } = require('./engine/storage/supabase-store');
 const { WORK_MAX_FILES, WORK_MAX_BYTES, WORK_MAX_FILE_BYTES, WORK_MAX_ARTIFACT_BYTES, validateWorkspaceUpload } = require('./lib/workspace-limits');
 
@@ -981,6 +983,26 @@ async function streamChat(p, msgs, req, res, systemText = SAQR_SYSTEM, knowledge
   } finally { clearTimeout(tm); }
 }
 
+async function saqrEngineXRoute(req, res, url) {
+  const auth = await requireApiUser(req, res);
+  if (!auth) return;
+  if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
+  if (await enforceDailyQuota(auth, res)) return;
+  if (req.method === 'GET' && url.pathname === '/api/engine-x/capabilities') {
+    const domain = url.searchParams.get('domain') || undefined;
+    if (domain && !/^[a-z][a-z0-9-]{0,39}$/.test(domain)) return send(res, 400, { error: 'مجال القدرة غير صالح' });
+    return send(res, 200, saqrEngineXService.list(domain));
+  }
+  if (req.method === 'POST' && url.pathname === '/api/engine-x/execute') {
+    let body;
+    try { body = JSON.parse(await readBody(req)); }
+    catch (error) { return send(res, error.message === 'big' ? 413 : 400, { error: 'طلب تنفيذ غير صالح' }); }
+    const result = await saqrEngineXService.execute(body);
+    return send(res, result.status, result.body);
+  }
+  return send(res, 405, { error: 'طريقة الطلب غير مدعومة' });
+}
+
 http.createServer(async (req, res) => {
   res.setHeader('Content-Security-Policy', "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https: wss:");
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -990,6 +1012,7 @@ http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
   if (url.pathname === '/api/account/me' || url.pathname === '/api/account/data' || url.pathname === '/api/account/diagnostics' || url.pathname === '/api/conversations' || /^\/api\/conversations\/[0-9a-f-]{36}\/messages$/i.test(url.pathname)) return accountRoute(req, res, url);
+  if (url.pathname === '/api/engine-x/capabilities' || url.pathname === '/api/engine-x/execute') return saqrEngineXRoute(req, res, url);
   if (req.method === 'POST' && url.pathname === '/api/engine/search') return saqrNativeSearchRoute(req, res);
   if (req.method === 'POST' && url.pathname === '/api/engine/crawl') return saqrNativeCrawlRoute(req, res);
   if (req.method === 'POST' && url.pathname === '/api/engine/snapshot') return saqrNativeSnapshotRoute(req, res);
