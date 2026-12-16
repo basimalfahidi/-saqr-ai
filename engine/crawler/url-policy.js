@@ -42,6 +42,7 @@ function validateUrlShape(input) {
       host.endsWith('.internal') || !host.includes('.') && net.isIP(host) === 0) {
     throw new Error('Crawler refuses local or non-public hostnames');
   }
+  if (net.isIP(host) === 4 && !isPublicIpv4(host)) throw new Error('Crawler refuses non-public IP addresses');
   if (net.isIP(host) === 6) throw new Error('IPv6 crawler targets are disabled until full address-policy support is enabled');
   return url;
 }
