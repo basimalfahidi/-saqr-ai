@@ -28,5 +28,5 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Run one-page live crawl and index verification
         env:
-          SAQR_LIVE_CRAWL_URL: https://www.iana.org/domains/reserved
+          SAQR_LIVE_CRAWL_URL: https://en.wikipedia.org/wiki/Artificial_intelligence
         run: node scripts/crawler-live-smoke.js
