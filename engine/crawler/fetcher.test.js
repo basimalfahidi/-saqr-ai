@@ -24,7 +24,7 @@ assert.throws(() => makeOptions({ maxPages: 101 }));
   const fake = async (url) => {
     calls.push(url);
     if (url.endsWith('/robots.txt')) return { url: new URL(url), response: { status: 200, headers: {}, body: 'User-agent: *\nDisallow: /blocked' } };
-    return { url: new URL(url), response: { status: 200, headers: { 'content-type': 'text/html' }, body: '<title>صفحة</title><p>هذا محتوى تجريبي كاف للاختبار</p><a href="/next">next</a>' } };
+    return { url: new URL(url), response: { status: 200, headers: { 'content-type': 'text/html' }, body: '<title>صفحة</title><p>هذا محتوى تجريبي كاف للاختبار ويحتوي على تفاصيل إضافية كثيرة لقياس فهرسة محرك صقر للبحث</p><a href="/next">next</a>' } };
   };
   const result = await crawl('https://example.com/', { safeRequest: fake, perHostDelayMs: 0, maxPages: 3 });
   assert.equal(result.indexed, 2);
