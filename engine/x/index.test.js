@@ -18,7 +18,8 @@ const { createSaqrEngineX, CapabilityRegistry } = require('./index');
 
   assert.equal((await engine.execute('not.registered', {})).error.code, 'CAPABILITY_NOT_FOUND');
   assert.equal((await engine.execute('data.sum', { numbers: [1, Infinity] })).error.code, 'INVALID_INPUT');
-  assert.equal((await engine.execute('data.sum', { numbers: [] })).error.code, 'EXECUTION_FAILED');
+  assert.equal((await engine.execute('data.sum', { numbers: [] })).error.code, 'INVALID_INPUT');
+  assert.equal((await engine.execute('data.sum', {})).error.code, 'INVALID_INPUT');
 
   const restricted = createSaqrEngineX({ allowedDomains: ['data'] });
   assert.equal((await restricted.execute('text.word-count', { text: 'اختبار' })).error.code, 'DOMAIN_NOT_ALLOWED');
@@ -28,17 +29,19 @@ const { createSaqrEngineX, CapabilityRegistry } = require('./index');
   assert.throws(() => registry.register({ id: 'bad id' }, () => ({})), /id is invalid/);
   registry.register({
     id: 'test.slow', domain: 'test', description: 'Timeout test', version: '1.0.0',
-    inputSchema: { type: 'object' }, outputSchema: { type: 'object' },
+    inputSchema: { type: 'object', required: ['value'], properties: { value: { type: 'string' } } },
+    outputSchema: { type: 'object', required: ['ok'], properties: { ok: { type: 'boolean' } } },
     limits: { maxExecutionMs: 25 }
   }, () => new Promise(resolve => setTimeout(() => resolve({ ok: true }), 100)));
   const timed = createSaqrEngineX({ registry, registerBuiltins: false });
-  assert.equal((await timed.execute('test.slow', {})).error.code, 'EXECUTION_TIMEOUT');
+  assert.equal((await timed.execute('test.slow', {})).error.code, 'INVALID_INPUT');
+  assert.equal((await timed.execute('test.slow', { value: 'x' })).error.code, 'EXECUTION_TIMEOUT');
 
   const stats = engine.getStats();
   assert.ok(stats.executed >= 10);
   assert.ok(stats.succeeded >= 8);
-  assert.ok(stats.failed >= 2);
-  console.log('SAQR ENGINE X tests passed: registry, built-ins, validation, policy, timeout, and metrics.');
+  assert.ok(stats.failed >= 3);
+  console.log('SAQR ENGINE X tests passed: registry, built-ins, schema validation, policy, timeout, and metrics.');
 })().catch(error => {
   console.error(error);
   process.exitCode = 1;
