@@ -23,7 +23,7 @@ async function main() {
   const result = await crawl(target, {
     maxPages: 1,
     maxDepth: 0,
-    maxBytes: 1024 * 1024,
+    maxBytes: 4 * 1024 * 1024,
     timeoutMs: 12000,
     maxRedirects: 2,
     perHostDelayMs: 0,
