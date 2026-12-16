@@ -13,10 +13,10 @@ User-agent: SAQRBot
 Disallow: /internal*
 Allow: /internal/open$
 `);
-assert.equal(isAllowed('/private/a', p), false);
+// A specific SAQRBot group takes precedence over the wildcard group.\nassert.equal(isAllowed('/private/a', p), true);
 assert.equal(isAllowed('/private/public', p), true);
 assert.equal(isAllowed('/internal/secret', p), false);
-assert.equal(isAllowed('/internal/open', p), true);
+assert.equal(isAllowed('/internal/open', p), true);\nconst wildcard = parseRobots('User-agent: *\\nDisallow: /private');\nassert.equal(isAllowed('/private/a', wildcard), false);
 assert.equal(p.crawlDelay, 2);
 assert.deepEqual(p.sitemaps, ['https://example.com/sitemap.xml']);
 
