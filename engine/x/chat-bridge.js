@@ -13,7 +13,7 @@ function extractNumbers(text) {
 function cleanTextCommand(text) {
   return String(text)
     .replace(/^\s*(?:يا صقر[،,:؛\s]*)?/u, '')
-    .replace(/^\s*(?:طبّع|طبع|وحّد|وحد|حلّل|حلل|جزّئ|جزئ|احسب عدد كلمات|استخرج الكلمات المفتاحية)\s*/u, '')
+    .replace(/^\s*(?:طبّع|طبع|وحّد|وحد|حلّل|حلل|جزّئ|جزئ|احسب عدد الكلمات?|استخرج الكلمات المفتاحية|استخرج الكلمات الدالة)\s*/u, '')
     .replace(/^\s*(?:normalize|tokenize|word count|extract keywords)\s*/i, '')
     .replace(/^\s*(?:النص|الكلمات)\s*[:：-]?\s*/u, '')
     .trim();
