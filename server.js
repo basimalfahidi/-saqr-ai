@@ -643,12 +643,14 @@ async function saqrNativeSearchRoute(req, res) {
   if (!query || query.length > 500) return send(res, 400, { error: 'اكتب عبارة بحث من 1 إلى 500 حرف' });
   try {
     const engine = createUserSaqrEngine(auth);
-    const loaded = await engine.load();
     const limit = Number.isInteger(body.limit) ? Math.max(1, Math.min(20, body.limit)) : 10;
-    const results = await engine.search(query, { limit });
+    const [results, stats] = await Promise.all([
+      engine.search(query, { limit }),
+      engine.store.stats()
+    ]);
     return send(res, 200, {
-      ok: true, engine: 'saqr-native-bm25', persistent: true, query, count: results.length,
-      indexed_sources: loaded.sources, indexed_chunks: loaded.chunks,
+      ok: true, engine: 'saqr-native-postgres-fts', persistent: true, query, count: results.length,
+      indexed_sources: stats.sources, indexed_chunks: stats.chunks,
       results: results.map(item => ({
         title: item.title, url: item.url, snippet: item.snippet,
         score: item.score, citation: item.citation, source_id: item.source_id
