@@ -185,7 +185,7 @@ async function crawl(startUrl, options = {}) {
         ? { title: finalUrl.hostname, text: response.body.slice(0, 150000), links: [], canonical: finalUrl.toString(), noindex: false }
         : extractHtml(response.body, finalUrl.toString());
       const xRobots = String(response.headers && response.headers['x-robots-tag'] || '').toLowerCase();
-      if (page.noindex || /(?:^|[,;\s])noindex(?:$|[,;\s])/.test(xRobots) || page.text.length < 40) continue;
+      if (page.noindex || /(?:^|[,;\s])noindex(?:$|[,;\s])/.test(xRobots) || page.text.length < 40) { diagnostics.emptyOrNoindex++; continue; }
       documents.push({ id: page.canonical, title: page.title || finalUrl.hostname, url: finalUrl.toString(), text: page.text, sourceType: 'web' });
       if (item.depth < opts.maxDepth && type.includes('text/html')) {
         for (const link of page.links) {
