@@ -679,6 +679,28 @@ async function saqrNativeSnapshotRoute(req, res) {
   }
 }
 
+async function saqrNativeCrawlRoute(req, res) {
+  const auth = await requireApiUser(req, res);
+  if (!auth) return;
+  if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
+  if (await enforceDailyQuota(auth, res)) return;
+  let body;
+  try { body = JSON.parse(await readBody(req)); }
+  catch (error) { return send(res, error.message === 'big' ? 413 : 400, { error: 'طلب الفهرسة غير صالح' }); }
+  const target = typeof (body && body.url) === 'string' ? body.url.trim() : '';
+  if (!target || target.length > 2048) return send(res, 400, { error: 'أدخل رابط موقع صحيحاً' });
+  const maxPages = Number.isInteger(body.maxPages) ? Math.max(1, Math.min(10, body.maxPages)) : 5;
+  try {
+    const engine = createUserSaqrEngine(auth);
+    await engine.load();
+    const result = await engine.crawl(target, { maxPages, maxDepth: 1, perHostDelayMs: 1000 });
+    return send(res, 200, { ok: true, persistent: true, ...result });
+  } catch (error) {
+    console.error('SAQR native crawl:', error.message);
+    return send(res, 400, { error: 'تعذّرت فهرسة الرابط. تأكد أنه موقع عام ويسمح ملف robots.txt بفهرسته.' });
+  }
+}
+
 async function liveSearchRoute(req, res) {
   const auth = await requireApiUser(req, res);
   if (!auth) return;
@@ -938,6 +960,7 @@ http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
   if (url.pathname === '/api/account/me' || url.pathname === '/api/account/data' || url.pathname === '/api/account/diagnostics' || url.pathname === '/api/conversations' || /^\/api\/conversations\/[0-9a-f-]{36}\/messages$/i.test(url.pathname)) return accountRoute(req, res, url);
   if (req.method === 'POST' && url.pathname === '/api/engine/search') return saqrNativeSearchRoute(req, res);
+  if (req.method === 'POST' && url.pathname === '/api/engine/crawl') return saqrNativeCrawlRoute(req, res);
   if (req.method === 'POST' && url.pathname === '/api/engine/snapshot') return saqrNativeSnapshotRoute(req, res);
   if (req.method === 'POST' && url.pathname === '/api/search') return liveSearchRoute(req, res);
   if (req.method === 'POST' && url.pathname === '/api/images/generate') return imageGenerationRoute(req, res);
