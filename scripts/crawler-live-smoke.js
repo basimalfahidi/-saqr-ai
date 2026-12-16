@@ -17,7 +17,7 @@ async function main() {
     });
     robotsDiagnostic = { status: probe.response.status, preview: probe.response.body.slice(0, 180) };
   } catch (error) {
-    robotsDiagnostic = { error: error.message };
+    robotsDiagnostic = { error: error.stack || error.message };
   }
 
   const result = await crawl(target, {
