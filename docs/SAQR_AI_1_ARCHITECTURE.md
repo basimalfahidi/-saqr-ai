@@ -81,8 +81,10 @@ A stage is complete only when:
 
 
 
-### Native search interface
-- Open `/engine-search` to use the SAQR-AI-1 Arabic index search page.
-- `POST /api/engine/search` is authenticated and returns ranked BM25 results with source URLs and citations.
-- The API reads the same local knowledge snapshot used by the crawler/CLI. Set `SAQR_DATA_DIR` to a persistent directory before enabling it on a hosted server; without it, the endpoint deliberately returns `503` instead of silently using ephemeral storage.
-- This endpoint searches already indexed content only. It does not crawl the web or replace the existing live-search provider.
+### Native search and durable hosted storage
+- The authenticated search page is served at `/engine-search`.
+- `POST /api/engine/crawl` uses the existing SSRF-hardened crawler, same-origin limits, robots.txt policy, and a maximum of 10 pages per request.
+- `POST /api/engine/search` searches the signed-in user's BM25 index and returns source citations.
+- `POST /api/engine/snapshot` can restore a validated local snapshot into that user's hosted index.
+- Hosted snapshots are persisted in the existing Supabase Postgres project in `public.saqr_engine_snapshots`, with RLS restricting each row to its owner. The hosted snapshot size is capped at 5 MB per account.
+- This is durable per-account storage, not a shared global index or a web-scale search service. Production Render deployment remains unchanged until explicit approval.
