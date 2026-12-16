@@ -27,8 +27,10 @@ assert.throws(() => getSearxngEndpoint('https://user:pass@example.test'), /HTTP\
     }
   });
   assert.equal(results.length, 1);
-  assert.match(requested.url, /format=json/);
-  assert.match(requested.url, /language=ar/);
+  assert.match(requested.url, /\/search$/);
+  assert.equal(requested.options.method, 'POST');
+  assert.match(requested.options.body, /format=json/);
+  assert.match(requested.options.body, /language=ar/);
   assert.equal(requested.options.redirect, 'error');
   await assert.rejects(() => searchSearxng('اختبار', {
     baseUrl: 'https://search.example.test',
