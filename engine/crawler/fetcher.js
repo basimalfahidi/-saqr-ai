@@ -113,6 +113,7 @@ async function crawl(startUrl, options = {}) {
   const robotsCache = new Map();
   const lastHostRequest = new Map();
   const documents = [];
+  let fetchedPages = 0;
   const fetch = opts.safeRequest || safeRequest;
 
   async function getRobots(pageUrl) {
@@ -132,7 +133,7 @@ async function crawl(startUrl, options = {}) {
     return policy;
   }
 
-  while (queue.length && documents.length < opts.maxPages) {
+  while (queue.length && fetchedPages < opts.maxPages) {
     const item = queue.shift();
     let current;
     try { current = validateUrlShape(item.url); } catch { continue; }
@@ -147,6 +148,7 @@ async function crawl(startUrl, options = {}) {
     const wait = delay - (Date.now() - previous);
     if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));
     lastHostRequest.set(current.origin, Date.now());
+    fetchedPages++;
 
     try {
       const { url: finalUrl, response } = await fetch(current.toString(), { ...opts, beforeRequest: async target => {
@@ -163,7 +165,8 @@ async function crawl(startUrl, options = {}) {
       const page = type.includes('text/plain')
         ? { title: finalUrl.hostname, text: response.body.slice(0, 150000), links: [], canonical: finalUrl.toString(), noindex: false }
         : extractHtml(response.body, finalUrl.toString());
-      if (page.noindex || page.text.length < 40) continue;
+      const xRobots = String(response.headers && response.headers['x-robots-tag'] || '').toLowerCase();
+      if (page.noindex || /(?:^|[,;\\s])noindex(?:$|[,;\\s])/.test(xRobots) || page.text.length < 40) continue;
       documents.push({ id: page.canonical, title: page.title || finalUrl.hostname, url: finalUrl.toString(), text: page.text, sourceType: 'web' });
       if (item.depth < opts.maxDepth && type.includes('text/html')) {
         for (const link of page.links) {
@@ -182,7 +185,7 @@ async function crawl(startUrl, options = {}) {
   if (opts.knowledgeEngine && typeof opts.knowledgeEngine.addSource === 'function') {
     for (const doc of documents) opts.knowledgeEngine.addSource(doc);
   }
-  return { startUrl: start.toString(), visited: visited.size, indexed: documents.length, documents };
+  return { startUrl: start.toString(), visited: visited.size, fetched: fetchedPages, indexed: documents.length, documents };
 }
 
 module.exports = { crawl, safeRequest, extractHtml, resolvePinned, makeOptions };
