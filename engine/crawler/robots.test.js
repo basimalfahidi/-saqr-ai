@@ -2,17 +2,17 @@
 const assert = require('node:assert/strict');
 const { parseRobots, isAllowed, evaluateRobotsResponse } = require('./robots');
 
-const p = parseRobots(\`
-User-agent: *
-Disallow: /private
-Allow: /private/public$
-Crawl-delay: 2
-Sitemap: https://example.com/sitemap.xml
-
-User-agent: SAQRBot
-Disallow: /internal*
-Allow: /internal/open$
-\`);
+const p = parseRobots([
+  'User-agent: *',
+  'Disallow: /private',
+  'Allow: /private/public$',
+  'Crawl-delay: 2',
+  'Sitemap: https://example.com/sitemap.xml',
+  '',
+  'User-agent: SAQRBot',
+  'Disallow: /internal*',
+  'Allow: /internal/open$'
+].join('\n'));
 
 // The specific SAQRBot group takes precedence over the wildcard group.
 assert.equal(isAllowed('/private/a', p), true);
