@@ -86,5 +86,5 @@ A stage is complete only when:
 - `POST /api/engine/crawl` uses the existing SSRF-hardened crawler, same-origin limits, robots.txt policy, and a maximum of 10 pages per request.
 - `POST /api/engine/search` searches the signed-in user's BM25 index and returns source citations.
 - `POST /api/engine/snapshot` can restore a validated local snapshot into that user's hosted index.
-- Hosted snapshots are persisted in the existing Supabase Postgres project in `public.saqr_engine_snapshots`, with RLS restricting each row to its owner. The hosted snapshot size is capped at 5 MB per account.
+- Hosted snapshots are persisted in the existing Supabase Postgres project in `public.saqr_engine_snapshots`, with RLS restricting each row to its owner. The hosted snapshot size is capped at 100 MB per account.
 - This is durable per-account storage, not a shared global index or a web-scale search service. Production Render deployment remains unchanged until explicit approval.
