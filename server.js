@@ -339,6 +339,7 @@ async function workspaceRoute(req, res, url) {
       const used = files.reduce((sum, f) => sum + Number(f.metadata && f.metadata.size || 0), 0);
       const quotaError = validateWorkspaceUpload({ fileCount: files.length, usedBytes: used, incomingBytes: data.length, maxFileBytes: WORK_MAX_FILE_BYTES });
       if (quotaError === 'file_count') return send(res, 400, { error: 'وصلت الحد الأعلى لعدد الملفات' });
+      if (quotaError === 'empty') return send(res, 400, { error: 'الملف فارغ' });
       if (quotaError) return send(res, 413, { error: quotaError === 'file_too_large' ? 'الحد الأقصى للملف الواحد 20 ميجابايت' : 'حجم الملف يتجاوز سعة مساحة العمل البالغة 100 ميجابايت' });
       const ext = path.extname(name).toLowerCase();
       const mimeByExt = { '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.webp':'image/webp', '.pdf':'application/pdf' };
@@ -364,6 +365,7 @@ async function workspaceRoute(req, res, url) {
       const used = files.reduce((sum, f) => sum + Number(f.metadata && f.metadata.size || 0), 0);
       const quotaError = validateWorkspaceUpload({ fileCount: files.length, usedBytes: used, incomingBytes: data.length, maxFileBytes: WORK_MAX_ARTIFACT_BYTES });
       if (quotaError === 'file_count') return send(res, 400, { error: 'وصلت الحد الأعلى لعدد الملفات' });
+      if (quotaError === 'empty') return send(res, 400, { error: 'محتوى الملف فارغ' });
       if (quotaError) return send(res, 413, { error: quotaError === 'file_too_large' ? 'الملف المنشأ يتجاوز 2 ميجابايت' : 'الملف يتجاوز سعة مساحة العمل البالغة 100 ميجابايت' });
       const objectPath = prefix + crypto.randomBytes(12).toString('hex') + '-' + name;
       await storageRequest(token, 'POST', 'object/' + encodeURIComponent(WORK_BUCKET) + '/' + storagePath(objectPath), data, { 'content-type': mime, 'x-upsert': 'false' });
