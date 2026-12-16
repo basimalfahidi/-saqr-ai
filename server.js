@@ -933,7 +933,8 @@ async function chat(req, res) {
       return send(res, 200, { text: answer, model: GEMINI_MODEL, searched: true, sources, knowledge_sources: knowledgeSources });
     }
     if (b.stream) return await streamChat(p, msgs, req, res, systemText, knowledgeSources);
-    const answer = (p === 'gemini' ? await callGemini(msgs, systemText) : await callClaude(msgs, systemText)) + knowledgeCitationText;\n    send(res, 200, { text: answer, model: p === 'gemini' ? GEMINI_MODEL : CLAUDE_MODEL, knowledge_sources: knowledgeSources });
+    const answer = (p === 'gemini' ? await callGemini(msgs, systemText) : await callClaude(msgs, systemText)) + knowledgeCitationText;
+    send(res, 200, { text: answer, model: p === 'gemini' ? GEMINI_MODEL : CLAUDE_MODEL, knowledge_sources: knowledgeSources });
   } catch (e) {
     console.error('chat provider error:', p, e.status || e.name || e.message);
     if (res.headersSent || res.destroyed) return;
@@ -968,7 +969,8 @@ async function streamChat(p, msgs, req, res, systemText = SAQR_SYSTEM, knowledge
           if (tx) { any = true; sse(res, { t: tx }); }
         }
       }
-      if (any && citationText) sse(res, { t: citationText });\n      sse(res, any ? { done: true } : { error: 'empty' });
+      if (any && citationText) sse(res, { t: citationText });
+      sse(res, any ? { done: true } : { error: 'empty' });
     } catch (e) { console.error('stream: ' + e.message); sse(res, { error: 'interrupted' }); }
     res.end();
   } finally { clearTimeout(tm); }
