@@ -19,3 +19,4 @@ The current web app and chat service remain in place while the independent SAQR 
 ## Safety
 
 Do not commit API keys, user data, search snapshots, private corpora, or model weights. GitHub stores source code; runtime compute and persistent storage must be provisioned separately.
+\n\n## SAQR-AI-1 knowledge core (in development)\n\nThe feature branch now includes a source-aware retrieval prototype that chunks documents, indexes them with SAQR's Arabic-aware BM25 engine, returns source-linked evidence, and assembles bounded context for a future grounded assistant. It is not yet connected to live web crawling, authenticated user ingestion, or the production chat API. See [the knowledge core notes](engine/knowledge/README.md) and [platform architecture](docs/SAQR_AI_1_ARCHITECTURE.md).\n
