@@ -26,8 +26,15 @@ async function run() {
     validateCrawlUrl('https://v6.example', {
       lookup: async () => [{ address: '2001:4860:4860::8888' }]
     }),
-    /non-public/
+    /safe public IPv4/
   );
+  const dualStack = await validateCrawlUrl('https://dual-stack.example/path', {
+    lookup: async () => [
+      { address: '2607:f8b0:4005:805::200e' },
+      { address: '93.184.216.34' }
+    ]
+  });
+  assert.equal(dualStack.hostname, 'dual-stack.example');
   const safe = await validateCrawlUrl('https://public.example/path', {
     lookup: async () => [{ address: '93.184.216.34' }]
   });
