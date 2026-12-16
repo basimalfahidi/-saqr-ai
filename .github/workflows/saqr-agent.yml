@@ -70,7 +70,7 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: gemini-3.1-flash-lite
-          SAQR_AGENT_TASK: ${{ inputs.task || 'Every 30-minute cycle: inspect SAQR for the single highest-impact, evidence-based improvement or bug fix. Focus on search relevance, Arabic understanding, answer quality, reliability, security, performance, and regression coverage. Make only one small, testable improvement. If no meaningful improvement is justified, make no changes. Never modify secrets, deployment configuration, workflows, package manifests, authentication boundaries, or database migrations.' }}
+          SAQR_AGENT_TASK: "${{ inputs.task || 'Every 30-minute cycle: inspect SAQR for the single highest-impact, evidence-based improvement or bug fix. Focus on search relevance, Arabic understanding, answer quality, reliability, security, performance, and regression coverage. Make only one small, testable improvement. If no meaningful improvement is justified, make no changes. Never modify secrets, deployment configuration, workflows, package manifests, authentication boundaries, or database migrations.' }}"
         run: node agent/runner.mjs
 
       - name: Validate patch
