@@ -24,7 +24,7 @@ assert.match(html, /اسم مشروعي\\|مشروعي هو/, 'stable project fa
 assert.match(html, /صقر يحفظ تلقائياً المعلومات المهمة/, 'settings should explain automatic memory behavior');
 
 const memoryStart = html.indexOf('function memorySuggestionCandidate(value){');
-const memoryEnd = html.indexOf('\\nasync function saveMemoryAutomatically', memoryStart);
+const memoryEnd = html.indexOf('\nasync function saveMemoryAutomatically', memoryStart);
 assert(memoryStart >= 0 && memoryEnd > memoryStart, 'automatic memory candidate extractor is missing');
 const memoryCandidate = vm.runInNewContext(html.slice(memoryStart, memoryEnd) + '; memorySuggestionCandidate');
 assert.equal(memoryCandidate('أفضل أن تكون إجاباتك مختصرة وواضحة'), 'أفضل أن تكون إجاباتك مختصرة وواضحة', 'durable response preferences should be learned');
