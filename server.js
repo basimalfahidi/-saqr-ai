@@ -11,6 +11,7 @@ const { createProviderRegistry, selectProvider } = require('./lib/provider-routi
 const { toPublicProviderError } = require('./lib/provider-errors');
 const { SaqrEngine } = require('./engine/runtime');
 const { createSaqrEngineXService } = require('./engine/x/service');
+const { executeChatCapability, buildEngineXContext } = require('./engine/x/chat-bridge');
 const saqrEngineXService = createSaqrEngineXService();
 const { SupabaseSnapshotStore } = require('./engine/storage/supabase-store');
 const { WORK_MAX_FILES, WORK_MAX_BYTES, WORK_MAX_FILE_BYTES, WORK_MAX_ARTIFACT_BYTES, validateWorkspaceUpload } = require('./lib/workspace-limits');
@@ -875,8 +876,13 @@ async function chat(req, res) {
   }
   const intelligenceContext = buildIntelligenceContext(msgs);
   let systemText = SAQR_SYSTEM + '\n\n' + intelligenceContext;
+  let engineXExecution = null;
   try {
     const latestUser = [...msgs].reverse().find(message => message.role === 'user');
+    if (latestUser && !(latestUser.files && latestUser.files.length)) {
+      engineXExecution = await executeChatCapability(latestUser.content, saqrEngineXService);
+      if (engineXExecution) systemText += buildEngineXContext(engineXExecution);
+    }
     let knowledgeSources = [];
     if (latestUser && latestUser.content.trim().length >= 2 && !(latestUser.files && latestUser.files.length)) {
       try {
@@ -919,9 +925,9 @@ async function chat(req, res) {
             : 'انتهت حصة البحث المباشر مؤقتاً؛ هذه إجابة من نموذج صقر دون بحث حي.';
           if (b.stream) {
             res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache, no-transform', 'x-accel-buffering': 'no' });
-            sse(res, { t: fallbackAnswer + '\n\n' + notice }); sse(res, { done: true }); return res.end();
+            sse(res, { t: fallbackAnswer + '\n\n' + notice }); if (engineXExecution) sse(res, { engine_x: engineXExecution }); sse(res, { done: true }); return res.end();
           }
-          return send(res, 200, { text: fallbackAnswer, model: GEMINI_MODEL, searched: false, fallback: true, notice, knowledge_sources: knowledgeSources });
+          return send(res, 200, { text: fallbackAnswer, model: GEMINI_MODEL, searched: false, fallback: true, notice, knowledge_sources: knowledgeSources, engine_x: engineXExecution });
         }
         throw new UpstreamError('gemini grounded search ' + response.status, response.status);
       }
@@ -935,13 +941,13 @@ async function chat(req, res) {
       if (sources.length) answer += '\n\nالمصادر:\n' + sources.map(source => '- [' + source.title.replace(/[\[\]]/g, '') + '](' + source.url + ')').join('\n');
       if (b.stream) {
         res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache, no-transform', 'x-accel-buffering': 'no' });
-        sse(res, { t: answer }); sse(res, { done: true }); return res.end();
+        sse(res, { t: answer }); if (engineXExecution) sse(res, { engine_x: engineXExecution }); sse(res, { done: true }); return res.end();
       }
-      return send(res, 200, { text: answer, model: GEMINI_MODEL, searched: true, sources, knowledge_sources: knowledgeSources });
+      return send(res, 200, { text: answer, model: GEMINI_MODEL, searched: true, sources, knowledge_sources: knowledgeSources, engine_x: engineXExecution });
     }
-    if (b.stream) return await streamChat(p, msgs, req, res, systemText, knowledgeSources);
+    if (b.stream) return await streamChat(p, msgs, req, res, systemText, knowledgeSources, engineXExecution);
     const answer = (p === 'gemini' ? await callGemini(msgs, systemText) : await callClaude(msgs, systemText)) + knowledgeCitationText;
-    send(res, 200, { text: answer, model: p === 'gemini' ? GEMINI_MODEL : CLAUDE_MODEL, knowledge_sources: knowledgeSources });
+    send(res, 200, { text: answer, model: p === 'gemini' ? GEMINI_MODEL : CLAUDE_MODEL, knowledge_sources: knowledgeSources, engine_x: engineXExecution });
   } catch (e) {
     console.error('chat provider error:', p, e.status || e.name || e.message);
     if (res.headersSent || res.destroyed) return;
@@ -951,10 +957,10 @@ async function chat(req, res) {
 }
 
 const sse = (res, o) => res.write('data: ' + JSON.stringify(o) + '\n\n');
-async function streamChat(p, msgs, req, res, systemText = SAQR_SYSTEM, knowledgeSources = []) {
+async function streamChat(p, msgs, req, res, systemText = SAQR_SYSTEM, knowledgeSources = [], engineXExecution = null) {
   const head = { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache, no-transform', 'x-accel-buffering': 'no' };
   const citationText = knowledgeSources.length ? '\n\nمصادر معرفة صقر:\n' + knowledgeSources.map(item => item.url ? '- [' + String(item.title || 'المصدر').replace(/[\[\]]/g, '') + '](' + item.url + ')' : '- ' + String(item.title || 'المصدر')).join('\n') : '';
-  if (p === 'claude') { const t = await callClaude(msgs, systemText); res.writeHead(200, head); sse(res, { t: t + citationText }); sse(res, { done: true }); return res.end(); }
+  if (p === 'claude') { const t = await callClaude(msgs, systemText); res.writeHead(200, head); sse(res, { t: t + citationText }); if (engineXExecution) sse(res, { engine_x: engineXExecution }); sse(res, { done: true }); return res.end(); }
   const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 90000);
   res.on('close', () => { if (!res.writableEnded) ctl.abort(); });
   try {
@@ -977,6 +983,7 @@ async function streamChat(p, msgs, req, res, systemText = SAQR_SYSTEM, knowledge
         }
       }
       if (any && citationText) sse(res, { t: citationText });
+      if (engineXExecution) sse(res, { engine_x: engineXExecution });
       sse(res, any ? { done: true } : { error: 'empty' });
     } catch (e) { console.error('stream: ' + e.message); sse(res, { error: 'interrupted' }); }
     res.end();

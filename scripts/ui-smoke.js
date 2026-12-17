@@ -134,4 +134,10 @@ assert.ok(safeLink.includes('href="https://example.com/path"'), 'HTTPS markdown 
 assert.doesNotMatch(mdContext.__md('[خطر](javascript:alert(1))'), /href=/i, 'javascript: URLs must never become links');
 assert.doesNotMatch(mdContext.__md('[خطر](data:text/html,boom)'), /href=/i, 'data: URLs must never become links');
 
+assert.match(html, /if\(j\.engine_x\)engineX=j\.engine_x;/, 'SSE chat parser must retain ENGINE X execution metadata');
+assert.match(html, /return\{text:j\.text,streamed:false,engine_x:j\.engine_x\|\|null\};/, 'non-stream chat responses must return ENGINE X metadata');
+assert.match(html, /return\{text:full,streamed:true,engine_x:engineX\};/, 'stream chat responses must return ENGINE X metadata');
+assert.match(html, /engineXNote\(o\.col,m\.engine_x\)/, 'chat history must display verified ENGINE X execution metadata');
+assert.match(html, /engine_x:r\.engine_x\|\|null/, 'assistant messages must persist ENGINE X execution metadata');
+
 console.log('SAQR UI smoke tests passed: mobile menu opens/closes; settings opens overlay; all seven sidebar actions dispatch.');
