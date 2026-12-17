@@ -135,7 +135,7 @@ class SupabaseSnapshotStore {
       if (!row || !row.source_id || seen.has(row.source_id)) return false;
       seen.add(row.source_id);
       return true;
-    });
+    }).map(row => ({ ...row, snippet: String(row.content || '') }));
     const relevantRows = filterRelevantSources(value, uniqueRows, { limit: 12 });
     return relevantRows.slice(0, limit).map(row => {
       const score = Number(row.score) || 0;
