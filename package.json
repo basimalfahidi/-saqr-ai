@@ -7,7 +7,7 @@
     "start": "node server.js",
     "check": "node scripts/check.js",
     "smoke": "node scripts/smoke.js",
-    "test": "npm run check && npm run provider-test && npm run provider-errors-test && npm run security-test && npm run quota-test && npm run ui-smoke && npm run agent-test && npm run intelligence-test && npm run presentation-test && npm run search-engine-test && npm run engine-x-test && npm run engine-x-chat-test && npm run knowledge-test && npm run knowledge-store-test && npm run supabase-snapshot-test && npm run source-relevance-test && npm run crawler-policy-test && npm run storage-test && npm run workspace-limits-test && npm run runtime-integration-test && npm run smoke",
+    "test": "npm run check && npm run provider-test && npm run provider-errors-test && npm run security-test && npm run quota-test && npm run ui-smoke && npm run agent-test && npm run intelligence-test && npm run presentation-test && npm run search-engine-test && npm run engine-x-test && npm run engine-x-chat-test && npm run knowledge-test && npm run knowledge-store-test && npm run supabase-snapshot-test && npm run source-relevance-test && npm run knowledge-evidence-test && npm run crawler-policy-test && npm run storage-test && npm run workspace-limits-test && npm run runtime-integration-test && npm run smoke",
     "ui-smoke": "node scripts/ui-smoke.js",
     "agent-test": "node scripts/agent.test.js",
     "intelligence-test": "node scripts/intelligence.test.js",
@@ -32,7 +32,8 @@
     "supabase-snapshot-test": "node engine/storage/supabase-store.test.js",
     "workspace-limits-test": "node lib/workspace-limits.test.js",
     "engine-x-chat-test": "node engine/x/chat-bridge.test.js",
-    "source-relevance-test": "node lib/source-relevance.test.js"
+    "source-relevance-test": "node lib/source-relevance.test.js",
+    "knowledge-evidence-test": "node lib/knowledge-evidence.test.js"
   },
   "engines": {
     "node": ">=22 <23"

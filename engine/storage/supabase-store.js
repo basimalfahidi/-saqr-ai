@@ -144,6 +144,9 @@ class SupabaseSnapshotStore {
         title: row.title,
         url: row.url,
         snippet: row.snippet,
+        evidence_text: String(row.snippet || '').slice(0, 2400),
+        evidence_id: String(row.source_id),
+        quoteable: typeof row.snippet === 'string' && row.snippet.trim().length >= 8,
         score,
         updated_at: row.updated_at,
         citation: row.url ? '[' + String(row.title || 'المصدر').replace(/[\\[\\]]/g, '') + '](' + row.url + ')' : String(row.title || 'المصدر')
