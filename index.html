@@ -637,7 +637,20 @@ body{letter-spacing:0}
 .ttl-brand>small{display:flex;align-items:center;gap:6px}
 .ttl-brand .ttl-en{font:700 8px/1.2 "Poppins",sans-serif;letter-spacing:.12em;color:var(--mu)}
 
-\n/* SAQR workspace refinement: accessible sheet header and consistent responsive panels. */\n.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 14px}\n.sheet-head h3{margin:0;min-width:0}\n.sheet-close{width:38px;height:38px;flex:none;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;background:var(--sf);color:var(--tx)}\n.sheet-close:focus-visible,.dc:focus-visible,.btn:focus-visible,.c:focus-visible{outline:2px solid var(--tx);outline-offset:3px}\n#ov .sh{scrollbar-width:thin;overscroll-behavior:contain}\n#ov .sh .grid{align-items:stretch}\n#ov .sh .dc{transition:border-color .18s,background-color .18s,transform .18s}\n@media(hover:hover){#ov .sh .dc:hover{background:var(--sf);transform:translateY(-2px)}}\n#ov .sh .note{max-width:70ch}\n@media(max-width:700px){#ov .sh{width:100%;max-height:min(90dvh,900px);padding-inline:16px;padding-top:12px;border-radius:24px 24px 0 0}#ov .sh .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#ov .sh .dc{min-width:0;padding:12px 8px;font-size:13px}}\n@media(min-width:701px){#ov .sh{width:min(760px,calc(100vw - 48px));max-height:min(84vh,900px);padding:22px 24px 26px}#ov .sh .grid{grid-template-columns:repeat(3,minmax(0,1fr))}}\n</style>
+
+/* SAQR workspace refinement: accessible sheet header and consistent responsive panels. */
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 14px}
+.sheet-head h3{margin:0;min-width:0}
+.sheet-close{width:38px;height:38px;flex:none;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;background:var(--sf);color:var(--tx)}
+.sheet-close:focus-visible,.dc:focus-visible,.btn:focus-visible,.c:focus-visible{outline:2px solid var(--tx);outline-offset:3px}
+#ov .sh{scrollbar-width:thin;overscroll-behavior:contain}
+#ov .sh .grid{align-items:stretch}
+#ov .sh .dc{transition:border-color .18s,background-color .18s,transform .18s}
+@media(hover:hover){#ov .sh .dc:hover{background:var(--sf);transform:translateY(-2px)}}
+#ov .sh .note{max-width:70ch}
+@media(max-width:700px){#ov .sh{width:100%;max-height:min(90dvh,900px);padding-inline:16px;padding-top:12px;border-radius:24px 24px 0 0}#ov .sh .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#ov .sh .dc{min-width:0;padding:12px 8px;font-size:13px}}
+@media(min-width:701px){#ov .sh{width:min(760px,calc(100vw - 48px));max-height:min(84vh,900px);padding:22px 24px 26px}#ov .sh .grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
 </head>
 <body>
 <div class="ovl" id="dro" hidden><aside class="drw" id="drw"></aside></div>
