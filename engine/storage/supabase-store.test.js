@@ -14,19 +14,19 @@ const { SupabaseSnapshotStore, MAX_BYTES, buildKnowledgeSearchQuery } = require(
       if (url.endsWith('/rpc/save_saqr_knowledge_snapshot')) {
         return { ok: true, json: async () => ({ persistent: true, sources: 0, chunks: 0, indexed: false }) };
       }
-      if (url.endsWith('/rpc/search_saqr_knowledge')) {
+      if (url.endsWith('/rpc/search_saqr_knowledge_v2')) {
         return { ok: true, json: async () => [{
-          source_id: 'relevant-title', title: 'ذكاء اصطناعي - ويكيبيديا', url: 'https://example.org/ai',
-          snippet: 'معلومة عربية', score: 0.1, updated_at: '2026-12-16T00:00:00Z'
+          source_id: 'relevant-title', chunk_id: 'relevant-title::chunk-1', title: 'ذكاء اصطناعي - ويكيبيديا', url: 'https://example.org/ai',
+          content: 'معلومة عربية كاملة من المقطع', content_length: 30, content_truncated: false, score: 0.1, updated_at: '2026-12-16T00:00:00Z'
         }, {
-          source_id: 'generic-home', title: 'ويكيبيديا الموسوعة الحرة', url: 'https://example.org/',
-          snippet: 'ذكر عابر للموضوع', score: 0.95, updated_at: '2026-12-16T00:00:00Z'
+          source_id: 'generic-home', chunk_id: 'generic-home::chunk-1', title: 'ويكيبيديا الموسوعة الحرة', url: 'https://example.org/',
+          content: 'ذكر عابر للموضوع', content_length: 17, content_truncated: false, score: 0.95, updated_at: '2026-12-16T00:00:00Z'
         }, {
-          source_id: 'generic-events', title: 'بوابة أحداث جارية', url: 'https://example.org/events',
-          snippet: 'ذكر عابر للموضوع', score: 0.1, updated_at: '2026-12-16T00:00:00Z'
+          source_id: 'generic-events', chunk_id: 'generic-events::chunk-1', title: 'بوابة أحداث جارية', url: 'https://example.org/events',
+          content: 'ذكر عابر للموضوع', content_length: 17, content_truncated: false, score: 0.1, updated_at: '2026-12-16T00:00:00Z'
         }, {
-          source_id: 'strong-body', title: 'دليل متخصص', url: 'https://example.org/guide',
-          snippet: 'شرح التعلم الآلي والتعلم العميق والذكاء الاصطناعي', score: 0.22, updated_at: '2026-12-16T00:00:00Z'
+          source_id: 'strong-body', chunk_id: 'strong-body::chunk-1', title: 'دليل متخصص', url: 'https://example.org/guide',
+          content: 'شرح التعلم الآلي والتعلم العميق والذكاء الاصطناعي', content_length: 52, content_truncated: false, score: 0.22, updated_at: '2026-12-16T00:00:00Z'
         }] };
       }
       if (url.endsWith('/rpc/get_saqr_knowledge_stats')) {
@@ -51,9 +51,11 @@ const { SupabaseSnapshotStore, MAX_BYTES, buildKnowledgeSearchQuery } = require(
   assert.equal(results.length, 2);
   assert.deepEqual(results.map(item => item.source_id), ['relevant-title', 'strong-body']);
   assert.equal(results[0].citation, '[ذكاء اصطناعي - ويكيبيديا](https://example.org/ai)');
-  assert.equal(results[0].evidence_id, 'relevant-title');
-  assert.equal(results[0].evidence_text, 'معلومة عربية');
+  assert.equal(results[0].evidence_id, 'relevant-title:relevant-title::chunk-1');
+  assert.equal(results[0].chunk_id, 'relevant-title::chunk-1');
+  assert.equal(results[0].evidence_text, 'معلومة عربية كاملة من المقطع');
   assert.equal(results[0].quoteable, true);
+  assert.equal(results[0].content_truncated, false);
   assert.ok(calls[1].url.endsWith('/rpc/search_saqr_knowledge'));
   assert.equal(calls[1].options.headers.authorization, 'Bearer user-jwt');
   assert.equal(JSON.parse(calls[1].options.body).result_limit, 12);
