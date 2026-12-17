@@ -20,6 +20,13 @@ function run() {
   assert.ok(results[0].score > 0);
   assert.equal(index.search('مصطلح غير موجود').length, 0);
 
+  const longText = 'مقدمة عامة لا تتضمن عبارة البحث. '.repeat(30) + 'الدليل الأصلي يشرح الشبكات العصبية العميقة بوضوح.';
+  index.add({ id: 'long', title: 'مرجع تقني', text: longText });
+  const focused = index.search('الشبكات العصبية العميقة')[0];
+  assert.ok(focused.snippet.includes('الشبكات العصبية العميقة'));
+  assert.ok(focused.snippet_start > 0);
+  assert.equal(longText.slice(focused.snippet_start, focused.snippet_end), focused.snippet);
+
   index.add({ id: 'a', title: 'مستند محدث', text: 'محتوى جديد عن الفهرسة' });
   assert.equal(index.search('محرك بحث عربي').length, 0);
   assert.equal(index.search('الفهرسة')[0].id, 'a');
