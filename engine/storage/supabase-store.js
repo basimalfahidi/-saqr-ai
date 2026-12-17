@@ -95,15 +95,21 @@ class SupabaseSnapshotStore {
       signal: AbortSignal.timeout(45000)
     });
     if (!response.ok) throw new Error('Supabase knowledge snapshot write failed (' + response.status + ')');
-    let result = {};
-    try { result = await response.json(); } catch {}
-    return {
-      bytes,
-      sources: Number(result.sources ?? snapshot.sources.length),
-      chunks: Number(result.chunks ?? snapshot.index.documents.length),
-      persistent: result.persistent !== false,
-      indexed: result.indexed !== false
-    };
+    let result;
+    try { result = await response.json(); }
+    catch { throw new Error('Supabase knowledge snapshot write returned no verification payload'); }
+    const sources = Number(result && result.sources);
+    const chunks = Number(result && result.chunks);
+    const expectedSources = snapshot.sources.length;
+    const expectedChunks = snapshot.index.documents.length;
+    const expectedIndexed = expectedChunks > 0;
+    if (!result || result.persistent !== true || !Number.isInteger(sources) ||
+        !Number.isInteger(chunks) || sources !== expectedSources || chunks !== expectedChunks ||
+        result.indexed !== expectedIndexed) {
+      throw new Error('Supabase knowledge snapshot persistence verification failed: ' +
+        JSON.stringify({ expectedSources, expectedChunks, result }));
+    }
+    return { bytes, sources, chunks, persistent: true, indexed: expectedIndexed };
   }
 
   async stats() {
