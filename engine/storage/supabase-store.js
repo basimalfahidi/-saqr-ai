@@ -121,7 +121,7 @@ class SupabaseSnapshotStore {
     const value = buildKnowledgeSearchQuery(typeof query === 'string' ? query.trim().slice(0, 500) : '');
     if (!value) return [];
     const limit = Math.max(1, Math.min(12, Number(options.limit) || 6));
-    const response = await this.fetchImpl(this.url + '/rest/v1/rpc/search_saqr_knowledge', {
+    const response = await this.fetchImpl(this.url + '/rest/v1/rpc/search_saqr_knowledge_v2', {
       method: 'POST',
       headers: this.headers(),
       body: JSON.stringify({ query_text: value, result_limit: 12 }),
@@ -135,7 +135,7 @@ class SupabaseSnapshotStore {
       if (!row || !row.source_id || seen.has(row.source_id)) return false;
       seen.add(row.source_id);
       return true;
-    });
+    }).map(row => ({ ...row, snippet: String(row.content || '') }));
     const relevantRows = filterRelevantSources(value, uniqueRows, { limit: 12 });
     return relevantRows.slice(0, limit).map(row => {
       const score = Number(row.score) || 0;
@@ -143,10 +143,13 @@ class SupabaseSnapshotStore {
         source_id: row.source_id,
         title: row.title,
         url: row.url,
-        snippet: row.snippet,
-        evidence_text: String(row.snippet || '').slice(0, 2400),
-        evidence_id: String(row.source_id),
-        quoteable: typeof row.snippet === 'string' && row.snippet.trim().length >= 8,
+        snippet: String(row.content || ''),
+        evidence_text: String(row.content || '').slice(0, 2400),
+        evidence_id: String(row.source_id) + ':' + String(row.chunk_id || ''),
+        chunk_id: String(row.chunk_id || ''),
+        content_length: Number(row.content_length) || String(row.content || '').length,
+        content_truncated: row.content_truncated === true,
+        quoteable: typeof row.content === 'string' && row.content.trim().length >= 8,
         score,
         updated_at: row.updated_at,
         citation: row.url ? '[' + String(row.title || 'المصدر').replace(/[\\[\\]]/g, '') + '](' + row.url + ')' : String(row.title || 'المصدر')
