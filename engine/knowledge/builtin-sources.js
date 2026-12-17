@@ -15,9 +15,9 @@ function canonicalUrl(value) {
   try {
     const url = new URL(value);
     url.hash = '';
-    return url.toString().replace(/\\/$/, '');
+    return url.toString().replace(/\/+$/, '');
   } catch {
-    return String(value || '').replace(/\\/$/, '');
+    return String(value || '').replace(/\/+$/, '');
   }
 }
 
@@ -29,7 +29,7 @@ async function seedBuiltinKnowledge(engine) {
   for (const source of BUILTIN_KNOWLEDGE_SOURCES) {
     const target = canonicalUrl(source.url);
     const existing = [...engine.knowledge.sources.values()].find(item => {
-      const title = String(item.title || '').normalize('NFKC').replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي');
+      const title = String(item.title || '').normalize('NFKC').replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي');
       return canonicalUrl(item.url) === target ||
         (item.id === source.id && item.sourceType === source.sourceType) ||
         (/تعلم/.test(title) && /عميق/.test(title));
