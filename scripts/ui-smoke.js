@@ -17,11 +17,23 @@ assert.match(html, /account:\(\)=>profileSheet\(\)/, 'profile action must check 
 
 assert.doesNotMatch(html, /\.onclick\s*=/, 'internal click handlers must use addEventListener');
 
-assert.match(html, /function saveMemoryAutomatically\\(value\\)/, 'memory should be saved automatically without a confirmation card');
-assert.match(html, /if\\(final&&memorySuggestion\\)saveMemoryAutomatically\\(memorySuggestion\\)/, 'successful replies should trigger automatic memory saving');
+assert.ok(html.includes('async function saveMemoryAutomatically(value)'), 'memory should be saved automatically without a confirmation card');
+assert.ok(html.includes('if(final&&memorySuggestion)await saveMemoryAutomatically(memorySuggestion)'), 'successful replies should await automatic memory saving');
 assert.doesNotMatch(html, /function showMemorySuggestion\\(value\\)/, 'memory saving must not require a suggestion card');
-assert.match(html, /اسم مشروعي\\|مشروعي هو/, 'stable project facts should qualify for automatic memory');
+assert.ok(html.includes('اسم مشروعي') && html.includes('أعمل على مشروع'), 'stable project facts should qualify for automatic memory');
 assert.match(html, /صقر يحفظ تلقائياً المعلومات المهمة/, 'settings should explain automatic memory behavior');
+
+const memoryStart = html.indexOf('function memorySuggestionCandidate(value){');
+const memoryEnd = html.indexOf('\nasync function saveMemoryAutomatically', memoryStart);
+assert(memoryStart >= 0 && memoryEnd > memoryStart, 'automatic memory candidate extractor is missing');
+const memoryCandidate = vm.runInNewContext(html.slice(memoryStart, memoryEnd) + '; memorySuggestionCandidate');
+assert.equal(memoryCandidate('أفضل أن تكون إجاباتك مختصرة وواضحة'), 'أفضل أن تكون إجاباتك مختصرة وواضحة', 'durable response preferences should be learned');
+assert.equal(memoryCandidate('أفضل أسلوب لي هو الإجابات المختصرة'), 'أفضل أسلوب لي هو الإجابات المختصرة', 'personal style preferences should be learned');
+assert.equal(memoryCandidate('أعمل على مشروع صقر وأطوره باستمرار'), 'أعمل على مشروع صقر وأطوره باستمرار', 'stable project facts should be learned');
+assert.equal(memoryCandidate('أفضل مطعم في الرياض؟'), '', 'temporary recommendations should not be saved as personal memory');
+assert.equal(memoryCandidate('أفضل أن تحفظ كلمة المرور الخاصة بي'), '', 'sensitive credentials must never be saved');
+assert.equal(memoryCandidate('وش اسمي؟'), '', 'questions about personal facts must not be stored as facts');
+assert.equal(memoryCandidate('أفضل أن تكون الإجابات مختصرة ' + 'ومفصلة '.repeat(50)), '', 'memory candidates over 300 characters must be rejected');
 
 const actions = ['new', 'history', 'tools', 'saved', 'settings', 'account', 'about'];
 const calls = Object.create(null);
