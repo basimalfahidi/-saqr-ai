@@ -77,8 +77,8 @@ const { SupabaseSnapshotStore, MAX_BYTES, buildKnowledgeSearchQuery } = require(
 
   const stats = await store.stats();
   assert.deepEqual(stats, { sources: 7, chunks: 297 });
-  assert.ok(calls[2].url.endsWith('/rpc/get_saqr_knowledge_stats'));
-  assert.equal(calls[2].options.headers.authorization, 'Bearer user-jwt');
+  assert.ok(calls[3].url.endsWith('/rpc/get_saqr_knowledge_stats'));
+  assert.equal(calls[3].options.headers.authorization, 'Bearer user-jwt');
 
   await assert.rejects(() => store.save({ version: 2 }), /Invalid SAQR/);
   assert.deepEqual(await store.search('  '), []);
