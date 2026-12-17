@@ -1035,25 +1035,19 @@ function memorySuggestionCandidate(value){
   const t=String(value||"").trim().replace(/\s+/g," ");
   if(!t||t.length>180||/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/.test(t)||/https?:\/\/|\b\d{8,}\b/.test(t))return "";
   if(/(?:كلمة المرور|كلمات المرور|password|api.?key|secret|token|رمز التحقق|رقم الهوية|السجل المدني|بطاقة الائتمان|الحساب البنكي|رقم البطاقة|عنواني|موقعي|مرض|دواء|تشخيص|علاج|ديني|مذهبي|سياسي|ميولي|حياتي الجنسية)/i.test(t))return "";
-  if(!/(?:أفضل|افضل|أفضّل|احب|أحب|ما أحب|ما احب|لا أحب|لا احب|أبغى دائماً|ابغى دائما|أبغى دايم|ابغى دايم|تذكر أن|تذكر ان|من الآن|من الان)/.test(t))return "";
+  if(!/(?:أفضل|افضل|أفضّل|احب|أحب|ما أحب|ما احب|لا أحب|لا احب|أبغى دائماً|ابغى دائما|أبغى دايم|ابغى دايم|تذكر أن|تذكر ان|من الآن|من الان|اسم مشروعي|مشروعي هو|مشروعي اسمه|أعمل على مشروع|اعمل على مشروع|أشتغل على مشروع|اشتغل على مشروع)/.test(t))return "";
   return t;
 }
-function showMemorySuggestion(value){
+function saveMemoryAutomatically(value){
   const t=String(value||"").trim();
-  if(!S.memOn||!t||S.mem.length>=40||dismissedMemorySuggestions.has(t))return;
-  const norm=x=>String(x||"").toLowerCase().replace(/[\s،,.!?؟]+/g," ").trim();
-  if(S.mem.some(m=>norm(m.t)===norm(t)))return;
-  const log=$("log");if(!log)return;
-  const card=document.createElement("section");card.className="mem-suggest";
-  const title=document.createElement("strong");title.textContent="اقتراح للذاكرة";
-  const body=document.createElement("p");body.textContent="ذكرت تفضيلاً قد يفيد صقر في المحادثات القادمة. ما يحفظه إلا بموافقتك:";
-  const quote=document.createElement("p");quote.textContent="«"+t+"»";
-  const actions=document.createElement("div");actions.className="mem-actions";
-  const accept=document.createElement("button");accept.className="primary";accept.textContent="حفظ في الذاكرة";
-  accept.addEventListener("click",()=>{if(S.mem.length>=40)return toast("وصلت للحد الأقصى للذاكرة (40 معلومة)");if(!S.mem.some(m=>norm(m.t)===norm(t))){S.mem.push({id:Date.now(),t:t.slice(0,300)});save();saveCloudMemory();toast("انحفظت المعلومة في ذاكرة صقر")}card.remove()});
-  const reject=document.createElement("button");reject.textContent="تجاهل";reject.addEventListener("click",()=>{dismissedMemorySuggestions.add(t);card.remove()});
-  actions.append(accept,reject);card.append(title,body,quote,actions);log.appendChild(card);
-  $("scroll").scrollTop=$("scroll").scrollHeight;
+  if(!S.memOn||!t||S.mem.length>=40)return false;
+  const norm=x=>String(x||"").toLowerCase().replace(/[\\s،,.!?؟]+/g," ").trim();
+  if(S.mem.some(m=>norm(m.t)===norm(t)))return false;
+  S.mem.push({id:Date.now(),t:t.slice(0,300)});
+  save();
+  saveCloudMemory();
+  toast("تذكّر صقر هذه المعلومة تلقائياً");
+  return true;
 }
 
 const SAQR_INTELLIGENCE="افهم مقصد المستخدم والنتيجة التي يريد الوصول لها، لا تكتفِ بمطابقة الكلمات. اربط السؤال بآخر المحادثة وبالتفاصيل والقيود التي ذكرها سابقاً، ولا تطلب منه تكرار معلومات موجودة. حافظ على اللهجة السعودية الطبيعية وعلى أسلوب واضح ومباشر. اختر طريقة الإجابة المناسبة: جواب مباشر للسؤال البسيط، وخطة مرتبة للمهام، ومقارنة بمعايير واضحة عند المفاضلة، وخطوات قابلة للتنفيذ عند حل المشكلات. في التحليل، افصل المعطيات عن الافتراضات والاستنتاجات، وبيّن ما لا تعرفه. في الحسابات راجع الوحدات والنتيجة؛ وفي الأكواد اشرح سبب المشكلة ثم أعطِ تعديلاً متوافقاً مع البيئة والملفات المعروفة، ولا تفترض ملفات أو أدوات غير موجودة. لا تخترع معلومات أو مصادر أو نتائج، ولا تدّعِ تنفيذ عمل لم تنفذه. إذا كان السؤال عن معلومة حديثة فاطلب استخدام أداة البحث المتاحة أو وضّح أن الإجابة غير متحققة. إذا أمكن التقدم بافتراض آمن فاذكره وتابع، ولا تسأل إلا سؤالاً واحداً عندما يكون ضرورياً. لا تكشف سلسلة التفكير الداخلية؛ أعطِ خلاصة مفيدة وأسباباً موجزة عند الحاجة. تجنب التكرار والحشو، واجعل الإجابة منظمة بقدر ما يتطلبه الطلب.";
@@ -1204,7 +1198,7 @@ async function run(text,files){
     cancelAnimationFrame(rq);const c=e&&e.code;
     if(c==="stopped"){if(partial.trim())S.hist.push({role:"assistant",content:partial});toast("تم الإيقاف")}
     else errMsg=c==="rate_limited"?(e.message||"الطلبات كثيرة، جرّب بعد قليل"):c==="auth"?(e.message||"تعذّر التحقق من تسجيل الدخول؛ افتح حسابك وحاول مجدداً"):c==="offline"?"تعذّر الوصول إلى خادم صقر؛ قد تكون المشكلة من الخادم أو الاتصال، وليست بالضرورة من الإنترنت":c==="timeout"?"انتهت المهلة":"تعذّر الرد الآن"}
-  phase="idle";busy=false;try{save()}catch(e){console.error("SAQR finish/save:",e)}try{setSend();render()}catch(e){console.error("SAQR finish/render:",e);const log=$("log");if(log){log.textContent="";const msg=document.createElement("p");msg.className="err";msg.textContent="صار خطأ في عرض المحادثة. حدّث الصفحة، ومحادثتك محفوظة قدر الإمكان.";log.appendChild(msg)}}if(final&&memorySuggestion)showMemorySuggestion(memorySuggestion);
+  phase="idle";busy=false;try{save()}catch(e){console.error("SAQR finish/save:",e)}try{setSend();render()}catch(e){console.error("SAQR finish/render:",e);const log=$("log");if(log){log.textContent="";const msg=document.createElement("p");msg.className="err";msg.textContent="صار خطأ في عرض المحادثة. حدّث الصفحة، ومحادثتك محفوظة قدر الإمكان.";log.appendChild(msg)}}if(final&&memorySuggestion)saveMemoryAutomatically(memorySuggestion);
   if(stage()>before)toast("صقرك كبر: "+ST[stage()][1]);
   const l=S.hist[S.hist.length-1];if(speakNext&&l&&l.role==="assistant")speak(l.content);speakNext=false;
   if(queued&&!errMsg){const q2=queued;queued=null;run(q2.text,q2.files)}}
@@ -1648,7 +1642,7 @@ function chatOpts(c,after){sheet("خيارات المحادثة",b=>{
 function settings(){sheet("الإعدادات",b=>{
   sec(b,"المظهر");b.appendChild(chipRow([["auto","تلقائي"],["light","فاتح"],["dark","داكن"]],S.theme,k=>{S.theme=k;save();theme()}));
   sec(b,"حجم الخط");b.appendChild(chipRow([["s","صغير"],["m","متوسط"],["l","كبير"]],S.fs,k=>{S.fs=k;save();theme()}));
-  sec(b,"لهجة صقر");const ln=document.createElement("p");ln.className="note";ln.style.marginTop="8px";ln.textContent="صقر يتحدث باللهجة السعودية فقط، في المحادثة والردود الصوتية. ويمكنه تقديم ترجمة باللغة التي تطلبها.";b.appendChild(ln);sec(b,"ذاكرة صقر");const mp=document.createElement("p");mp.className="note";mp.textContent=authUser?"ملاحظاتك محفوظة مع حسابك وتنتقل معك بين أجهزتك. لا تضف كلمات مرور أو معلومات شديدة الحساسية.":"اكتب ما تبغى صقر يتذكره عنك، مثل: أحب الردود المختصرة. تنحفظ على جهازك فقط، فلا تكتب معلومات حساسة.";mp.textContent="احفظ هنا المعلومات والتفضيلات التي تريد من صقر تذكرها. يمكنك تعديلها أو حذفها أو إيقاف الذاكرة متى شئت. لا تحفظ كلمات المرور أو المعلومات الحساسة.";b.appendChild(mp);
+  sec(b,"لهجة صقر");const ln=document.createElement("p");ln.className="note";ln.style.marginTop="8px";ln.textContent="صقر يتحدث باللهجة السعودية فقط، في المحادثة والردود الصوتية. ويمكنه تقديم ترجمة باللغة التي تطلبها.";b.appendChild(ln);sec(b,"ذاكرة صقر");const mp=document.createElement("p");mp.className="note";mp.textContent=authUser?"ملاحظاتك محفوظة مع حسابك وتنتقل معك بين أجهزتك. لا تضف كلمات مرور أو معلومات شديدة الحساسية.":"اكتب ما تبغى صقر يتذكره عنك، مثل: أحب الردود المختصرة. تنحفظ على جهازك فقط، فلا تكتب معلومات حساسة.";mp.textContent="صقر يحفظ تلقائياً المعلومات المهمة وتفضيلاتك التي تذكرها في المحادثة. يمكنك مراجعة ما حُفظ أو حذفه أو إيقاف الذاكرة متى شئت. لا تحفظ كلمات المرور أو المعلومات الحساسة.";b.appendChild(mp);
   b.appendChild(chipRow([["on","مفعّلة"],["off","موقوفة"]],S.memOn?"on":"off",k=>{S.memOn=k==="on";save();saveCloudMemory()}));
   const list=document.createElement("div");list.style.marginTop="10px";b.appendChild(list);
   const fill=()=>{list.textContent="";S.mem.forEach(n=>{const r=document.createElement("div");r.className="mem";const s=document.createElement("span");s.textContent=n.t;const x=document.createElement("button");x.innerHTML=ic("trash",18);x.addEventListener("click",()=>{S.mem=S.mem.filter(z=>z.id!==n.id);save();saveCloudMemory();fill()});r.append(s,x);list.appendChild(r)})};fill();
