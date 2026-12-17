@@ -103,6 +103,11 @@ class SaqrKnowledgeEngine {
         title: source.title,
         url: source.url,
         snippet: result.snippet,
+        evidence_text: result.snippet,
+        evidence_id: source.id + ':' + result.id,
+        chunk_id: result.id,
+        snippet_start: result.snippet_start,
+        snippet_end: result.snippet_end,
         score: result.score,
         updated_at: source.updatedAt,
         citation: source.url ? '[' + source.title.replace(/[\[\]]/g, '') + '](' + source.url + ')' : source.title
