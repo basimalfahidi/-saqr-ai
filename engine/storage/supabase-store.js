@@ -161,10 +161,10 @@ class SupabaseSnapshotStore {
     // PostgreSQL FTS already ranked these rows for the user's expanded query.
     // If strict snippet coverage rejects every row from a long conversational
     // prompt, retain only results whose title matches at least two subject terms.
-    const titleFallbackRows = relevantRows.length ? [] : (() => {
-      const titleTerms = new Set(buildKnowledgeSearchQuery(query).split(/\\s+/).map(normalizeArabicMatchText).filter(Boolean));
+    const titleFallbackRows = (() => {
+      const titleTerms = new Set(buildKnowledgeSearchQuery(query).split(/\s+/).map(normalizeArabicMatchText).filter(Boolean));
       return uniqueRows.filter(row => {
-        const candidateTitle = new Set(normalizeArabicMatchText(row.title).split(/\\s+/).filter(Boolean));
+        const candidateTitle = new Set(normalizeArabicMatchText(row.title).split(/\s+/).filter(Boolean));
         let matches = 0;
         for (const term of titleTerms) {
           const bare = term.length > 3 && term.startsWith('ال') ? term.slice(2) : term;
@@ -173,7 +173,7 @@ class SupabaseSnapshotStore {
         return matches >= 2;
       });
     })();
-    const acceptedRows = relevantRows.length ? relevantRows : titleFallbackRows;
+    const acceptedRows = [...new Map([...relevantRows, ...titleFallbackRows].map(row => [String(row.chunk_id || row.source_id), row])).values()];
     return acceptedRows.slice(0, limit).map(row => {
       const score = Number(row.score) || 0;
       return {
