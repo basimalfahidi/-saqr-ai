@@ -16,6 +16,13 @@ assert.match(html, /body\.saqr-menu-open::before\{[^}]*pointer-events:none/, 'mo
 assert.match(html, /account:\(\)=>profileSheet\(\)/, 'profile action must check the live session instead of stale authUser state');
 
 assert.doesNotMatch(html, /\.onclick\s*=/, 'internal click handlers must use addEventListener');
+
+assert.match(html, /function saveMemoryAutomatically\\(value\\)/, 'memory should be saved automatically without a confirmation card');
+assert.match(html, /if\\(final&&memorySuggestion\\)saveMemoryAutomatically\\(memorySuggestion\\)/, 'successful replies should trigger automatic memory saving');
+assert.doesNotMatch(html, /function showMemorySuggestion\\(value\\)/, 'memory saving must not require a suggestion card');
+assert.match(html, /اسم مشروعي\\|مشروعي هو/, 'stable project facts should qualify for automatic memory');
+assert.match(html, /صقر يحفظ تلقائياً المعلومات المهمة/, 'settings should explain automatic memory behavior');
+
 const actions = ['new', 'history', 'tools', 'saved', 'settings', 'account', 'about'];
 const calls = Object.create(null);
 const listeners = Object.create(null);
