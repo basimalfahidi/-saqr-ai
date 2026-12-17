@@ -934,6 +934,7 @@ async function apiAuthHeaders(extra={}){
   return Object.assign({},extra,{authorization:'Bearer '+token});
 }
 async function SHIM(msgs,onDelta){
+  let engineX=null;
   const c=new AbortController(),tm=setTimeout(()=>c.abort(),120000);ctls.add(c);let r;
   try{
     let headers;
@@ -945,7 +946,7 @@ async function SHIM(msgs,onDelta){
     if(!(r.headers.get('content-type')||'').includes('event-stream')){
       let j={};try{j=await r.json()}catch(e){}
       if(!j.text)throw{code:'error',message:'empty'};
-      return{text:j.text,streamed:false};
+      return{text:j.text,streamed:false,engine_x:j.engine_x||null};
     }
     const dec=new TextDecoder();let buf='',full='';
     const consume=chunk=>{
@@ -956,6 +957,7 @@ async function SHIM(msgs,onDelta){
         if(!ev.startsWith('data:'))continue;
         let j;try{j=JSON.parse(ev.slice(5).trim())}catch(e){continue}
         if(j.error)throw{code:'error',message:j.error};
+        if(j.engine_x)engineX=j.engine_x;
         if(j.t){full+=j.t;if(onDelta)onDelta(full)}
       }
     };
@@ -969,7 +971,7 @@ async function SHIM(msgs,onDelta){
       }
     }catch(e){if(e&&e.code)throw e;throw{code:stopped?'stopped':e&&e.name==='AbortError'?'timeout':'offline',message:e&&e.message||''}}
     if(!full)throw{code:'error',message:'empty'};
-    return{text:full,streamed:true};
+    return{text:full,streamed:true,engine_x:engineX};
   }finally{clearTimeout(tm);ctls.delete(c)}
 }
 
@@ -1122,12 +1124,13 @@ function greet(){
   });
   o.col.appendChild(g);
 }
+function engineXNote(col,result){if(!result||result.attempted!==true)return;const note=document.createElement("div");note.className="engine-proof";note.style.cssText="display:inline-flex;align-items:center;gap:7px;margin-top:9px;padding:6px 10px;border:1px solid var(--line,#888);border-radius:999px;font-size:12px;opacity:.78;direction:rtl";note.textContent=result.ok?"نُفذت بواسطة محرك صقر · "+String(result.capability||"ENGINE X"):"تعذّر تنفيذ قدرة محرك صقر · "+String(result.capability||"ENGINE X");col.appendChild(note)}
 function render(pop){const log=$("log");log.textContent="";log.classList.toggle("empty",!S.hist.length&&!queued);
   if(!S.hist.length&&!queued)greet();
   S.hist.forEach((m,i)=>{
     if(m.role==="user"){const o=userRow(m,pop&&i===S.hist.length-1);if(!busy)uacts(o.col,i);return}
     if(m.council){const[box]=cards(m.council);log.appendChild(box);const l=document.createElement("div");l.className="lab";l.textContent="الخلاصة";log.appendChild(l)}
-    const o=botRow(m.content,true);if(m.imageId)renderGeneratedImage(o.col,m.imageId,m.imageMime);acts(o.col,m,i,i===S.hist.length-1)});
+    const o=botRow(m.content,true);engineXNote(o.col,m.engine_x);if(m.imageId)renderGeneratedImage(o.col,m.imageId,m.imageMime);acts(o.col,m,i,i===S.hist.length-1)});
   if(queued)userRow({content:queued.text,att:queued.files.map(f=>({n:f.n}))},true,true);
   const last=S.hist[S.hist.length-1];
   if(errMsg&&last&&last.role==="user"&&!busy){const e=document.createElement("div");e.className="err";e.innerHTML="<span></span><button>إعادة المحاولة</button>";e.firstChild.textContent=errMsg;e.querySelector("button").addEventListener("click",()=>{errMsg=null;run(null)});log.appendChild(e)}
@@ -1155,13 +1158,13 @@ async function run(text,files){
       const r=await SHIM([{role:"user",content:p}],x=>{if(stopped)return;partial=x;if(phase!=="stream"){phase="stream";delStat(o);setSend()}paint(o.bb,x)});
       if(stopped)throw{code:"stopped"};
       if(r.streamed){cancelAnimationFrame(rq);o.bb.innerHTML=md(r.text)}else{delStat(o);phase="reveal";setSend();await reveal(o.bb,r.text)}
-      final={role:"assistant",content:r.text,council:PERS.map((x,i)=>({n:x.n,t:r2[i]}))};
+      final={role:"assistant",content:r.text,council:PERS.map((x,i)=>({n:x.n,t:r2[i]})),engine_x:r.engine_x||null};
     }else{
       o=addStat(botRow("",false,true));setStat(o,useF.length?"يقرأ الملف…":"يفكّر…","الرد من Gemini");scroll();
       const r=await SHIM(ctx(sy(),useF),x=>{if(stopped)return;partial=x;if(phase!=="stream"){phase="stream";delStat(o);setSend()}paint(o.bb,x)});
       if(stopped)throw{code:"stopped"};
       if(r.streamed){cancelAnimationFrame(rq);o.bb.innerHTML=md(r.text)}else{delStat(o);phase="reveal";setSend();await reveal(o.bb,r.text)}
-      final={role:"assistant",content:r.text};
+      final={role:"assistant",content:r.text,engine_x:r.engine_x||null};
     }
     S.hist.push(final);
   }catch(e){
