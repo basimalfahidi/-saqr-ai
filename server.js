@@ -14,7 +14,7 @@ const { createSaqrEngineXService } = require('./engine/x/service');
 const { executeChatCapability, buildEngineXContext } = require('./engine/x/chat-bridge');
 const saqrEngineXService = createSaqrEngineXService();
 const { SupabaseSnapshotStore } = require('./engine/storage/supabase-store');
-const { buildEvidencePack, buildGroundedKnowledgeInstructions, redactUnverifiedQuotes } = require('./lib/knowledge-evidence');
+const { buildEvidencePack, buildGroundedKnowledgeInstructions, buildQuoteVerificationInstructions, formatQuoteVerificationReceipt, redactUnverifiedQuotes } = require('./lib/knowledge-evidence');
 const { WORK_MAX_FILES, WORK_MAX_BYTES, WORK_MAX_FILE_BYTES, WORK_MAX_ARTIFACT_BYTES, validateWorkspaceUpload } = require('./lib/workspace-limits');
 
 const PORT = process.env.PORT || 3000;
@@ -903,8 +903,8 @@ async function chat(req, res) {
       }
     }
     const wantsKnowledgeSources = /مصادر|مراجع|روابط|المصدر|استشهاد|وثّق|وثق/.test(latestUser && latestUser.content || '');
-    quoteVerificationMode = knowledgeEvidence.length > 0 &&
-      /اقتباس|اقتباسات|حرفي|حرفية|النص الأصلي|ثلاثة أسطر|أسطر حرفية/i.test(latestUser && latestUser.content || '');
+    quoteVerificationMode = /اقتباس|اقتباسات|حرفي|حرفية|النص الأصلي|ثلاثة أسطر|أسطر حرفية/i.test(latestUser && latestUser.content || '');
+    if (quoteVerificationMode) systemText += '\n\n' + buildQuoteVerificationInstructions(knowledgeEvidence);
     const uniqueKnowledgeSources = [...new Map(knowledgeSources.map(item => [item.source_id || item.url || item.title, item])).values()];
     const knowledgeCitationText = wantsKnowledgeSources && uniqueKnowledgeSources.length
       ? '\n\nمصادر معرفة صقر:\n' + uniqueKnowledgeSources.map(item => item.url ? '- [' + String(item.title || 'المصدر').replace(/[\[\]]/g, '') + '](' + item.url + ')' : '- ' + String(item.title || 'المصدر')).join('\n')
@@ -954,7 +954,10 @@ async function chat(req, res) {
     if (b.stream) return await streamChat(p, msgs, req, res, systemText, knowledgeSources, engineXExecution, wantsKnowledgeSources, knowledgeEvidence, quoteVerificationMode);
     let answer = p === 'gemini' ? await callGemini(msgs, systemText) : await callClaude(msgs, systemText);
     const verification = quoteVerificationMode ? redactUnverifiedQuotes(answer, knowledgeEvidence) : null;
-    if (verification) answer = verification.text;
+    if (verification) {
+      verification.evidence = knowledgeEvidence;
+      answer = verification.text + formatQuoteVerificationReceipt(verification);
+    }
     answer += knowledgeCitationText;
     send(res, 200, {
       text: answer, model: p === 'gemini' ? GEMINI_MODEL : CLAUDE_MODEL,
@@ -978,8 +981,9 @@ async function streamChat(p, msgs, req, res, systemText = SAQR_SYSTEM, knowledge
   if (quoteVerificationMode) {
     const raw = p === 'claude' ? await callClaude(msgs, systemText) : await callGemini(msgs, systemText);
     const verification = redactUnverifiedQuotes(raw, knowledgeEvidence);
+    verification.evidence = knowledgeEvidence;
     res.writeHead(200, head);
-    sse(res, { t: verification.text + citationText });
+    sse(res, { t: verification.text + formatQuoteVerificationReceipt(verification) + citationText });
     sse(res, { knowledge_verification: { checked: verification.checked, verified: verification.verified, unverified: verification.unverified.length } });
     if (knowledgeEvidence.length) sse(res, { knowledge_evidence: knowledgeEvidence });
     if (engineXExecution) sse(res, { engine_x: engineXExecution });
