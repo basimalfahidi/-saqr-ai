@@ -7,7 +7,7 @@ const MAX_BYTES = 100 * 1024 * 1024;
 // Remove conversational instructions and Arabic function words before FTS.
 // Keep the actual subject terms so long natural-language questions retrieve focused sources.
 const KNOWLEDGE_STOP_WORDS = new Set([
-  'ابحث','بحث','ابحثوا','لي','لنا','عندي','معرفتي','المحفوظة','المحفوظ','المحفوظات',
+  'ابحث','بحث','ابحثوا','لي','لنا','عندي','معرفتي','المحفوظة','المحفوظ','المحفوظات','قاعدة',
   'استخرج','استخراج','اقتباس','اقتباسا','اقتباسات','حرفي','حرفيا','حرفية','صفحة','صفحه','معرفة',
   'استخدم','تستخدم','استخدام','معلوماتك','العامة','عامة','اذا','إذا','لم','تجد','نص','محفوظا','فقل','بوضوح','لا','اسم','المصدر','اعرض','صقر','رابطه','نصا',
   'عن','في','من','الى','إلى','على','مع','ما','ماذا','وش','كيف','هل','هو','هي','هذا','هذه',
@@ -36,8 +36,15 @@ function buildKnowledgeSearchQuery(value) {
     .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
     .replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي')
     .match(/[\p{L}\p{N}]{2,}/gu) || [];
-  const normalizedWords = words.map(word => word.length > 3 && word.startsWith('و') ? word.slice(1) : word);
-  const terms = [...new Set(normalizedWords.filter(word => !KNOWLEDGE_STOP_WORDS.has(word)))];
+  const expandedWords = words.flatMap(word => {
+    let term = word.length > 3 && word.startsWith('و') ? word.slice(1) : word;
+    const variants = [term];
+    // Arabic FTS uses the "simple" dictionary, so it does not remove the
+    // definite article. Search both the stored form and its article-free form.
+    if (term.length > 4 && term.startsWith('ال')) variants.push(term.slice(2));
+    return variants;
+  });
+  const terms = [...new Set(expandedWords.filter(word => !KNOWLEDGE_STOP_WORDS.has(word)))];
   return (terms.length ? terms : words).slice(0, 24).join(' ');
 }
 
