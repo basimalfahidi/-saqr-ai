@@ -1,44 +1,47 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const { SaqrKnowledgeEngine } = require('./pipeline');
 const { BUILTIN_KNOWLEDGE_SOURCES, seedBuiltinKnowledge } = require('./builtin-sources');
 
 (async () => {
   assert.equal(BUILTIN_KNOWLEDGE_SOURCES.length, 1);
-  assert.match(BUILTIN_KNOWLEDGE_SOURCES[0].url, /ar\.wikipedia\.org\/wiki\//);
+  const source = BUILTIN_KNOWLEDGE_SOURCES[0];
+  assert.match(source.url, /ar\\.wikipedia\\.org\\/wiki\\//);
+  assert.ok(source.text.length > 500);
+  assert.match(source.text, /المصدر المرجعي/);
 
-  let crawls = 0;
+  const knowledge = new SaqrKnowledgeEngine();
+  let saves = 0;
   const engine = {
-    knowledge: { sources: new Map() },
-    async crawl(url, options) {
-      crawls++;
-      assert.equal(url, BUILTIN_KNOWLEDGE_SOURCES[0].url);
-      assert.equal(options.maxPages, 1);
-      assert.equal(options.maxDepth, 0);
-      this.knowledge.sources.set('deep-learning', {
-        id: 'deep-learning',
-        title: 'التعلّم العميق',
-        url: 'https://ar.wikipedia.org/wiki/تعلم_عميق'
-      });
-      return { indexed: 1, startUrl: url, diagnostics: {} };
+    knowledge,
+    async save() {
+      saves++;
+      return { sources: knowledge.sourceCount, chunks: knowledge.chunkCount, persistent: true, indexed: true };
     }
   };
 
   const first = await seedBuiltinKnowledge(engine);
   assert.equal(first[0].status, 'indexed');
+  assert.equal(first[0].persistent, true);
+  assert.equal(knowledge.sourceCount, 1);
+  assert.ok(knowledge.chunkCount > 0);
+  assert.ok(knowledge.search('ما هو التعلم العميق').length > 0);
+
   const second = await seedBuiltinKnowledge(engine);
   assert.equal(second[0].status, 'already_indexed');
-  assert.equal(crawls, 1);
+  assert.equal(saves, 1);
 
+  const failingKnowledge = new SaqrKnowledgeEngine();
   const failingEngine = {
-    knowledge: { sources: new Map() },
-    async crawl(url) {
-      return { indexed: 0, startUrl: url, diagnostics: { blockedByRobots: 1, failedRequests: 0 } };
+    knowledge: failingKnowledge,
+    async save() {
+      return { sources: 0, chunks: 0, persistent: true, indexed: false };
     }
   };
   await assert.rejects(
     () => seedBuiltinKnowledge(failingEngine),
-    /Built-in knowledge source was not indexed:.*blockedByRobots/
+    /Built-in knowledge persistence verification failed/
   );
   console.log('Built-in knowledge source tests passed');
 })().catch(error => {
