@@ -26,6 +26,7 @@ function run() {
   assert.ok(focused.snippet.includes('الشبكات العصبية العميقة'));
   assert.ok(focused.snippet_start > 0);
   assert.equal(longText.slice(focused.snippet_start, focused.snippet_end), focused.snippet);
+  index.remove('long');
 
   index.add({ id: 'a', title: 'مستند محدث', text: 'محتوى جديد عن الفهرسة' });
   assert.equal(index.search('محرك بحث عربي').length, 0);
