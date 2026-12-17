@@ -115,5 +115,5 @@ jobs:
           git add --all
           git commit -m "feat(agent): implement reviewed SAQR improvement"
           git push origin "$BRANCH_NAME"
-          BODY=$(printf '%s\\n' "Automated proposal from SAQR Gemini coding agent." "" "Task: $TASK_TITLE" "" "Change policy: $CLASSIFICATION" "Policy notes: $POLICY_REASONS" "" "The full npm test suite passed before this proposal was created. This classification is not merge authorization. Every proposal remains a draft for review; this workflow never merges or deploys.")
+          BODY=$(printf '%s\n' "Automated proposal from SAQR Gemini coding agent." "" "Task: $TASK_TITLE" "" "Change policy: $CLASSIFICATION" "Policy notes: $POLICY_REASONS" "" "The full npm test suite passed before this proposal was created. This classification is not merge authorization. Every proposal remains a draft for review; this workflow never merges or deploys.")
           gh pr create --draft --base main --head "$BRANCH_NAME" --title "SAQR agent: [$CLASSIFICATION] ${TASK_TITLE:0:55}" --body "$BODY"
