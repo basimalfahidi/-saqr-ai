@@ -7,7 +7,7 @@ const { BUILTIN_KNOWLEDGE_SOURCES, seedBuiltinKnowledge } = require('./builtin-s
 (async () => {
   assert.equal(BUILTIN_KNOWLEDGE_SOURCES.length, 1);
   const source = BUILTIN_KNOWLEDGE_SOURCES[0];
-  assert.match(source.url, /ar\\.wikipedia\\.org\\/wiki\\//);
+  assert.match(source.url, /ar\.wikipedia\.org\/wiki\//);
   assert.ok(source.text.length > 500);
   assert.match(source.text, /المصدر المرجعي/);
 
