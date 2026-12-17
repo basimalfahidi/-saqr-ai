@@ -38,13 +38,17 @@ function buildKnowledgeSearchQuery(value) {
     .match(/[\p{L}\p{N}]{2,}/gu) || [];
   const expandedWords = words.flatMap(word => {
     let term = word.length > 3 && word.startsWith('و') ? word.slice(1) : word;
+    if (KNOWLEDGE_STOP_WORDS.has(term)) return [];
     const variants = [term];
     // Arabic FTS uses the "simple" dictionary, so it does not remove the
     // definite article. Search both the stored form and its article-free form.
-    if (term.length > 4 && term.startsWith('ال')) variants.push(term.slice(2));
+    if (term.length > 4 && term.startsWith('ال')) {
+      const withoutArticle = term.slice(2);
+      if (!KNOWLEDGE_STOP_WORDS.has(withoutArticle)) variants.push(withoutArticle);
+    }
     return variants;
   });
-  const terms = [...new Set(expandedWords.filter(word => !KNOWLEDGE_STOP_WORDS.has(word)))];
+  const terms = [...new Set(expandedWords)];
   return (terms.length ? terms : words).slice(0, 24).join(' ');
 }
 
