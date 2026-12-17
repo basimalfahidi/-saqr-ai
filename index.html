@@ -617,13 +617,26 @@ body{letter-spacing:0}
   .home-prompt{min-height:56px}
 }
 
+
+/* SAQR brand lockup — Arabic name first, official English wordmark second. */
+.sb-brand{align-items:center;gap:13px}
+.sb-brand-copy{display:flex;flex-direction:column;align-items:flex-start;gap:1px;line-height:1.12}
+.sb-brand .sb-brand-copy b{font:800 24px/1.12 "Tajawal","Segoe UI",sans-serif;letter-spacing:0;color:var(--tx)}
+.sb-brand .sb-brand-copy small{font:700 10.5px/1.3 "Poppins",sans-serif;letter-spacing:.17em;color:var(--mu);text-transform:uppercase}
+.sb-mark{width:44px;height:44px;border-radius:14px}
+.sb-mark i{width:27px;height:27px}
+@media(max-width:999px){
+  .sb-brand{padding-top:10px;padding-bottom:22px}
+  .sb-brand .sb-brand-copy b{font-size:23px}
+}
+
 </style>
 </head>
 <body>
 <div class="ovl" id="dro" hidden><aside class="drw" id="drw"></aside></div>
 <div id="app">
 <aside id="saqr-sidebar" aria-label="التنقل الرئيسي">
-  <div class="sb-brand"><span class="sb-mark"><i></i></span><span><b>SAQR AI</b><small>مساحة ذكاءك</small></span></div>
+  <div class="sb-brand" aria-label="هوية صقر"><span class="sb-mark"><i aria-hidden="true"></i></span><span class="sb-brand-copy"><b lang="ar" dir="rtl">صقر</b><small lang="en" dir="ltr">SAQR AI</small></span></div>
   <button class="sb-new" type="button" data-saqr-action="new"><span class="sb-plus">＋</span> محادثة جديدة</button>
   <div class="sb-label">مساحتك</div>
   <nav class="sb-nav">
