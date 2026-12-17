@@ -20,7 +20,12 @@ function run() {
   });
   assert.equal(first.chunks, 1);
   assert.equal(knowledge.sourceCount, 1);
-  assert.equal(knowledge.search('كيف يفهرس محرك البحث المستندات')[0].source_id, 'arabic-search-guide');
+  const searchHit = knowledge.search('كيف يفهرس محرك البحث المستندات')[0];
+  assert.equal(searchHit.source_id, 'arabic-search-guide');
+  assert.equal(searchHit.evidence_id, 'arabic-search-guide:' + searchHit.chunk_id);
+  assert.equal(searchHit.evidence_text, searchHit.snippet);
+  assert.equal(searchHit.snippet_start, 0);
+  assert.equal(searchHit.snippet_end, searchHit.snippet.length);
 
   const grounded = knowledge.buildContext('معالجة اللغة العربية وتطبيع الهمزات');
   assert.ok(grounded.context.includes('دليل البحث العربي'));
