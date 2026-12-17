@@ -1033,19 +1033,21 @@ const memText=()=>{if(!S.memOn||!S.mem.length)return "";const selected=relevantM
 const dismissedMemorySuggestions=new Set();
 function memorySuggestionCandidate(value){
   const t=String(value||"").trim().replace(/\s+/g," ");
-  if(!t||t.length>180||/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/.test(t)||/https?:\/\/|\b\d{8,}\b/.test(t))return "";
+  if(!t||t.length>300||/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/.test(t)||/https?:\/\/|\b\d{8,}\b/.test(t))return "";
   if(/(?:كلمة المرور|كلمات المرور|password|api.?key|secret|token|رمز التحقق|رقم الهوية|السجل المدني|بطاقة الائتمان|الحساب البنكي|رقم البطاقة|عنواني|موقعي|مرض|دواء|تشخيص|علاج|ديني|مذهبي|سياسي|ميولي|حياتي الجنسية)/i.test(t))return "";
-  if(!/(?:أفضل|افضل|أفضّل|احب|أحب|ما أحب|ما احب|لا أحب|لا احب|أبغى دائماً|ابغى دائما|أبغى دايم|ابغى دايم|تذكر أن|تذكر ان|من الآن|من الان|اسم مشروعي|مشروعي هو|مشروعي اسمه|أعمل على مشروع|اعمل على مشروع|أشتغل على مشروع|اشتغل على مشروع)/.test(t))return "";
+  const preference=/(?:أنا\s*)?(?:أفضل أن|افضل ان|أفضّل أن|أفضل أسلوب|افضل اسلوب|أفضل طريقة|افضل طريقه|أحب أن|احب ان|ما أحب|ما احب|لا أحب|لا احب|أبغى دائماً|ابغى دائما|أبغى دايم|ابغى دايم|أفضل لي|افضل لي)/i.test(t);
+  const stableFact=/(?:اسمي|اسم مشروعي|مشروعي (?:هو|اسمه)|أعمل على مشروع|اعمل على مشروع|أشتغل على مشروع|اشتغل على مشروع|من الآن|من الان|تذكر أن|تذكر ان)/i.test(t);
+  if(!preference&&!stableFact)return "";
   return t;
 }
-function saveMemoryAutomatically(value){
+async function saveMemoryAutomatically(value){
   const t=String(value||"").trim();
   if(!S.memOn||!t||S.mem.length>=40)return false;
   const norm=x=>String(x||"").toLowerCase().replace(/[\\s،,.!?؟]+/g," ").trim();
   if(S.mem.some(m=>norm(m.t)===norm(t)))return false;
   S.mem.push({id:Date.now(),t:t.slice(0,300)});
   save();
-  saveCloudMemory();
+  await saveCloudMemory();
   toast("تذكّر صقر هذه المعلومة تلقائياً");
   return true;
 }
@@ -1171,7 +1173,7 @@ function reveal(el,txt){return new Promise(res=>{
   revT=setInterval(()=>{i+=step;if(i>=txt.length)return fin();let p=txt.slice(0,i);if((p.match(/```/g)||[]).length%2)p+="\n```";el.innerHTML=md(p);follow()},28)})}
 function stop(){if(phase==="reveal"&&revDone)revDone();else if(phase==="load"||phase==="stream"){stopped=true;ctls.forEach(c=>c.abort())}}
 async function run(text,files){
-  if(busy)return;const memorySuggestion=text&&!files?.length?memorySuggestionCandidate(text):"";busy=true;stopped=false;errMsg=null;phase="load";const before=stage();
+  if(busy)return;busy=true;if(authUser)await loadCloudMemory();const memorySuggestion=text&&!files?.length?memorySuggestionCandidate(text):"";stopped=false;errMsg=null;phase="load";const before=stage();
   if(text){const m={role:"user",content:text};if(files&&files.length)m.att=files.map(f=>({n:f.n,m:f.m}));S.hist.push(m);S.tm++;bump();lastFiles=files||[]}
   render(true);setSend();const last=S.hist[S.hist.length-1],q=last.content,sy=()=>sysP(),useF=last.att&&last.att.length?lastFiles:[];
   let o=null,partial="",final=null;
@@ -1198,7 +1200,7 @@ async function run(text,files){
     cancelAnimationFrame(rq);const c=e&&e.code;
     if(c==="stopped"){if(partial.trim())S.hist.push({role:"assistant",content:partial});toast("تم الإيقاف")}
     else errMsg=c==="rate_limited"?(e.message||"الطلبات كثيرة، جرّب بعد قليل"):c==="auth"?(e.message||"تعذّر التحقق من تسجيل الدخول؛ افتح حسابك وحاول مجدداً"):c==="offline"?"تعذّر الوصول إلى خادم صقر؛ قد تكون المشكلة من الخادم أو الاتصال، وليست بالضرورة من الإنترنت":c==="timeout"?"انتهت المهلة":"تعذّر الرد الآن"}
-  phase="idle";busy=false;try{save()}catch(e){console.error("SAQR finish/save:",e)}try{setSend();render()}catch(e){console.error("SAQR finish/render:",e);const log=$("log");if(log){log.textContent="";const msg=document.createElement("p");msg.className="err";msg.textContent="صار خطأ في عرض المحادثة. حدّث الصفحة، ومحادثتك محفوظة قدر الإمكان.";log.appendChild(msg)}}if(final&&memorySuggestion)saveMemoryAutomatically(memorySuggestion);
+  phase="idle";busy=false;try{save()}catch(e){console.error("SAQR finish/save:",e)}try{setSend();render()}catch(e){console.error("SAQR finish/render:",e);const log=$("log");if(log){log.textContent="";const msg=document.createElement("p");msg.className="err";msg.textContent="صار خطأ في عرض المحادثة. حدّث الصفحة، ومحادثتك محفوظة قدر الإمكان.";log.appendChild(msg)}}if(final&&memorySuggestion)await saveMemoryAutomatically(memorySuggestion);
   if(stage()>before)toast("صقرك كبر: "+ST[stage()][1]);
   const l=S.hist[S.hist.length-1];if(speakNext&&l&&l.role==="assistant")speak(l.content);speakNext=false;
   if(queued&&!errMsg){const q2=queued;queued=null;run(q2.text,q2.files)}}
