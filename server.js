@@ -14,7 +14,7 @@ const { createSaqrEngineXService } = require('./engine/x/service');
 const { executeChatCapability, buildEngineXContext } = require('./engine/x/chat-bridge');
 const saqrEngineXService = createSaqrEngineXService();
 const { SupabaseSnapshotStore } = require('./engine/storage/supabase-store');
-const { buildEvidencePack, buildGroundedKnowledgeInstructions, buildQuoteVerificationInstructions, formatQuoteVerificationReceipt, redactUnverifiedQuotes } = require('./lib/knowledge-evidence');
+const { buildEvidencePack, buildGroundedKnowledgeInstructions, buildQuoteVerificationInstructions, formatQuoteVerificationReceipt, redactUnverifiedQuotes, buildNoEvidenceQuoteResponse } = require('./lib/knowledge-evidence');
 const { WORK_MAX_FILES, WORK_MAX_BYTES, WORK_MAX_FILE_BYTES, WORK_MAX_ARTIFACT_BYTES, validateWorkspaceUpload } = require('./lib/workspace-limits');
 
 const PORT = process.env.PORT || 3000;
@@ -905,6 +905,22 @@ async function chat(req, res) {
     const wantsKnowledgeSources = /مصادر|مراجع|روابط|المصدر|استشهاد|وثّق|وثق/.test(latestUser && latestUser.content || '');
     quoteVerificationMode = /اقتباس|اقتباسات|حرفي|حرفية|النص الأصلي|ثلاثة أسطر|أسطر حرفية/i.test(latestUser && latestUser.content || '');
     if (quoteVerificationMode) systemText += '\n\n' + buildQuoteVerificationInstructions(knowledgeEvidence);
+    if (quoteVerificationMode && !knowledgeEvidence.length) {
+      const answer = buildNoEvidenceQuoteResponse();
+      const verification = { checked: 0, verified: 0, unverified: 0 };
+      if (b.stream) {
+        res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache, no-transform', 'x-accel-buffering': 'no' });
+        sse(res, { t: answer });
+        sse(res, { knowledge_verification: verification });
+        sse(res, { done: true });
+        return res.end();
+      }
+      return send(res, 200, {
+        text: answer, model: p === 'gemini' ? GEMINI_MODEL : CLAUDE_MODEL,
+        knowledge_sources: [], knowledge_evidence: [], knowledge_verification: verification,
+        engine_x: engineXExecution
+      });
+    }
     const uniqueKnowledgeSources = [...new Map(knowledgeSources.map(item => [item.source_id || item.url || item.title, item])).values()];
     const knowledgeCitationText = wantsKnowledgeSources && uniqueKnowledgeSources.length
       ? '\n\nمصادر معرفة صقر:\n' + uniqueKnowledgeSources.map(item => item.url ? '- [' + String(item.title || 'المصدر').replace(/[\[\]]/g, '') + '](' + item.url + ')' : '- ' + String(item.title || 'المصدر')).join('\n')
