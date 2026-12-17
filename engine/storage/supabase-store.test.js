@@ -51,6 +51,9 @@ const { SupabaseSnapshotStore, MAX_BYTES, buildKnowledgeSearchQuery } = require(
   assert.equal(results.length, 2);
   assert.deepEqual(results.map(item => item.source_id), ['relevant-title', 'strong-body']);
   assert.equal(results[0].citation, '[ذكاء اصطناعي - ويكيبيديا](https://example.org/ai)');
+  assert.equal(results[0].evidence_id, 'relevant-title');
+  assert.equal(results[0].evidence_text, 'معلومة عربية');
+  assert.equal(results[0].quoteable, true);
   assert.ok(calls[1].url.endsWith('/rpc/search_saqr_knowledge'));
   assert.equal(calls[1].options.headers.authorization, 'Bearer user-jwt');
   assert.equal(JSON.parse(calls[1].options.body).result_limit, 12);
