@@ -157,7 +157,7 @@ class SupabaseSnapshotStore {
       seen.add(key);
       return true;
     }).map(row => ({ ...row, snippet: String(row.content || '') }));
-    const relevantRows = filterRelevantSources(value, uniqueRows, { limit: 12 });
+    const relevantRows = filterRelevantSources(query, uniqueRows, { limit: 12 });
     return relevantRows.slice(0, limit).map(row => {
       const score = Number(row.score) || 0;
       return {
