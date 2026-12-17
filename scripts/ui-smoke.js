@@ -31,7 +31,8 @@ assert.equal(memoryCandidate('أفضل أن تكون إجاباتك مختصرة
 assert.equal(memoryCandidate('أفضل أسلوب لي هو الإجابات المختصرة'), 'أفضل أسلوب لي هو الإجابات المختصرة', 'personal style preferences should be learned');
 assert.equal(memoryCandidate('أعمل على مشروع صقر وأطوره باستمرار'), 'أعمل على مشروع صقر وأطوره باستمرار', 'stable project facts should be learned');
 assert.equal(memoryCandidate('أفضل مطعم في الرياض؟'), '', 'temporary recommendations should not be saved as personal memory');
-assert.equal(memoryCandidate('احفظ كلمة المرور الخاصة بي'), '', 'sensitive credentials must never be saved');
+assert.equal(memoryCandidate('أفضل أن تحفظ كلمة المرور الخاصة بي'), '', 'sensitive credentials must never be saved');
+assert.equal(memoryCandidate('وش اسمي؟'), '', 'questions about personal facts must not be stored as facts');
 assert.equal(memoryCandidate('أفضل أن تكون الإجابات مختصرة ' + 'ومفصلة '.repeat(50)), '', 'memory candidates over 300 characters must be rejected');
 
 const actions = ['new', 'history', 'tools', 'saved', 'settings', 'account', 'about'];
