@@ -145,9 +145,10 @@ if (!falconIcon.includes("<path fill='#fff' fill-rule='evenodd'")) throw new Err
 if (!html.includes('.welcome-logo{background:transparent;filter:invert(1)}')) throw new Error('Transparent original logo must adapt to the light theme');
 if (!html.includes(':root[data-theme="dark"] .welcome-logo{filter:none}')) throw new Error('Original white logo must remain white in dark theme');
 if (!html.includes('#log.empty::before') || !html.includes('mask:var(--logo) center/contain no-repeat')) throw new Error('Subtle watermark must reuse the original falcon mark');
-if (!html.includes('function memorySuggestionCandidate(value)') || !html.includes('function showMemorySuggestion(value)')) throw new Error('Explicit memory suggestion flow is missing');
-if (!html.includes('حفظ في الذاكرة') || !html.includes('تجاهل')) throw new Error('Memory suggestions must require explicit approval or dismissal');
-if (!html.includes('dismissedMemorySuggestions') || !html.includes('S.mem.push({id:Date.now(),t:t.slice(0,300)})')) throw new Error('Memory suggestion acceptance and dismissal state is missing');
+if (!html.includes('function memorySuggestionCandidate(value)') || !html.includes('async function saveMemoryAutomatically(value)')) throw new Error('Automatic memory capture flow is missing');
+if (!html.includes('if(final&&memorySuggestion)await saveMemoryAutomatically(memorySuggestion)')) throw new Error('Successful user messages must be saved automatically without a confirmation card');
+if (!html.includes('const preference=') || !html.includes('const stableFact=') || !html.includes('t.length>300')) throw new Error('Automatic memory must capture durable preferences and facts with a bounded length');
+if (!html.includes('S.mem.push({id:Date.now(),t:t.slice(0,300)})') || !html.includes('await saveCloudMemory()')) throw new Error('Automatic memory must persist locally and await cloud sync');
 if (!html.includes('كلمة المرور') || !html.includes('رقم الهوية') || !html.includes('بطاقة الائتمان')) throw new Error('Sensitive memory suggestion exclusions are missing');
 
 if (!html.includes('resetPasswordForEmail') || !html.includes('PASSWORD_RECOVERY') || !html.includes('function passwordRecoverySheet()')) throw new Error('Email password recovery flow is missing');
