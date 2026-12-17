@@ -80,11 +80,19 @@ class SaqrSearchIndex {
       .slice(0, limit)
       .map(([id, score]) => {
         const doc = this.documents.get(id);
+        const positions = terms
+          .map(term => doc.text.toLocaleLowerCase().indexOf(term.toLocaleLowerCase()))
+          .filter(position => position >= 0);
+        const matchPosition = positions.length ? Math.min(...positions) : 0;
+        const snippetStart = Math.max(0, Math.min(doc.text.length - 1, matchPosition - 90));
+        const snippetEnd = Math.min(doc.text.length, snippetStart + 280);
         return {
           id: doc.id,
           title: doc.title,
           url: doc.url,
-          snippet: doc.text.slice(0, 280),
+          snippet: doc.text.slice(snippetStart, snippetEnd),
+          snippet_start: snippetStart,
+          snippet_end: snippetEnd,
           score: Number(score.toFixed(6)),
           updatedAt: doc.updatedAt
         };
