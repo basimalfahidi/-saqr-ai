@@ -630,6 +630,13 @@ body{letter-spacing:0}
   .sb-brand .sb-brand-copy b{font-size:23px}
 }
 
+
+/* Match the compact mobile/header brand with the sidebar identity. */
+.ttl-brand{display:flex;flex-direction:column;gap:2px;line-height:1.1}
+.ttl-brand>b{font:800 17px/1.15 "Tajawal","Segoe UI",sans-serif;letter-spacing:0;color:var(--tx)}
+.ttl-brand>small{display:flex;align-items:center;gap:6px}
+.ttl-brand .ttl-en{font:700 8px/1.2 "Poppins",sans-serif;letter-spacing:.12em;color:var(--mu)}
+
 </style>
 </head>
 <body>
@@ -655,7 +662,7 @@ body{letter-spacing:0}
 
 <header id="top">
   <button class="ib" id="menu" type="button" aria-label="القائمة" aria-controls="saqr-sidebar" aria-expanded="false"></button>
-  <div class="ttl" id="ttl"><span class="av"><i></i></span><div><b>SAQR AI</b><small><i></i><span id="sub">جاهز</span></small></div></div>
+  <div class="ttl" id="ttl"><span class="av"><i></i></span><div class="ttl-brand"><b lang="ar" dir="rtl">صقر</b><small><span class="ttl-en" lang="en" dir="ltr">SAQR AI</span><i></i><span id="sub">جاهز</span></small></div></div>
   <button class="ib" id="nc" aria-label="محادثة جديدة"></button>
   <button class="ib" id="th" aria-label="تبديل الوضع الداكن والفاتح"></button>
 </header>
