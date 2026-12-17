@@ -43,9 +43,14 @@ async function seedBuiltinKnowledge(engine) {
       maxDepth: 0,
       perHostDelayMs: 0
     });
+    if (!result || Number(result.indexed) < 1) {
+      const diagnostics = result && result.diagnostics ? result.diagnostics : {};
+      throw new Error('Built-in knowledge source was not indexed: ' +
+        JSON.stringify({ id: source.id, url: result && result.startUrl || source.url, diagnostics }));
+    }
     results.push({
       id: source.id,
-      status: result.indexed > 0 ? 'indexed' : 'not_indexed',
+      status: 'indexed',
       title: source.title,
       url: result.startUrl,
       indexed: result.indexed,
