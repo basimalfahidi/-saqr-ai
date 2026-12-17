@@ -904,7 +904,7 @@ async function chat(req, res) {
     }
     const wantsKnowledgeSources = /مصادر|مراجع|روابط|المصدر|استشهاد|وثّق|وثق/.test(latestUser && latestUser.content || '');
     quoteVerificationMode = /اقتباس|اقتباسات|حرفي|حرفية|النص الأصلي|ثلاثة أسطر|أسطر حرفية/i.test(latestUser && latestUser.content || '');
-    if (quoteVerificationMode) systemText += '\\n\\n' + buildQuoteVerificationInstructions(knowledgeEvidence);
+    if (quoteVerificationMode) systemText += '\n\n' + buildQuoteVerificationInstructions(knowledgeEvidence);
     const uniqueKnowledgeSources = [...new Map(knowledgeSources.map(item => [item.source_id || item.url || item.title, item])).values()];
     const knowledgeCitationText = wantsKnowledgeSources && uniqueKnowledgeSources.length
       ? '\n\nمصادر معرفة صقر:\n' + uniqueKnowledgeSources.map(item => item.url ? '- [' + String(item.title || 'المصدر').replace(/[\[\]]/g, '') + '](' + item.url + ')' : '- ' + String(item.title || 'المصدر')).join('\n')
