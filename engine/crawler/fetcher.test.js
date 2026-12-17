@@ -35,3 +35,29 @@ assert.equal(makeOptions({ maxBytes: 5 * 1024 * 1024 }).maxBytes, 5 * 1024 * 102
   assert.equal(calls.filter(x => x.endsWith('/robots.txt')).length, 1);
   console.log('crawler fetcher tests passed');
 })().catch(error => { console.error(error); process.exitCode = 1; });
+
+
+(async () => {
+  let pageRequested = false;
+  const unavailable = await crawl('https://example.com/', {
+    perHostDelayMs: 0,
+    safeRequest: async url => {
+      if (url.endsWith('/robots.txt')) return { url: new URL(url), response: { status: 503, headers: {}, body: 'temporarily unavailable' } };
+      pageRequested = true;
+      return { url: new URL(url), response: { status: 200, headers: { 'content-type': 'text/html' }, body: '<title>Should not crawl</title><p>This page must not be fetched when robots is unavailable.</p>' } };
+    }
+  });
+  assert.equal(unavailable.indexed, 0);
+  assert.equal(unavailable.diagnostics.robotsFetchFailures, 1);
+  assert.match(unavailable.diagnostics.errors.join(' '), /robots\.txt returned HTTP 503/);
+  assert.equal(pageRequested, false);
+
+  const networkFailure = await crawl('https://example.org/', {
+    perHostDelayMs: 0,
+    safeRequest: async () => { throw new Error('simulated DNS failure'); }
+  });
+  assert.equal(networkFailure.indexed, 0);
+  assert.equal(networkFailure.diagnostics.robotsFetchFailures, 1);
+  assert.match(networkFailure.diagnostics.errors.join(' '), /robots\.txt fetch failed: simulated DNS failure/);
+  console.log('robots failure diagnostics tests passed');
+})().catch(error => { console.error(error); process.exitCode = 1; });
