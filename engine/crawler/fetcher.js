@@ -131,7 +131,7 @@ async function crawl(startUrl, options = {}) {
   const robotsCache = new Map();
   const lastHostRequest = new Map();
   const documents = [];
-  const diagnostics = { blockedByRobots: 0, failedRequests: 0, unsupportedContent: 0, emptyOrNoindex: 0, errors: [] };
+  const diagnostics = { blockedByRobots: 0, failedRequests: 0, robotsFetchFailures: 0, unsupportedContent: 0, emptyOrNoindex: 0, errors: [] };
   let fetchedPages = 0;
   const fetch = opts.safeRequest || safeRequest;
 
@@ -145,8 +145,19 @@ async function crawl(startUrl, options = {}) {
       if (url.origin !== u.origin) throw new Error('Cross-origin robots redirect');
       const evaluated = evaluateRobotsResponse(response.status, response.body, opts.userAgent);
       policy = evaluated.policy;
-    } catch {
+      if (!evaluated.ok) {
+        diagnostics.robotsFetchFailures++;
+        const detail = evaluated.reason === 'robots-invalid'
+          ? 'robots.txt response was invalid'
+          : 'robots.txt returned HTTP ' + response.status;
+        if (diagnostics.errors.length < 10) diagnostics.errors.push(detail);
+      }
+    } catch (error) {
+      diagnostics.robotsFetchFailures++;
       policy = { rules: [{ type: 'disallow', path: '/' }], crawlDelay: null, sitemaps: [] };
+      if (diagnostics.errors.length < 10) {
+        diagnostics.errors.push('robots.txt fetch failed: ' + String(error && error.message || 'Network error').slice(0, 160));
+      }
     }
     robotsCache.set(u.origin, policy);
     return policy;
