@@ -20,13 +20,13 @@ const { SupabaseSnapshotStore, MAX_BYTES, buildKnowledgeSearchQuery } = require(
           snippet: 'معلومة عربية', score: 0.1, updated_at: '2026-12-16T00:00:00Z'
         }, {
           source_id: 'generic-home', title: 'ويكيبيديا الموسوعة الحرة', url: 'https://example.org/',
-          snippet: 'ذكر عابر للموضوع', score: 0.1, updated_at: '2026-12-16T00:00:00Z'
+          snippet: 'ذكر عابر للموضوع', score: 0.95, updated_at: '2026-12-16T00:00:00Z'
         }, {
           source_id: 'generic-events', title: 'بوابة أحداث جارية', url: 'https://example.org/events',
           snippet: 'ذكر عابر للموضوع', score: 0.1, updated_at: '2026-12-16T00:00:00Z'
         }, {
           source_id: 'strong-body', title: 'دليل متخصص', url: 'https://example.org/guide',
-          snippet: 'شرح موسع', score: 0.22, updated_at: '2026-12-16T00:00:00Z'
+          snippet: 'شرح التعلم الآلي والتعلم العميق والذكاء الاصطناعي', score: 0.22, updated_at: '2026-12-16T00:00:00Z'
         }] };
       }
       if (url.endsWith('/rpc/get_saqr_knowledge_stats')) {
