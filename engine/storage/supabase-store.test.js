@@ -56,7 +56,7 @@ const { SupabaseSnapshotStore, MAX_BYTES, buildKnowledgeSearchQuery } = require(
   assert.equal(results[0].evidence_text, 'معلومة عربية كاملة من المقطع');
   assert.equal(results[0].quoteable, true);
   assert.equal(results[0].content_truncated, false);
-  assert.ok(calls[1].url.endsWith('/rpc/search_saqr_knowledge'));
+  assert.ok(calls[1].url.endsWith('/rpc/search_saqr_knowledge_v2'));
   assert.equal(calls[1].options.headers.authorization, 'Bearer user-jwt');
   assert.equal(JSON.parse(calls[1].options.body).result_limit, 12);
 
