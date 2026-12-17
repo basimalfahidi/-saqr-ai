@@ -32,6 +32,11 @@ const { SupabaseSnapshotStore, MAX_BYTES, buildKnowledgeSearchQuery } = require(
           content: 'شرح التعلم الآلي والتعلم العميق والذكاء الاصطناعي', content_length: 52, content_truncated: false, score: 0.22, updated_at: '2026-12-16T00:00:00Z'
         }] };
       }
+        }, {
+          source_id: 'deep-learning', chunk_id: 'deep-learning::chunk-1', title: 'تعلم عميق - ويكيبيديا', url: 'https://ar.wikipedia.org/wiki/تعلم_عميق',
+          content: 'التعلم العميق هو أحد فروع تعلم الآلة، ويعتمد على الشبكات العصبية متعددة الطبقات.', content_length: 82, content_truncated: false, score: 0.18, updated_at: '2026-12-16T00:00:00Z'
+        }] };
+      }
       if (url.endsWith('/rpc/get_saqr_knowledge_stats')) {
         return { ok: true, json: async () => ({ sources: 7, chunks: 297 }) };
       }
@@ -54,6 +59,10 @@ const { SupabaseSnapshotStore, MAX_BYTES, buildKnowledgeSearchQuery } = require(
   assert.equal(buildKnowledgeSearchQuery(quoteRequest), 'التعلم تعلم العميق عميق');
   const exactUserQuoteRequest = 'استخرج لي اقتباساً حرفياً من قاعدة معرفة صقر عن التعلم العميق، واذكر اسم المصدر ورابطه. لا تستخدم معلوماتك العامة.';
   assert.equal(buildKnowledgeSearchQuery(exactUserQuoteRequest), 'التعلم تعلم العميق عميق');
+  const longKnowledgeRequest = 'اشرح لي مفهوم التعلم العميق اعتمادًا على المعلومات المحفوظة في معرفة صقر، واذكر اسم المصدر ورابطه، واعرض اقتباسًا حرفيًا من النص المسترجع.';
+  assert.ok(buildKnowledgeSearchQuery(longKnowledgeRequest).includes('مفهوم'));
+  const longRequestResults = await store.search(longKnowledgeRequest, { limit: 4 });
+  assert.ok(longRequestResults.some(item => item.source_id === 'deep-learning'), 'expanded Arabic query terms must not inflate relevance threshold');
   const results = await store.search('ابحث في معرفتي المحفوظة عن الذكاء الاصطناعي، واشرح أهم المعلومات مع ذكر المصادر وروابطها.', { limit: 4 });
   assert.equal(results.length, 3);
   assert.deepEqual(results.map(item => item.source_id), ['relevant-title', 'relevant-title', 'strong-body']);
