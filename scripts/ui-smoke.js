@@ -20,7 +20,7 @@ assert.doesNotMatch(html, /\.onclick\s*=/, 'internal click handlers must use add
 assert.ok(html.includes('async function saveMemoryAutomatically(value)'), 'memory should be saved automatically without a confirmation card');
 assert.ok(html.includes('if(final&&memorySuggestion)await saveMemoryAutomatically(memorySuggestion)'), 'successful replies should await automatic memory saving');
 assert.doesNotMatch(html, /function showMemorySuggestion\\(value\\)/, 'memory saving must not require a suggestion card');
-assert.ok(html.includes('اسم مشروعي') && html.includes('مشروعي (?:هو|اسمه)'), 'stable project facts should qualify for automatic memory');
+assert.ok(html.includes('اسم مشروعي') && html.includes('أعمل على مشروع'), 'stable project facts should qualify for automatic memory');
 assert.match(html, /صقر يحفظ تلقائياً المعلومات المهمة/, 'settings should explain automatic memory behavior');
 
 const memoryStart = html.indexOf('function memorySuggestionCandidate(value){');
