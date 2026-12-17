@@ -73,5 +73,23 @@ const { SupabaseSnapshotStore, MAX_BYTES, buildKnowledgeSearchQuery } = require(
 
   await assert.rejects(() => store.save({ version: 2 }), /Invalid SAQR/);
   assert.deepEqual(await store.search('  '), []);
+
+  const nonEmptySnapshot = {
+    version: 1,
+    sources: [{ id: 'source-one', title: 'مصدر', url: 'https://example.org', sourceType: 'web' }],
+    index: { version: 1, documents: [{ id: 'source-one::chunk-one', title: 'مصدر', url: 'https://example.org', text: 'محتوى قابل للبحث' }] }
+  };
+  const failedPersistenceStore = new SupabaseSnapshotStore({
+    url: 'https://example.supabase.co', anonKey: 'public-key', accessToken: 'user-jwt',
+    userId: '12345678-1234-4234-8234-123456789012',
+    fetchImpl: async () => ({
+      ok: true,
+      json: async () => ({ persistent: true, sources: 0, chunks: 0, indexed: false })
+    })
+  });
+  await assert.rejects(
+    () => failedPersistenceStore.save(nonEmptySnapshot),
+    /persistence verification failed/
+  );
   console.log('Supabase authenticated knowledge RPC tests passed');
 })().catch(error => { console.error(error); process.exitCode = 1; });
