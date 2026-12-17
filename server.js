@@ -905,8 +905,9 @@ async function chat(req, res) {
     const wantsKnowledgeSources = /مصادر|مراجع|روابط|المصدر|استشهاد|وثّق|وثق/.test(latestUser && latestUser.content || '');
     quoteVerificationMode = knowledgeEvidence.length > 0 &&
       /اقتباس|اقتباسات|حرفي|حرفية|النص الأصلي|ثلاثة أسطر|أسطر حرفية/i.test(latestUser && latestUser.content || '');
-    const knowledgeCitationText = wantsKnowledgeSources && knowledgeSources.length
-      ? '\n\nمصادر معرفة صقر:\n' + knowledgeSources.map(item => item.url ? '- [' + String(item.title || 'المصدر').replace(/[\[\]]/g, '') + '](' + item.url + ')' : '- ' + String(item.title || 'المصدر')).join('\n')
+    const uniqueKnowledgeSources = [...new Map(knowledgeSources.map(item => [item.source_id || item.url || item.title, item])).values()];
+    const knowledgeCitationText = wantsKnowledgeSources && uniqueKnowledgeSources.length
+      ? '\n\nمصادر معرفة صقر:\n' + uniqueKnowledgeSources.map(item => item.url ? '- [' + String(item.title || 'المصدر').replace(/[\[\]]/g, '') + '](' + item.url + ')' : '- ' + String(item.title || 'المصدر')).join('\n')
       : '';
     const autoSearch = !quoteVerificationMode && p === 'gemini' && latestUser && !(latestUser.files && latestUser.files.length) && shouldAutoSearch(latestUser.content, msgs);
     if (autoSearch) {
@@ -972,7 +973,8 @@ async function chat(req, res) {
 const sse = (res, o) => res.write('data: ' + JSON.stringify(o) + '\n\n');
 async function streamChat(p, msgs, req, res, systemText = SAQR_SYSTEM, knowledgeSources = [], engineXExecution = null, wantsKnowledgeSources = false, knowledgeEvidence = [], quoteVerificationMode = false) {
   const head = { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache, no-transform', 'x-accel-buffering': 'no' };
-  const citationText = wantsKnowledgeSources && knowledgeSources.length ? '\n\nمصادر معرفة صقر:\n' + knowledgeSources.map(item => item.url ? '- [' + String(item.title || 'المصدر').replace(/[\[\]]/g, '') + '](' + item.url + ')' : '- ' + String(item.title || 'المصدر')).join('\n') : '';
+  const uniqueKnowledgeSources = [...new Map(knowledgeSources.map(item => [item.source_id || item.url || item.title, item])).values()];
+  const citationText = wantsKnowledgeSources && uniqueKnowledgeSources.length ? '\n\nمصادر معرفة صقر:\n' + uniqueKnowledgeSources.map(item => item.url ? '- [' + String(item.title || 'المصدر').replace(/[\[\]]/g, '') + '](' + item.url + ')' : '- ' + String(item.title || 'المصدر')).join('\n') : '';
   if (quoteVerificationMode) {
     const raw = p === 'claude' ? await callClaude(msgs, systemText) : await callGemini(msgs, systemText);
     const verification = redactUnverifiedQuotes(raw, knowledgeEvidence);

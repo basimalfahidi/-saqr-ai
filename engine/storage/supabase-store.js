@@ -132,8 +132,10 @@ class SupabaseSnapshotStore {
     if (!Array.isArray(rows)) throw new Error('Supabase knowledge search response is invalid');
     const seen = new Set();
     const uniqueRows = rows.filter(row => {
-      if (!row || !row.source_id || seen.has(row.source_id)) return false;
-      seen.add(row.source_id);
+      if (!row || !row.source_id) return false;
+      const key = String(row.chunk_id || row.source_id);
+      if (seen.has(key)) return false;
+      seen.add(key);
       return true;
     }).map(row => ({ ...row, snippet: String(row.content || '') }));
     const relevantRows = filterRelevantSources(value, uniqueRows, { limit: 12 });
