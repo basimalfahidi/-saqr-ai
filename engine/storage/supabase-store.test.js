@@ -19,6 +19,9 @@ const { SupabaseSnapshotStore, MAX_BYTES, buildKnowledgeSearchQuery } = require(
           source_id: 'relevant-title', chunk_id: 'relevant-title::chunk-1', title: 'ذكاء اصطناعي - ويكيبيديا', url: 'https://example.org/ai',
           content: 'معلومة عربية كاملة من المقطع', content_length: 30, content_truncated: false, score: 0.1, updated_at: '2026-12-16T00:00:00Z'
         }, {
+          source_id: 'relevant-title', chunk_id: 'relevant-title::chunk-2', title: 'ذكاء اصطناعي - ويكيبيديا', url: 'https://example.org/ai',
+          content: 'مزيد من التفاصيل عن الذكاء الاصطناعي في جزء ثانٍ من الصفحة', content_length: 62, content_truncated: false, score: 0.08, updated_at: '2026-12-16T00:00:00Z'
+        }, {
           source_id: 'generic-home', chunk_id: 'generic-home::chunk-1', title: 'ويكيبيديا الموسوعة الحرة', url: 'https://example.org/',
           content: 'ذكر عابر للموضوع', content_length: 17, content_truncated: false, score: 0.95, updated_at: '2026-12-16T00:00:00Z'
         }, {
@@ -48,8 +51,9 @@ const { SupabaseSnapshotStore, MAX_BYTES, buildKnowledgeSearchQuery } = require(
 
   assert.equal(buildKnowledgeSearchQuery('ابحث في معرفتي المحفوظة عن الذكاء الاصطناعي، واشرح أهم المعلومات مع ذكر المصادر وروابطها.'), 'الذكاء الاصطناعي');
   const results = await store.search('ابحث في معرفتي المحفوظة عن الذكاء الاصطناعي، واشرح أهم المعلومات مع ذكر المصادر وروابطها.', { limit: 4 });
-  assert.equal(results.length, 2);
-  assert.deepEqual(results.map(item => item.source_id), ['relevant-title', 'strong-body']);
+  assert.equal(results.length, 3);
+  assert.deepEqual(results.map(item => item.source_id), ['relevant-title', 'relevant-title', 'strong-body']);
+  assert.equal(results[1].chunk_id, 'relevant-title::chunk-2');
   assert.equal(results[0].citation, '[ذكاء اصطناعي - ويكيبيديا](https://example.org/ai)');
   assert.equal(results[0].evidence_id, 'relevant-title:relevant-title::chunk-1');
   assert.equal(results[0].chunk_id, 'relevant-title::chunk-1');
