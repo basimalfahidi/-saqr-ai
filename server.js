@@ -14,6 +14,7 @@ const { createSaqrEngineXService } = require('./engine/x/service');
 const { executeChatCapability, buildEngineXContext } = require('./engine/x/chat-bridge');
 const saqrEngineXService = createSaqrEngineXService();
 const { SupabaseSnapshotStore } = require('./engine/storage/supabase-store');
+const { seedBuiltinKnowledge } = require('./engine/knowledge/builtin-sources');
 const { buildEvidencePack, buildGroundedKnowledgeInstructions, buildQuoteVerificationInstructions, formatQuoteVerificationReceipt, redactUnverifiedQuotes, buildNoEvidenceQuoteResponse } = require('./lib/knowledge-evidence');
 const { WORK_MAX_FILES, WORK_MAX_BYTES, WORK_MAX_FILE_BYTES, WORK_MAX_ARTIFACT_BYTES, validateWorkspaceUpload } = require('./lib/workspace-limits');
 
@@ -60,6 +61,18 @@ function cors(req, res) {
 }
 
 const quotaClient = createDailyQuotaClient({ url: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY, limit: LIMIT });
+const builtinKnowledgeReady = new Set();
+async function ensureBuiltinKnowledge(auth) {
+  if (builtinKnowledgeReady.has(auth.user.id)) return;
+  const store = new SupabaseSnapshotStore({
+    url: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY,
+    accessToken: auth.token, userId: auth.user.id
+  });
+  const engine = new SaqrEngine({ store });
+  await engine.load();
+  await seedBuiltinKnowledge(engine);
+  builtinKnowledgeReady.add(auth.user.id);
+}
 async function enforceDailyQuota(auth, res) {
   try {
     const quota = await quotaClient.consume(auth.token);
@@ -889,6 +902,11 @@ async function chat(req, res) {
     let knowledgeSources = [];
     if (latestUser && latestUser.content.trim().length >= 2 && !(latestUser.files && latestUser.files.length)) {
       try {
+        try {
+          await ensureBuiltinKnowledge(auth);
+        } catch (seedError) {
+          console.error('SAQR built-in knowledge seed skipped:', seedError.status || seedError.message);
+        }
         const knowledgeStore = new SupabaseSnapshotStore({
           url: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY,
           accessToken: auth.token, userId: auth.user.id
