@@ -170,3 +170,6 @@ if (!server.includes('bounded_multi_step') || !server.includes('for (let turn = 
 if (!server.includes('existing_files_modified: false') || !server.includes('arbitrary_code_execution: false')) throw new Error('Agent safety boundaries are missing');
 if (!server.includes('typeof b.workspace_id === \'string\'')) throw new Error('Agent workspace continuity is missing');
 if (!html.includes('saqr_agent_workspace_v1')) throw new Error('Agent workspace ID must persist across tasks on this device');
+
+// Run the deny-by-default autonomous-agent path policy regression tests.
+require('./agent-policy.test.js');
