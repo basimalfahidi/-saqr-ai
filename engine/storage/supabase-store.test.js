@@ -30,8 +30,6 @@ const { SupabaseSnapshotStore, MAX_BYTES, buildKnowledgeSearchQuery } = require(
         }, {
           source_id: 'strong-body', chunk_id: 'strong-body::chunk-1', title: 'دليل متخصص', url: 'https://example.org/guide',
           content: 'شرح التعلم الآلي والتعلم العميق والذكاء الاصطناعي', content_length: 52, content_truncated: false, score: 0.22, updated_at: '2026-12-16T00:00:00Z'
-        }] };
-      }
         }, {
           source_id: 'deep-learning', chunk_id: 'deep-learning::chunk-1', title: 'تعلم عميق - ويكيبيديا', url: 'https://ar.wikipedia.org/wiki/تعلم_عميق',
           content: 'التعلم العميق هو أحد فروع تعلم الآلة، ويعتمد على الشبكات العصبية متعددة الطبقات.', content_length: 82, content_truncated: false, score: 0.18, updated_at: '2026-12-16T00:00:00Z'
