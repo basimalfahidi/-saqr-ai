@@ -29,6 +29,17 @@ const { BUILTIN_KNOWLEDGE_SOURCES, seedBuiltinKnowledge } = require('./builtin-s
   const second = await seedBuiltinKnowledge(engine);
   assert.equal(second[0].status, 'already_indexed');
   assert.equal(crawls, 1);
+
+  const failingEngine = {
+    knowledge: { sources: new Map() },
+    async crawl(url) {
+      return { indexed: 0, startUrl: url, diagnostics: { blockedByRobots: 1, failedRequests: 0 } };
+    }
+  };
+  await assert.rejects(
+    () => seedBuiltinKnowledge(failingEngine),
+    /Built-in knowledge source was not indexed:.*blockedByRobots/
+  );
   console.log('Built-in knowledge source tests passed');
 })().catch(error => {
   console.error(error);
