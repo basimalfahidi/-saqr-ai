@@ -70,7 +70,10 @@ async function ensureBuiltinKnowledge(auth) {
   });
   const engine = new SaqrEngine({ store });
   await engine.load();
-  await seedBuiltinKnowledge(engine);
+  const seeded = await seedBuiltinKnowledge(engine);
+  console.info('SAQR built-in knowledge seed:', JSON.stringify(seeded.map(item => ({
+    status: item.status, indexed: item.indexed || 0, persistent: item.persistent === true
+  }))));
   builtinKnowledgeReady.add(auth.user.id);
 }
 async function enforceDailyQuota(auth, res) {
@@ -913,6 +916,10 @@ async function chat(req, res) {
         });
         knowledgeSources = await knowledgeStore.search(latestUser.content, { limit: 4 });
         knowledgeEvidence = buildEvidencePack(knowledgeSources);
+        console.info('SAQR knowledge retrieval:', JSON.stringify({
+          resultCount: knowledgeSources.length,
+          evidenceCount: knowledgeEvidence.length
+        }));
         if (knowledgeEvidence.length) {
           systemText += '\n\n' + buildGroundedKnowledgeInstructions(knowledgeEvidence);
         }

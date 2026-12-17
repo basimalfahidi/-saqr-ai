@@ -49,9 +49,11 @@ const { SupabaseSnapshotStore, MAX_BYTES, buildKnowledgeSearchQuery } = require(
   assert.equal(calls[0].options.headers.authorization, 'Bearer user-jwt');
   assert.deepEqual(JSON.parse(calls[0].options.body), { snapshot_data: snapshot });
 
-  assert.equal(buildKnowledgeSearchQuery('ابحث في معرفتي المحفوظة عن الذكاء الاصطناعي، واشرح أهم المعلومات مع ذكر المصادر وروابطها.'), 'الذكاء الاصطناعي');
+  assert.equal(buildKnowledgeSearchQuery('ابحث في معرفتي المحفوظة عن الذكاء الاصطناعي، واشرح أهم المعلومات مع ذكر المصادر وروابطها.'), 'الذكاء ذكاء الاصطناعي اصطناعي');
   const quoteRequest = 'استخرج لي اقتباسًا حرفيًا من صفحة «التعلّم العميق» المحفوظة في معرفة صقر، واعرض اسم المصدر ورابطه. لا تستخدم معلوماتك العامة، وإذا لم تجد نصًا محفوظًا فقل ذلك بوضوح';
-  assert.equal(buildKnowledgeSearchQuery(quoteRequest), 'التعلم العميق');
+  assert.equal(buildKnowledgeSearchQuery(quoteRequest), 'التعلم تعلم العميق عميق');
+  const exactUserQuoteRequest = 'استخرج لي اقتباساً حرفياً من قاعدة معرفة صقر عن التعلم العميق، واذكر اسم المصدر ورابطه. لا تستخدم معلوماتك العامة.';
+  assert.equal(buildKnowledgeSearchQuery(exactUserQuoteRequest), 'التعلم تعلم العميق عميق');
   const results = await store.search('ابحث في معرفتي المحفوظة عن الذكاء الاصطناعي، واشرح أهم المعلومات مع ذكر المصادر وروابطها.', { limit: 4 });
   assert.equal(results.length, 3);
   assert.deepEqual(results.map(item => item.source_id), ['relevant-title', 'relevant-title', 'strong-body']);

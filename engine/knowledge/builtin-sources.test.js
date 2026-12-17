@@ -32,6 +32,28 @@ const { BUILTIN_KNOWLEDGE_SOURCES, seedBuiltinKnowledge } = require('./builtin-s
   assert.equal(second[0].status, 'already_indexed');
   assert.equal(saves, 1);
 
+  const duplicateUrlKnowledge = new SaqrKnowledgeEngine();
+  duplicateUrlKnowledge.addSource({
+    id: source.url,
+    title: 'تعلم عميق - ويكيبيديا',
+    url: source.url,
+    sourceType: 'web',
+    text: 'نسخة مفهرسة سابقاً من الصفحة نفسها عن التعلم العميق والشبكات العصبية.'
+  });
+  let duplicateUrlSaves = 0;
+  const duplicateUrlEngine = {
+    knowledge: duplicateUrlKnowledge,
+    async save() {
+      duplicateUrlSaves++;
+      return { sources: duplicateUrlKnowledge.sourceCount, chunks: duplicateUrlKnowledge.chunkCount, persistent: true, indexed: true };
+    }
+  };
+  const duplicateUrlSeed = await seedBuiltinKnowledge(duplicateUrlEngine);
+  assert.equal(duplicateUrlSeed[0].status, 'indexed');
+  assert.equal(duplicateUrlKnowledge.sourceCount, 2);
+  assert.equal(duplicateUrlSaves, 1);
+  assert.ok(duplicateUrlKnowledge.search('التعلم العميق').length > 0);
+
   const failingKnowledge = new SaqrKnowledgeEngine();
   const failingEngine = {
     knowledge: failingKnowledge,
