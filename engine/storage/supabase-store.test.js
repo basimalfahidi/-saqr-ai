@@ -61,6 +61,9 @@ const { SupabaseSnapshotStore, MAX_BYTES, buildKnowledgeSearchQuery } = require(
   assert.ok(buildKnowledgeSearchQuery(longKnowledgeRequest).includes('مفهوم'));
   const longRequestResults = await store.search(longKnowledgeRequest, { limit: 4 });
   assert.ok(longRequestResults.some(item => item.source_id === 'deep-learning'), 'expanded Arabic query terms must not inflate relevance threshold');
+  const verboseQuery = 'اشرح التعلم العميق مع معلومات عن الاقتصاد والسياسة والرياضة والتاريخ والجغرافيا والكيمياء والفيزياء والفلسفة والفنون واللغات';
+  const fallbackResults = await store.search(verboseQuery, { limit: 4 });
+  assert.ok(fallbackResults.some(item => item.source_id === 'deep-learning'), 'title-matched FTS results must survive strict filtering for verbose prompts');
   const results = await store.search('ابحث في معرفتي المحفوظة عن الذكاء الاصطناعي، واشرح أهم المعلومات مع ذكر المصادر وروابطها.', { limit: 4 });
   assert.equal(results.length, 3);
   assert.deepEqual(results.map(item => item.source_id), ['relevant-title', 'relevant-title', 'strong-body']);
@@ -77,8 +80,8 @@ const { SupabaseSnapshotStore, MAX_BYTES, buildKnowledgeSearchQuery } = require(
 
   const stats = await store.stats();
   assert.deepEqual(stats, { sources: 7, chunks: 297 });
-  assert.ok(calls[3].url.endsWith('/rpc/get_saqr_knowledge_stats'));
-  assert.equal(calls[3].options.headers.authorization, 'Bearer user-jwt');
+  assert.ok(calls[4].url.endsWith('/rpc/get_saqr_knowledge_stats'));
+  assert.equal(calls[4].options.headers.authorization, 'Bearer user-jwt');
 
   await assert.rejects(() => store.save({ version: 2 }), /Invalid SAQR/);
   assert.deepEqual(await store.search('  '), []);
