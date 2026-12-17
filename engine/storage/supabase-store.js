@@ -158,7 +158,23 @@ class SupabaseSnapshotStore {
       return true;
     }).map(row => ({ ...row, snippet: String(row.content || '') }));
     const relevantRows = filterRelevantSources(query, uniqueRows, { limit: 12 });
-    return relevantRows.slice(0, limit).map(row => {
+    // PostgreSQL FTS already ranked these rows for the user's expanded query.
+    // If strict snippet coverage rejects every row from a long conversational
+    // prompt, retain only results whose title matches at least two subject terms.
+    const titleFallbackRows = relevantRows.length ? [] : (() => {
+      const titleTerms = new Set(buildKnowledgeSearchQuery(query).split(/\\s+/).map(normalizeArabicMatchText).filter(Boolean));
+      return uniqueRows.filter(row => {
+        const candidateTitle = new Set(normalizeArabicMatchText(row.title).split(/\\s+/).filter(Boolean));
+        let matches = 0;
+        for (const term of titleTerms) {
+          const bare = term.length > 3 && term.startsWith('ال') ? term.slice(2) : term;
+          if (candidateTitle.has(term) || candidateTitle.has(bare)) matches += 1;
+        }
+        return matches >= 2;
+      });
+    })();
+    const acceptedRows = relevantRows.length ? relevantRows : titleFallbackRows;
+    return acceptedRows.slice(0, limit).map(row => {
       const score = Number(row.score) || 0;
       return {
         source_id: row.source_id,
