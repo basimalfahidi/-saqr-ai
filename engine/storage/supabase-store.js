@@ -1,5 +1,7 @@
 'use strict';
 
+const { filterRelevantSources } = require('../../lib/source-relevance');
+
 const MAX_BYTES = 100 * 1024 * 1024;
 
 // Remove conversational instructions and Arabic function words before FTS.
@@ -129,15 +131,15 @@ class SupabaseSnapshotStore {
     const rows = await response.json();
     if (!Array.isArray(rows)) throw new Error('Supabase knowledge search response is invalid');
     const seen = new Set();
-    const results = [];
-    for (const row of rows) {
-      if (!row || !row.source_id || seen.has(row.source_id)) continue;
+    const uniqueRows = rows.filter(row => {
+      if (!row || !row.source_id || seen.has(row.source_id)) return false;
       seen.add(row.source_id);
+      return true;
+    });
+    const relevantRows = filterRelevantSources(value, uniqueRows, { limit: 12 });
+    return relevantRows.slice(0, limit).map(row => {
       const score = Number(row.score) || 0;
-      // A title match is strong evidence for short queries; otherwise require a
-      // stronger body score to suppress generic pages that mention the terms once.
-      if (!hasRelevantTitle(row.title, value) && score < 0.15) continue;
-      results.push({
+      return {
         source_id: row.source_id,
         title: row.title,
         url: row.url,
@@ -145,10 +147,8 @@ class SupabaseSnapshotStore {
         score,
         updated_at: row.updated_at,
         citation: row.url ? '[' + String(row.title || 'المصدر').replace(/[\\[\\]]/g, '') + '](' + row.url + ')' : String(row.title || 'المصدر')
-      });
-      if (results.length >= limit) break;
-    }
-    return results;
+      };
+    });
   }
 }
 
