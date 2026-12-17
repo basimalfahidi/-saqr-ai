@@ -50,6 +50,8 @@ const { SupabaseSnapshotStore, MAX_BYTES, buildKnowledgeSearchQuery } = require(
   assert.deepEqual(JSON.parse(calls[0].options.body), { snapshot_data: snapshot });
 
   assert.equal(buildKnowledgeSearchQuery('ابحث في معرفتي المحفوظة عن الذكاء الاصطناعي، واشرح أهم المعلومات مع ذكر المصادر وروابطها.'), 'الذكاء الاصطناعي');
+  const quoteRequest = 'استخرج لي اقتباسًا حرفيًا من صفحة «التعلّم العميق» المحفوظة في معرفة صقر، واعرض اسم المصدر ورابطه. لا تستخدم معلوماتك العامة، وإذا لم تجد نصًا محفوظًا فقل ذلك بوضوح';
+  assert.equal(buildKnowledgeSearchQuery(quoteRequest), 'التعلم العميق');
   const results = await store.search('ابحث في معرفتي المحفوظة عن الذكاء الاصطناعي، واشرح أهم المعلومات مع ذكر المصادر وروابطها.', { limit: 4 });
   assert.equal(results.length, 3);
   assert.deepEqual(results.map(item => item.source_id), ['relevant-title', 'relevant-title', 'strong-body']);
