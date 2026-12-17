@@ -637,7 +637,7 @@ body{letter-spacing:0}
 .ttl-brand>small{display:flex;align-items:center;gap:6px}
 .ttl-brand .ttl-en{font:700 8px/1.2 "Poppins",sans-serif;letter-spacing:.12em;color:var(--mu)}
 
-</style>
+\n/* SAQR workspace refinement: accessible sheet header and consistent responsive panels. */\n.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 14px}\n.sheet-head h3{margin:0;min-width:0}\n.sheet-close{width:38px;height:38px;flex:none;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;background:var(--sf);color:var(--tx)}\n.sheet-close:focus-visible,.dc:focus-visible,.btn:focus-visible,.c:focus-visible{outline:2px solid var(--tx);outline-offset:3px}\n#ov .sh{scrollbar-width:thin;overscroll-behavior:contain}\n#ov .sh .grid{align-items:stretch}\n#ov .sh .dc{transition:border-color .18s,background-color .18s,transform .18s}\n@media(hover:hover){#ov .sh .dc:hover{background:var(--sf);transform:translateY(-2px)}}\n#ov .sh .note{max-width:70ch}\n@media(max-width:700px){#ov .sh{width:100%;max-height:min(90dvh,900px);padding-inline:16px;padding-top:12px;border-radius:24px 24px 0 0}#ov .sh .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#ov .sh .dc{min-width:0;padding:12px 8px;font-size:13px}}\n@media(min-width:701px){#ov .sh{width:min(760px,calc(100vw - 48px));max-height:min(84vh,900px);padding:22px 24px 26px}#ov .sh .grid{grid-template-columns:repeat(3,minmax(0,1fr))}}\n</style>
 </head>
 <body>
 <div class="ovl" id="dro" hidden><aside class="drw" id="drw"></aside></div>
@@ -1278,7 +1278,7 @@ function slash(){const v=t.value,box=$("slash");if(!v.startsWith("/")||v.include
   const it=TOOLS.filter(x=>x[4].startsWith(v)||x[1].includes(v.slice(1)));if(!it.length){box.hidden=true;return}
   box.textContent="";it.slice(0,6).forEach(x=>{const b=document.createElement("button");b.type="button";b.innerHTML=ic(x[0],18)+"<b></b><small></small>";b.querySelector("b").textContent=x[4];b.querySelector("small").textContent=x[5];b.addEventListener("click",()=>pick(x));box.appendChild(b)});box.hidden=false}
 // ---- أوراق وقوائم
-function sheet(title,fn){const b=$("shb");b.textContent="";const g=document.createElement("div");g.className="grab";const h=document.createElement("h3");h.textContent=title;b.append(g,h);fn(b);openL($("ov"))}
+function sheet(title,fn){const b=$("shb");b.textContent="";const g=document.createElement("div");g.className="grab";const head=document.createElement("div");head.className="sheet-head";const h=document.createElement("h3");h.textContent=title;const close=document.createElement("button");close.type="button";close.className="sheet-close";close.setAttribute("aria-label","إغلاق النافذة");close.innerHTML=ic("x",19);close.addEventListener("click",closeAll);head.append(h,close);b.append(g,head);fn(b);openL($("ov"))}
 function chipRow(items,cur,on){const r=document.createElement("div");r.className="cr";items.forEach(([k,l])=>{const b=document.createElement("button");b.className="c"+(k===cur?" on":"");b.textContent=l;b.addEventListener("click",()=>{on(k);[...r.children].forEach(x=>x.classList.toggle("on",x===b))});r.appendChild(b)});return r}
 function sec(b,x){const h=document.createElement("h2");h.className="sec";h.textContent=x;b.appendChild(h)}
 const btn=(b,l,f,cls)=>{const x=document.createElement("button");x.className="btn"+(cls?" "+cls:"");x.textContent=l;x.addEventListener("click",f);b.appendChild(x);return x};
