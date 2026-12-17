@@ -617,13 +617,46 @@ body{letter-spacing:0}
   .home-prompt{min-height:56px}
 }
 
+
+/* SAQR brand lockup — Arabic name first, official English wordmark second. */
+.sb-brand{align-items:center;gap:13px}
+.sb-brand-copy{display:flex;flex-direction:column;align-items:flex-start;gap:1px;line-height:1.12}
+.sb-brand .sb-brand-copy b{font:800 24px/1.12 "Tajawal","Segoe UI",sans-serif;letter-spacing:0;color:var(--tx)}
+.sb-brand .sb-brand-copy small{font:700 10.5px/1.3 "Poppins",sans-serif;letter-spacing:.17em;color:var(--mu);text-transform:uppercase}
+.sb-mark{width:44px;height:44px;border-radius:14px}
+.sb-mark i{width:27px;height:27px}
+@media(max-width:999px){
+  .sb-brand{padding-top:10px;padding-bottom:22px}
+  .sb-brand .sb-brand-copy b{font-size:23px}
+}
+
+
+/* Match the compact mobile/header brand with the sidebar identity. */
+.ttl-brand{display:flex;flex-direction:column;gap:2px;line-height:1.1}
+.ttl-brand>b{font:800 17px/1.15 "Tajawal","Segoe UI",sans-serif;letter-spacing:0;color:var(--tx)}
+.ttl-brand>small{display:flex;align-items:center;gap:6px}
+.ttl-brand .ttl-en{font:700 8px/1.2 "Poppins",sans-serif;letter-spacing:.12em;color:var(--mu)}
+
+
+/* SAQR workspace refinement: accessible sheet header and consistent responsive panels. */
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 14px}
+.sheet-head h3{margin:0;min-width:0}
+.sheet-close{width:38px;height:38px;flex:none;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;background:var(--sf);color:var(--tx)}
+.sheet-close:focus-visible,.dc:focus-visible,.btn:focus-visible,.c:focus-visible{outline:2px solid var(--tx);outline-offset:3px}
+#ov .sh{scrollbar-width:thin;overscroll-behavior:contain}
+#ov .sh .grid{align-items:stretch}
+#ov .sh .dc{transition:border-color .18s,background-color .18s,transform .18s}
+@media(hover:hover){#ov .sh .dc:hover{background:var(--sf);transform:translateY(-2px)}}
+#ov .sh .note{max-width:70ch}
+@media(max-width:700px){#ov .sh{width:100%;max-height:min(90dvh,900px);padding-inline:16px;padding-top:12px;border-radius:24px 24px 0 0}#ov .sh .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#ov .sh .dc{min-width:0;padding:12px 8px;font-size:13px}}
+@media(min-width:701px){#ov .sh{width:min(760px,calc(100vw - 48px));max-height:min(84vh,900px);padding:22px 24px 26px}#ov .sh .grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 </head>
 <body>
 <div class="ovl" id="dro" hidden><aside class="drw" id="drw"></aside></div>
 <div id="app">
 <aside id="saqr-sidebar" aria-label="التنقل الرئيسي">
-  <div class="sb-brand"><span class="sb-mark"><i></i></span><span><b>SAQR AI</b><small>مساحة ذكاءك</small></span></div>
+  <div class="sb-brand" aria-label="هوية صقر"><span class="sb-mark"><i aria-hidden="true"></i></span><span class="sb-brand-copy"><b lang="ar" dir="rtl">صقر</b><small lang="en" dir="ltr">SAQR AI</small></span></div>
   <button class="sb-new" type="button" data-saqr-action="new"><span class="sb-plus">＋</span> محادثة جديدة</button>
   <div class="sb-label">مساحتك</div>
   <nav class="sb-nav">
@@ -642,7 +675,7 @@ body{letter-spacing:0}
 
 <header id="top">
   <button class="ib" id="menu" type="button" aria-label="القائمة" aria-controls="saqr-sidebar" aria-expanded="false"></button>
-  <div class="ttl" id="ttl"><span class="av"><i></i></span><div><b>SAQR AI</b><small><i></i><span id="sub">جاهز</span></small></div></div>
+  <div class="ttl" id="ttl"><span class="av"><i></i></span><div class="ttl-brand"><b lang="ar" dir="rtl">صقر</b><small><span class="ttl-en" lang="en" dir="ltr">SAQR AI</span><i></i><span id="sub">جاهز</span></small></div></div>
   <button class="ib" id="nc" aria-label="محادثة جديدة"></button>
   <button class="ib" id="th" aria-label="تبديل الوضع الداكن والفاتح"></button>
 </header>
@@ -1258,7 +1291,7 @@ function slash(){const v=t.value,box=$("slash");if(!v.startsWith("/")||v.include
   const it=TOOLS.filter(x=>x[4].startsWith(v)||x[1].includes(v.slice(1)));if(!it.length){box.hidden=true;return}
   box.textContent="";it.slice(0,6).forEach(x=>{const b=document.createElement("button");b.type="button";b.innerHTML=ic(x[0],18)+"<b></b><small></small>";b.querySelector("b").textContent=x[4];b.querySelector("small").textContent=x[5];b.addEventListener("click",()=>pick(x));box.appendChild(b)});box.hidden=false}
 // ---- أوراق وقوائم
-function sheet(title,fn){const b=$("shb");b.textContent="";const g=document.createElement("div");g.className="grab";const h=document.createElement("h3");h.textContent=title;b.append(g,h);fn(b);openL($("ov"))}
+function sheet(title,fn){const b=$("shb");b.textContent="";const g=document.createElement("div");g.className="grab";const head=document.createElement("div");head.className="sheet-head";const h=document.createElement("h3");h.textContent=title;const close=document.createElement("button");close.type="button";close.className="sheet-close";close.setAttribute("aria-label","إغلاق النافذة");close.innerHTML=ic("x",19);close.addEventListener("click",closeAll);head.append(h,close);b.append(g,head);fn(b);openL($("ov"))}
 function chipRow(items,cur,on){const r=document.createElement("div");r.className="cr";items.forEach(([k,l])=>{const b=document.createElement("button");b.className="c"+(k===cur?" on":"");b.textContent=l;b.addEventListener("click",()=>{on(k);[...r.children].forEach(x=>x.classList.toggle("on",x===b))});r.appendChild(b)});return r}
 function sec(b,x){const h=document.createElement("h2");h.className="sec";h.textContent=x;b.appendChild(h)}
 const btn=(b,l,f,cls)=>{const x=document.createElement("button");x.className="btn"+(cls?" "+cls:"");x.textContent=l;x.addEventListener("click",f);b.appendChild(x);return x};
