@@ -28,10 +28,12 @@ async function seedBuiltinKnowledge(engine) {
   const results = [];
   for (const source of BUILTIN_KNOWLEDGE_SOURCES) {
     const target = canonicalUrl(source.url);
-    const existing = [...engine.knowledge.sources.values()].find(item =>
-      canonicalUrl(item.url) === target ||
-      (item.id === source.id && item.sourceType === source.sourceType)
-    );
+    const existing = [...engine.knowledge.sources.values()].find(item => {
+      const title = String(item.title || '').normalize('NFKC').replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي');
+      return canonicalUrl(item.url) === target ||
+        (item.id === source.id && item.sourceType === source.sourceType) ||
+        (/تعلم/.test(title) && /عميق/.test(title));
+    });
     if (existing) {
       results.push({ id: source.id, status: 'already_indexed', title: existing.title, url: existing.url });
       continue;
