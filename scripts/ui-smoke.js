@@ -17,7 +17,7 @@ assert.match(html, /account:\(\)=>profileSheet\(\)/, 'profile action must check 
 
 assert.doesNotMatch(html, /\.onclick\s*=/, 'internal click handlers must use addEventListener');
 
-assert.match(html, /function saveMemoryAutomatically\\(value\\)/, 'memory should be saved automatically without a confirmation card');
+assert.match(html, /async function saveMemoryAutomatically\\(value\\)/, 'memory should be saved automatically without a confirmation card');
 assert.match(html, /if\\(final&&memorySuggestion\\)await saveMemoryAutomatically\\(memorySuggestion\\)/, 'successful replies should await automatic memory saving');
 assert.doesNotMatch(html, /function showMemorySuggestion\\(value\\)/, 'memory saving must not require a suggestion card');
 assert.match(html, /اسم مشروعي\\|مشروعي هو/, 'stable project facts should qualify for automatic memory');
