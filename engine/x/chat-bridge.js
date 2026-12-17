@@ -7,15 +7,15 @@ function normalizeDigits(value) {
 
 function extractNumbers(text) {
   const normalized = normalizeDigits(text).replace(/(\d)[,٬](?=\d{3}(?:\D|$))/g, '$1');
-  // Arabic conjunctions (و) can directly precede a number; only reject digit/underscore adjacency.
-  const matches = normalized.match(/(?<![\p{N}_])-?\d+(?:\.\d+)?(?![\p{N}_])/gu) || [];
+  // Do not reject a number merely because it is preceded by the Arabic conjunction و.
+  const matches = normalized.match(/-?\d+(?:\.\d+)?/g) || [];
   return matches.map(Number).filter(Number.isFinite);
 }
 
 function cleanTextCommand(text) {
   return String(text)
     .replace(/^\s*(?:يا صقر[،,:؛\s]*)?/u, '')
-    .replace(/^\s*(?:طبّع|طبع|وحّد|وحد|حلّل|حلل|جزّئ|جزئ|قسّم|قسم|عدد الكلمات|احسب عدد الكلمات?|استخرج الكلمات المفتاحية|استخرج الكلمات الدالة)\s*[:：-]?\s*/u, '')
+    .replace(/^\s*(?:طبّع|طبع|وحّد|وحد|حلّل|حلل|جزّئ|جزئ|قسّم|قسم|عدد الكلمات|احسب عدد الكلمات?|استخرج الكلمات المفتاحية|استخرج الكلمات الدالة|استخرج)\s*[:：-]?\s*/u, '')
     .replace(/^\s*(?:normalize|tokenize|word count|extract keywords)\s*/i, '')
     .replace(/^\s*(?:النص|الكلمات)\s*[:：-]?\s*/u, '')
     .trim();
@@ -33,8 +33,19 @@ function detectCapability(message) {
     return { id: 'data.sum', input: { numbers } };
   }
 
-  const textOperation = /(?:طبّع|طبع|وحّد\s+الحروف|وحد\s+الحروف|normalize\s+arabic)/iu.test(text);
-  if (textOperation) {
+  if (/(?:استخرج\s+الكلمات\s+(?:المفتاحية|الدالة)|extract\s+keywords)/iu.test(text)) {
+    const value = cleanTextCommand(text);
+    if (value) return { id: 'text.extract-keywords', input: { text: value } };
+  }
+
+  if (/(?:قارن\s+التشابه|احسب\s+التشابه|similarity)/iu.test(text)) {
+    const match = text.match(/(?:قارن\s+التشابه\s+بين\s+النصين|احسب\s+التشابه\s+بين\s+النصين|similarity\s+between)\s*[:：-]?\s*(.+?)\s*\|\|\s*(.+)$/iu);
+    if (match && match[1].trim() && match[2].trim()) {
+      return { id: 'text.similarity-jaccard', input: { left: match[1].trim(), right: match[2].trim() } };
+    }
+  }
+
+  if (/(?:طبّع|طبع|وحّد\s+الحروف|وحد\s+الحروف|normalize\s+arabic)/iu.test(text)) {
     const value = cleanTextCommand(text);
     if (value) return { id: 'text.normalize-arabic', input: { text: value } };
   }
