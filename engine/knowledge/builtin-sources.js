@@ -20,16 +20,6 @@ const BUILTIN_KNOWLEDGE_SOURCES = Object.freeze([
   })
 ]);
 
-function canonicalUrl(value) {
-  try {
-    const url = new URL(value);
-    url.hash = '';
-    return url.toString().replace(/\/+$/, '');
-  } catch {
-    return String(value || '').replace(/\/+$/, '');
-  }
-}
-
 async function seedBuiltinKnowledge(engine) {
   if (!engine || !engine.knowledge || typeof engine.knowledge.addSource !== 'function' ||
       typeof engine.save !== 'function') {
@@ -37,10 +27,9 @@ async function seedBuiltinKnowledge(engine) {
   }
   const results = [];
   for (const source of BUILTIN_KNOWLEDGE_SOURCES) {
-    const target = canonicalUrl(source.url);
-    const existing = [...engine.knowledge.sources.values()].find(item =>
-      item.id === source.id || canonicalUrl(item.url) === target
-    );
+    // Match by the stable built-in ID only. A crawled copy of the same URL
+    // is not a substitute for the curated source shipped with SAQR.
+    const existing = engine.knowledge.sources.get(source.id);
     if (existing) {
       const existingChunks = engine.knowledge.chunkIds && engine.knowledge.chunkIds.get(existing.id);
       if (Array.isArray(existingChunks) && existingChunks.length > 0) {
