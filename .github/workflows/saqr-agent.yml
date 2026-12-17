@@ -88,11 +88,11 @@ jobs:
           const fs = require('node:fs');
           const { execFileSync } = require('node:child_process');
           const { classifyChangedPaths } = require('./scripts/agent-policy');
-          const tracked = execFileSync('git', ['diff', '--name-only'], { encoding: 'utf8' }).trim().split('\\n').filter(Boolean);
-          const untracked = execFileSync('git', ['ls-files', '--others', '--exclude-standard'], { encoding: 'utf8' }).trim().split('\\n').filter(Boolean);
+          const tracked = execFileSync('git', ['diff', '--name-only'], { encoding: 'utf8' }).trim().split('\n').filter(Boolean);
+          const untracked = execFileSync('git', ['ls-files', '--others', '--exclude-standard'], { encoding: 'utf8' }).trim().split('\n').filter(Boolean);
           const result = classifyChangedPaths([...tracked, ...untracked]);
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'classification=' + result.classification + '\\n');
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'reasons=' + result.reasons.join('; ') + '\\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'classification=' + result.classification + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'reasons=' + result.reasons.join('; ') + '\n');
           console.log(JSON.stringify(result, null, 2));
           NODE
 
@@ -115,4 +115,5 @@ jobs:
           git add --all
           git commit -m "feat(agent): implement reviewed SAQR improvement"
           git push origin "$BRANCH_NAME"
-          gh pr create --draft --base main --head "$BRANCH_NAME" --title "SAQR agent: [$CLASSIFICATION] ${TASK_TITLE:0:55}" --body "Automated proposal from SAQR Gemini coding agent.\\n\\nTask: $TASK_TITLE\\n\\nChange policy: $CLASSIFICATION\\nPolicy notes: $POLICY_REASONS\\n\\nThe full npm test suite passed before this proposal was created. This classification is not merge authorization. Every proposal remains a draft for review; this workflow never merges or deploys."
+          BODY=$(printf '%s\\n' "Automated proposal from SAQR Gemini coding agent." "" "Task: $TASK_TITLE" "" "Change policy: $CLASSIFICATION" "Policy notes: $POLICY_REASONS" "" "The full npm test suite passed before this proposal was created. This classification is not merge authorization. Every proposal remains a draft for review; this workflow never merges or deploys.")
+          gh pr create --draft --base main --head "$BRANCH_NAME" --title "SAQR agent: [$CLASSIFICATION] ${TASK_TITLE:0:55}" --body "$BODY"
