@@ -9,6 +9,7 @@ assert.throws(() => safeChangedPath('server.js'), /path_requires_human_review/);
 assert.throws(() => safeChangedPath('.github/workflows/ci.yml'), /path_requires_human_review/);
 assert.throws(() => parseChanges('not json'), /invalid_json/);
 assert.throws(() => parseChanges(JSON.stringify({ summary: 'x', changes: [{ path: 'server.js', content: 'x' }] })), /human_review/);
+assert.throws(() => parseChanges(JSON.stringify({ summary: 'x', changes: [{ path: 'docs/a.md', content: 'x' }] }), ['engine/search/']), /task_allowlist/);
 assert.throws(() => parseChanges(JSON.stringify({ summary: 'x', changes: [{ path: 'docs/a.md', content: 'x' }, { path: 'docs/a.md', content: 'y' }] })), /duplicate/);
 assert.throws(() => parseChanges(JSON.stringify({ summary: 'x', changes: [{ path: 'docs/a.md', content: 'x'.repeat(120001) }] })), /too_large/);
 assert.throws(() => createGitHubDraftExecutor({ repository: 'attacker/repo' }), /Only the configured/);
