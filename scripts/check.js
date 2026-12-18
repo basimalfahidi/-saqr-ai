@@ -173,3 +173,17 @@ if (!html.includes('saqr_agent_workspace_v1')) throw new Error('Agent workspace 
 
 // Run the deny-by-default autonomous-agent path policy regression tests.
 require('./agent-policy.test.js');
+
+// Validate the private autonomous-engineering migration without connecting to production.
+const engineeringMigration = fs.readFileSync('supabase/migrations/20261218180000_saqr_engineering_memory.sql', 'utf8');
+for (const table of ['saqr_engineering_strategy', 'saqr_engineering_backlog', 'saqr_engineering_cycles', 'saqr_engineering_memory']) {
+  if (!engineeringMigration.includes('private.' + table)) throw new Error('Missing private engineering table: ' + table);
+  if (!engineeringMigration.includes('alter table private.' + table + ' enable row level security')) throw new Error('RLS is not enabled for ' + table);
+}
+if (!engineeringMigration.includes('revoke all on all tables in schema private from public, anon, authenticated')) throw new Error('Private engineering tables must deny browser roles');
+if (!engineeringMigration.includes('to service_role')) throw new Error('Backend service-role grant is missing');
+if (!engineeringMigration.includes('for update skip locked')) throw new Error('Task lease must be concurrency-safe');
+if (!engineeringMigration.includes("b.status = 'leased' and b.lease_expires_at < now()")) throw new Error('Expired task leases must be recoverable');
+if (!engineeringMigration.includes('foreign key (owner_user_id, task_id)') || !engineeringMigration.includes('foreign key (owner_user_id, source_cycle_id)')) throw new Error('Engineering references must be tenant-consistent');
+if (engineeringMigration.includes('grant all on all tables in schema private to authenticated')) throw new Error('Private engineering tables must never be granted to authenticated users');
+
