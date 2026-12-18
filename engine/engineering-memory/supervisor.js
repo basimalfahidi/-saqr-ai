@@ -45,8 +45,9 @@ function buildCtoSupervisorPlan({ state, verifiedEvidence = {} } = {}) {
     throw new TypeError('verified evidence must be an object');
   }
 
+  const evidence = { ...deriveStructuralEvidence(state), ...verifiedEvidence };
   const stages = STAGES.map(stage => {
-    const missing = stage.evidence.filter(key => verifiedEvidence[key] !== true);
+    const missing = stage.evidence.filter(key => evidence[key] !== true);
     return { id: stage.id, key: stage.key, title: stage.title,
       status: missing.length === 0 ? 'verified_complete' : 'incomplete',
       verified_evidence_count: stage.evidence.length - missing.length,
