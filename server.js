@@ -320,6 +320,9 @@ async function engineeringMemoryRunRoute(req, res) {
   if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
   const auth = await requireApiUser(req, res);
   if (!auth) return;
+  if (!process.env.SAQR_AGENT_OWNER_USER_ID || auth.user.id !== process.env.SAQR_AGENT_OWNER_USER_ID) {
+    return send(res, 403, { error: 'تشغيل العامل الهندسي متاح لمالك صقر المصرّح فقط' });
+  }
   if (!GEMINI_KEY || !process.env.SAQR_AGENT_GITHUB_TOKEN) {
     return send(res, 503, { error: 'منفّذ صقر يحتاج إعداد Gemini وGitHub على الخادم' });
   }
