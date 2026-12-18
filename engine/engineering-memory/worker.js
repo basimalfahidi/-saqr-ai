@@ -1,12 +1,11 @@
 'use strict';
 
-const { randomUUID } = require('node:crypto');
 const { buildEngineeringCyclePlan } = require('./orchestrator');
 
 const WORKER_ID = 'saqr-bounded-worker';
 const ALLOWED_OUTCOMES = new Set(['ready', 'blocked', 'proposed_pr']);
 
-async function runEngineeringCycle({ client, ownerUserId, executeTask, workerId = WORKER_ID, cycleKey = randomUUID(), now = () => Date.now() }) {
+async function runEngineeringCycle({ client, ownerUserId, executeTask, workerId = WORKER_ID, cycleKey, now = () => Date.now() }) {
   if (!client || typeof client.getState !== 'function' || typeof client.startCycle !== 'function' ||
       typeof client.finishCycle !== 'function' || typeof client.leaseTask !== 'function' ||
       typeof client.finishTask !== 'function') throw new TypeError('A complete engineering memory client is required');
