@@ -27,6 +27,11 @@ assert.deepEqual(deriveStructuralEvidence(foundationState), {
   versioned_strategy: true, durable_backlog: true, durable_cycle_log: true, deterministic_supervisor: true
 });
 const foundationPlan = buildCtoSupervisorPlan({ state: foundationState });
+const registeredState = { ...foundationState, roadmap_phase_register: true };
+assert.equal(deriveStructuralEvidence(registeredState).durable_phase_register, true);
+const registeredPlan = buildCtoSupervisorPlan({ state: registeredState });
+assert.equal(registeredPlan.current_stage.id, 2);
+assert.ok(registeredPlan.current_stage.missing_evidence.includes('owner_scoped_accepted_memory'));
 assert.equal(foundationPlan.current_stage.id, 1);
 assert.deepEqual(foundationPlan.current_stage.missing_evidence, ['durable_phase_register']);
 
