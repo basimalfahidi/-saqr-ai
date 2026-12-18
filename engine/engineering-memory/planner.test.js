@@ -15,12 +15,12 @@ const tasks = [
 
 const defaultPlan = planEngineeringBacklog({ backlog: tasks });
 assert.deepEqual(defaultPlan.map(x => x.id), ['medium-ready', 'high-ready', 'critical-ready', 'low-ready', 'proposed', 'blocked']);
-assert.equal(defaultPlan[0].recommendation, 'eligible_for_lease');
-assert.equal(defaultPlan[1].recommendation, 'human_review_required');
-assert.equal(defaultPlan[2].recommendation, 'human_review_required');
-assert.equal(defaultPlan[3].recommendation, 'human_review_required');
-assert.equal(defaultPlan[4].recommendation, 'review_before_ready');
-assert.equal(defaultPlan[5].recommendation, 'blocked');
+assert.equal(defaultPlan.find(x => x.id === 'low-ready').recommendation, 'eligible_for_lease');
+assert.equal(defaultPlan.find(x => x.id === 'medium-ready').recommendation, 'human_review_required');
+assert.equal(defaultPlan.find(x => x.id === 'high-ready').recommendation, 'human_review_required');
+assert.equal(defaultPlan.find(x => x.id === 'critical-ready').recommendation, 'human_review_required');
+assert.equal(defaultPlan.find(x => x.id === 'proposed').recommendation, 'review_before_ready');
+assert.equal(defaultPlan.find(x => x.id === 'blocked').recommendation, 'blocked');
 
 const mediumPolicy = planEngineeringBacklog({
   strategy: { risk_policy: { max_autonomous_risk: 'medium' } },
