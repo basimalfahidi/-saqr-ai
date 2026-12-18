@@ -6,7 +6,7 @@ const owner = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const taskId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 function state(status = 'ready') {
   return { strategy: { version: 1, risk_policy: { max_autonomous_risk: 'low' } },
-    backlog: { counts: {}, recent: [{ id: taskId, title: 'Small safe task', status, risk_level: 'low', priority_score: 90, attempt_count: 0, depends_on: [] }] },
+    backlog: { counts: {}, recent: [{ id: taskId, title: 'Small safe task', status, risk_level: 'low', priority_score: 90, attempt_count: 0, depends_on: [], allowed_paths: ['docs/engineering-lifecycle.md'] }] },
     cycles: [], memory: [{ kind: 'lesson', subject: 'Accepted', content: 'Use tests' }] };
 }
 function fakeClient(currentState = state()) {
