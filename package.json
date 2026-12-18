@@ -3,7 +3,8 @@
   "version": "3.0.1",
   "description": "SAQR-AI-1 — محرك بحث وذكاء اصطناعي مستقل قيد التطوير",
   "main": "server.js",
-  "scripts": {\n    "engineering-memory-test": "node engine/engineering-memory/client.test.js",
+  "scripts": {
+    "engineering-memory-test": "node engine/engineering-memory/client.test.js",
     "start": "node server.js",
     "check": "node scripts/check.js",
     "smoke": "node scripts/smoke.js",
