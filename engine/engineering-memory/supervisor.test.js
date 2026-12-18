@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { buildCtoSupervisorPlan, STAGES } = require('./supervisor');
+const { buildCtoSupervisorPlan, buildRoadmapGapProposals, STAGES } = require('./supervisor');
 
 const state = { strategy: { version: 1 }, backlog: { recent: [] }, cycles: [], memory: [] };
 const empty = buildCtoSupervisorPlan({ state });
@@ -11,6 +11,13 @@ assert.equal(empty.next_action, 'close_current_stage_evidence_gaps');
 assert.equal(empty.execution_enabled, false);
 assert.equal(empty.writes_performed, false);
 assert.ok(empty.current_stage.missing_evidence.includes('durable_phase_register'));
+const proposals = buildRoadmapGapProposals(empty);
+assert.equal(proposals.length, 5);
+assert.equal(proposals[0].status, 'proposed');
+assert.equal(proposals[0].auto_executable, false);
+assert.deepEqual(proposals[0].allowed_paths, []);
+assert.match(proposals[0].fingerprint, /^saqr-roadmap-cto_mandate-/);
+assert.equal(buildRoadmapGapProposals(empty, { maxProposals: 2 }).length, 2);
 
 const stageOneEvidence = Object.fromEntries(STAGES[0].evidence.map(key => [key, true]));
 const stageOne = buildCtoSupervisorPlan({ state, verifiedEvidence: stageOneEvidence });
@@ -23,8 +30,11 @@ const complete = buildCtoSupervisorPlan({ state, verifiedEvidence: allEvidence }
 assert.equal(complete.completed_stage_count, 8);
 assert.equal(complete.current_stage, null);
 assert.equal(complete.next_action, 'continue_quality_monitoring');
+assert.deepEqual(buildRoadmapGapProposals(complete), []);
 
 assert.throws(() => buildCtoSupervisorPlan({ state: null }), /state is required/);
 assert.throws(() => buildCtoSupervisorPlan({ state, verifiedEvidence: [] }), /must be an object/);
 assert.throws(() => buildCtoSupervisorPlan({ state: { backlog: {}, cycles: [], memory: [] } }), /incomplete/);
+assert.throws(() => buildRoadmapGapProposals({ stages: [] }), /valid CTO supervisor plan/);
+assert.throws(() => buildRoadmapGapProposals(empty, { maxProposals: 21 }), /maxProposals/);
 console.log('CTO supervisor tests passed');
