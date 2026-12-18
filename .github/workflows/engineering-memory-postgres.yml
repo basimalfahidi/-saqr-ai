@@ -54,4 +54,5 @@ jobs:
       - name: Apply migration and verify database safeguards
         env:
           DATABASE_URL: postgresql://postgres:saqr-local-only@localhost:5432/saqr_migration_test
+          SAQR_DISPOSABLE_DATABASE: "1"
         run: bash scripts/test-engineering-memory-postgres.sh
