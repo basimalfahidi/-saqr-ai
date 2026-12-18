@@ -32,14 +32,14 @@ declare
  result jsonb;
 begin
  insert into auth.users(id) values(a),(b) on conflict do nothing;
- insert into private.saqr_engineering_backlog(owner_user_id,fingerprint,title,status,depends_on)
- values(a,'write-api-ready-task-0001','Ready A','ready','[]'::jsonb) returning id into task_a;
- insert into private.saqr_engineering_backlog(owner_user_id,fingerprint,title,status,depends_on)
- values(a,'write-api-blocked-task-01','Blocked A','ready','["not-complete"]'::jsonb) returning id into blocked_task;
- insert into private.saqr_engineering_backlog(owner_user_id,fingerprint,title,status,attempt_count,lease_owner,lease_expires_at)
- values(a,'write-api-exhausted-task-01','Exhausted A','leased',5,'old-worker',now()-interval '1 minute');
- insert into private.saqr_engineering_backlog(owner_user_id,fingerprint,title,status,depends_on)
- values(b,'write-api-owner-b-task-1','Owner B','ready','[]'::jsonb) returning id into task_b;
+ insert into private.saqr_engineering_backlog(id,owner_user_id,fingerprint,title,status,depends_on)
+ values('cccccccc-cccc-4ccc-8ccc-cccccccccccc',a,'write-api-ready-task-0001','Ready A','ready','[]'::jsonb) returning id into task_a;
+ insert into private.saqr_engineering_backlog(id,owner_user_id,fingerprint,title,status,depends_on)
+ values('dddddddd-dddd-4ddd-8ddd-dddddddddddd',a,'write-api-blocked-task-01','Blocked A','ready','["not-complete"]'::jsonb) returning id into blocked_task;
+ insert into private.saqr_engineering_backlog(id,owner_user_id,fingerprint,title,status,attempt_count,lease_owner,lease_expires_at)
+ values('ffffffff-ffff-4fff-8fff-ffffffffffff',a,'write-api-exhausted-task-01','Exhausted A','leased',5,'old-worker',now()-interval '1 minute');
+ insert into private.saqr_engineering_backlog(id,owner_user_id,fingerprint,title,status,depends_on)
+ values('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',b,'write-api-owner-b-task-1','Owner B','ready','[]'::jsonb) returning id into task_b;
 
  if has_function_privilege('anon','public.saqr_engineering_start_cycle(uuid,text,text,uuid,text)','EXECUTE')
  or has_function_privilege('authenticated','public.saqr_engineering_start_cycle(uuid,text,text,uuid,text)','EXECUTE')
@@ -80,20 +80,41 @@ begin
  if not exists (select 1 from jsonb_array_elements(state->'backlog'->'recent') item where item->>'id'='ffffffff-ffff-4fff-8fff-ffffffffffff' and item->>'status'='blocked' and item->>'last_error_code'='max_attempts_exceeded') then raise exception 'Exhausted lease was not moved to human-review blocked state'; end if;
  if public.saqr_engineering_lease_specific_task(a,task_b,'saqr-worker',120) is not null then raise exception 'Cross-owner task was leased'; end if;
  if public.saqr_engineering_finish_task(b,task_a,'saqr-worker','proposed_pr',null) is not null then raise exception 'Cross-owner task completion succeeded'; end if;
- update private.saqr_engineering_backlog set lease_expires_at=now()-interval '1 second' where owner_user_id=a and id=task_a;
- if public.saqr_engineering_finish_task(a,task_a,'saqr-worker','proposed_pr',null) is not null then raise exception 'Expired worker lease must not complete a task'; end if;
- leased:=public.saqr_engineering_lease_specific_task(a,task_a,'saqr-worker-retry',120);
- if leased->>'lease_owner'<>'saqr-worker-retry' or (leased->>'attempt_count')::integer<>2 then raise exception 'Expired lease was not recovered with incremented attempt count'; end if;
- finished_task:=public.saqr_engineering_finish_task(a,task_a,'saqr-worker-retry','proposed_pr',null);
- if finished_task->>'status'<>'proposed_pr' or finished_task->>'lease_owner' is not null then raise exception 'Task completion did not release lease'; end if;
- if public.saqr_engineering_finish_task(a,task_a,'saqr-worker-retry','proposed_pr',null)->>'status'<>'proposed_pr' then raise exception 'Task completion retry was not idempotent'; end if;
  finished_cycle:=public.saqr_engineering_finish_cycle(a,cycle_id,'succeeded','Draft PR prepared','["engine/example.js"]'::jsonb,'{"tests":"passed"}'::jsonb,'https://github.com/example/repo/pull/1',null,null,1200);
  if finished_cycle->>'status'<>'succeeded' then raise exception 'Cycle finish failed'; end if;
  if public.saqr_engineering_finish_cycle(a,cycle_id,'succeeded','retry')->>'status'<>'succeeded' then raise exception 'Cycle finish retry was not idempotent'; end if;
  proposal:=public.saqr_engineering_propose_memory(a,'lesson','Lease safety','Only accept memories after review',cycle_id,null,0.8,'["security"]'::jsonb);
  if proposal->>'review_status'<>'proposed' then raise exception 'Memory proposal was auto-accepted'; end if;
  raise notice 'PASS: idempotent cycles, dependency-safe leases, owner isolation, task completion, cycle result, proposed-only memory';
-end $$;
+end $;
+reset role;
+update private.saqr_engineering_backlog set lease_expires_at=now()-interval '1 second'
+ where owner_user_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+   and id='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+set role service_role;
+do $
+declare
+ a uuid:='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+ task_a uuid:='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+ leased jsonb;
+ finished_task jsonb;
+begin
+ if public.saqr_engineering_finish_task(a,task_a,'saqr-worker','proposed_pr',null) is not null then
+   raise exception 'Expired worker lease must not complete a task';
+ end if;
+ leased:=public.saqr_engineering_lease_specific_task(a,task_a,'saqr-worker-retry',120);
+ if leased->>'lease_owner'<>'saqr-worker-retry' or (leased->>'attempt_count')::integer<>2 then
+   raise exception 'Expired lease was not recovered with incremented attempt count';
+ end if;
+ finished_task:=public.saqr_engineering_finish_task(a,task_a,'saqr-worker-retry','proposed_pr',null);
+ if finished_task->>'status'<>'proposed_pr' or finished_task->>'lease_owner' is not null then
+   raise exception 'Task completion did not release lease';
+ end if;
+ if public.saqr_engineering_finish_task(a,task_a,'saqr-worker-retry','proposed_pr',null)->>'status'<>'proposed_pr' then
+   raise exception 'Task completion retry was not idempotent';
+ end if;
+ raise notice 'PASS: expired lease recovery, stale worker rejection, and idempotent completion';
+end $;
 reset role;
 SQL
 echo "PASS: engineering write API PostgreSQL tests completed."
