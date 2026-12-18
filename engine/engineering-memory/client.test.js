@@ -1,0 +1,21 @@
+'use strict';
+const assert = require('node:assert/strict');
+const { EngineeringMemoryClient } = require('./client');
+const owner = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+(async () => {
+ let request;
+ const client = new EngineeringMemoryClient({ url:'https://example.supabase.co/', serviceRoleKey:'server-only-test-secret', fetchImpl:async (url,options)=>{ request={url,options}; return {ok:true,json:async()=>({strategy:null,backlog:{counts:{},recent:[]},cycles:[],memory:[]})}; }});
+ const state=await client.getState(owner);
+ assert.deepEqual(state.cycles,[]);
+ assert.equal(request.url,'https://example.supabase.co/rest/v1/rpc/saqr_engineering_get_state');
+ assert.equal(request.options.method,'POST');
+ assert.equal(request.options.headers.apikey,'server-only-test-secret');
+ assert.deepEqual(JSON.parse(request.options.body),{p_owner_user_id:owner});
+ await assert.rejects(()=>client.getState('not-a-uuid'),e=>e.code==='invalid_owner');
+ await assert.rejects(()=>new EngineeringMemoryClient({url:'https://example.supabase.co'}).getState(owner),e=>e.code==='not_configured');
+ const denied=new EngineeringMemoryClient({url:'https://example.supabase.co',serviceRoleKey:'x',fetchImpl:async()=>({ok:false,status:403})});
+ await assert.rejects(()=>denied.getState(owner),/403/);
+ const malformed=new EngineeringMemoryClient({url:'https://example.supabase.co',serviceRoleKey:'x',fetchImpl:async()=>({ok:true,json:async()=>({cycles:'invalid'})})});
+ await assert.rejects(()=>malformed.getState(owner),/invalid state payload/);
+ console.log('Engineering memory client tests passed');
+})().catch(e=>{console.error(e);process.exitCode=1;});
