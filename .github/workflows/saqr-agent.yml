@@ -36,10 +36,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          COUNT=$(gh pr list --state open --base main --json title --jq '[.[] | select(.title | startswith("SAQR agent:"))] | length')
+          COUNT=$(gh pr list --state open --base main --json number,title --jq '[.[] | select(.number != 85 and (.title | startswith("SAQR agent:")))] | length')
           if [ "$COUNT" -gt 0 ]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
-            echo "A SAQR agent proposal is already awaiting review; this cycle will not create another."
+            echo "An SAQR agent proposal is already awaiting review; this cycle will wait to avoid duplicate proposals."
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
@@ -79,12 +79,35 @@ jobs:
           git diff --check
           git status --short
 
+      - name: Classify changed paths
+        if: steps.guard.outputs.skip != 'true'
+        id: policy
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const { execFileSync } = require('node:child_process');
+          const { classifyChangedPaths } = require('./scripts/agent-policy');
+          const tracked = execFileSync('git', ['diff', '--name-only'], { encoding: 'utf8' }).trim().split('\n').filter(Boolean);
+          const untracked = execFileSync('git', ['ls-files', '--others', '--exclude-standard'], { encoding: 'utf8' }).trim().split('\n').filter(Boolean);
+          const result = classifyChangedPaths([...tracked, ...untracked]);
+          console.log(JSON.stringify(result, null, 2));
+          if (!result.eligible) {
+            console.error('Policy rejected this patch; no commit, push, or pull request will be created.');
+            process.exit(1);
+          }
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'classification=' + result.classification + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'reasons=' + result.reasons.join('; ') + '\n');
+          NODE
+
       - name: Commit and open review pull request
         if: steps.guard.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           BRANCH_NAME: ${{ steps.branch.outputs.name }}
           TASK_TITLE: ${{ inputs.task || '30-minute autonomous improvement cycle' }}
+          CLASSIFICATION: ${{ steps.policy.outputs.classification }}
+          POLICY_REASONS: ${{ steps.policy.outputs.reasons }}
         shell: bash
         run: |
           if [ -z "$(git status --porcelain)" ]; then
@@ -96,4 +119,5 @@ jobs:
           git add --all
           git commit -m "feat(agent): implement reviewed SAQR improvement"
           git push origin "$BRANCH_NAME"
-          gh pr create --base main --head "$BRANCH_NAME" --title "SAQR agent: ${TASK_TITLE:0:70}" --body "Automated proposal from SAQR Gemini coding agent.\n\nTask: $TASK_TITLE\n\nFull npm test suite passed before this proposal was created. Review the diff before merging. This workflow never merges or deploys."
+          BODY=$(printf '%s\n' "Automated proposal from SAQR Gemini coding agent." "" "Task: $TASK_TITLE" "" "Change policy: $CLASSIFICATION" "Policy notes: $POLICY_REASONS" "" "The full npm test suite passed before this proposal was created. This classification is not merge authorization. Every proposal remains a draft for review; this workflow never merges or deploys.")
+          gh pr create --draft --base main --head "$BRANCH_NAME" --title "SAQR agent: [$CLASSIFICATION] ${TASK_TITLE:0:55}" --body "$BODY"
