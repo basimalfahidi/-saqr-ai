@@ -11,7 +11,7 @@ The migration does not alter or copy from `public.conversations`, `public.messag
 ## Access model
 - The private schema is not intended for browser exposure.
 - RLS is enabled on all four tables and no policies are granted to `anon` or `authenticated`. Privilege revocation is scoped only to these four new tables; existing objects in a shared `private` schema are not modified.
-- Table privileges and the lease function are granted only to Supabase `service_role`.
+- Table privileges are granted only to Supabase `service_role`. The public PostgREST wrapper is executable only by `service_role`; the private implementation function is not directly granted to it, and the migration does not broaden `USAGE` on the shared `private` schema.
 - The service-role key must remain server-only and must never be added to GitHub Actions runner secrets or browser code.
 - The agent runner currently has no database access; this migration alone does not add one.
 
@@ -20,7 +20,8 @@ The migration does not alter or copy from `public.conversations`, `public.messag
 - A unique owner/cycle key makes cycle creation idempotent.
 - The lease function uses `FOR UPDATE SKIP LOCKED` to avoid two workers claiming the same ready task.
 - Lease duration is clamped between 60 and 3600 seconds.
-- Lease metadata is all-or-nothing: both owner and expiry exist only while status is `leased`.
+- Lease metadata is all-or-nothing: both owner and expiry exist only while status is `leased`; non-null worker IDs must also be non-blank.
+- The lease function ignores calls with a null owner or blank worker ID, and trims worker IDs before storing them.
 - JSON shape, risk/status enums, score bounds, and text sizes are constrained by the database.
 
 ## Required review before production
