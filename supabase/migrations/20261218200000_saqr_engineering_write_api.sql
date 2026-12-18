@@ -187,7 +187,7 @@ begin
      or p_status not in ('succeeded','no_op','failed','blocked','timed_out')
      or coalesce(length(p_result_summary),0) > 8000
      or jsonb_typeof(coalesce(p_changed_paths,'[]'::jsonb)) <> 'array'
-     or case when jsonb_typeof(coalesce(p_changed_paths,'[]'::jsonb)) = 'array' then jsonb_array_length(coalesce(p_changed_paths,'[]'::jsonb)) > 50 else true end
+     or jsonb_array_length(case when jsonb_typeof(coalesce(p_changed_paths,'[]'::jsonb))='array' then coalesce(p_changed_paths,'[]'::jsonb) else '[]'::jsonb end) > 50
      or exists (select 1 from jsonb_array_elements(case when jsonb_typeof(coalesce(p_changed_paths,'[]'::jsonb))='array' then coalesce(p_changed_paths,'[]'::jsonb) else '[]'::jsonb end) item(value) where jsonb_typeof(item.value)<>'string' or length(item.value #>> '{}')>300)
      or jsonb_typeof(coalesce(p_test_evidence,'{}'::jsonb)) <> 'object'
      or octet_length(coalesce(p_test_evidence,'{}'::jsonb)::text) > 16000
@@ -251,7 +251,7 @@ begin
      or (p_source_pr_url is not null and length(p_source_pr_url) > 2048)
      or p_confidence is null or p_confidence < 0 or p_confidence > 1
      or jsonb_typeof(coalesce(p_tags,'[]'::jsonb)) <> 'array'
-     or case when jsonb_typeof(coalesce(p_tags,'[]'::jsonb)) = 'array' then jsonb_array_length(coalesce(p_tags,'[]'::jsonb)) > 20 else true end
+     or jsonb_array_length(case when jsonb_typeof(coalesce(p_tags,'[]'::jsonb))='array' then coalesce(p_tags,'[]'::jsonb) else '[]'::jsonb end) > 20
      or exists (select 1 from jsonb_array_elements(case when jsonb_typeof(coalesce(p_tags,'[]'::jsonb))='array' then coalesce(p_tags,'[]'::jsonb) else '[]'::jsonb end) item(value) where jsonb_typeof(item.value)<>'string' or length(item.value #>> '{}')>80) then
     raise exception 'invalid_memory_proposal' using errcode = '22023';
   end if;
