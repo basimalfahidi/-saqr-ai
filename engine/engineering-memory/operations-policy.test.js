@@ -1,0 +1,10 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {evaluateOperationsPermit}=require('./operations-policy');
+assert.equal(evaluateOperationsPermit({}).permitted,false);
+const verified=Object.fromEntries([1,2,3,4,5,6].map(n=>[n,true]));
+assert.equal(evaluateOperationsPermit({enabled:true,verifiedStages:verified,activeCycles:0,failureStreak:0,spendToday:1,dailyBudget:10,now:1000}).permitted,true);
+assert.equal(evaluateOperationsPermit({enabled:true,verifiedStages:verified,activeCycles:1,failureStreak:0,spendToday:1,dailyBudget:10,now:1000}).permitted,false);
+assert.equal(evaluateOperationsPermit({enabled:true,verifiedStages:verified,activeCycles:0,failureStreak:3,spendToday:1,dailyBudget:10,now:1000}).permitted,false);
+assert.equal(evaluateOperationsPermit({enabled:true,verifiedStages:verified,activeCycles:0,failureStreak:0,spendToday:10,dailyBudget:10,now:1000}).permitted,false);
+console.log('Operations policy tests passed.');

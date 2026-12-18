@@ -8,7 +8,7 @@
     "start": "node server.js",
     "check": "node scripts/check.js",
     "smoke": "node scripts/smoke.js",
-    "test": "npm run engineering-memory-supervisor-test && npm run engineering-memory-learning-test && npm run engineering-memory-planner-test && npm run engineering-memory-orchestrator-test && npm run engineering-memory-worker-test && npm run engineering-memory-readiness-test && npm run engineering-memory-executor-test && npm run engineering-memory-test && npm run check && npm run provider-test && npm run provider-errors-test && npm run security-test && npm run quota-test && npm run ui-smoke && npm run agent-test && npm run intelligence-test && npm run presentation-test && npm run search-engine-test && npm run engine-x-test && npm run engine-x-chat-test && npm run knowledge-test && npm run knowledge-store-test && npm run supabase-snapshot-test && npm run source-relevance-test && npm run knowledge-evidence-test && npm run crawler-policy-test && npm run storage-test && npm run workspace-limits-test && npm run runtime-integration-test && npm run smoke && npm run builtin-knowledge-test",
+    "test": "npm run engineering-memory-specialists-test && npm run engineering-memory-self-improvement-test && npm run engineering-memory-verifier-test && npm run engineering-memory-operations-test && npm run engineering-memory-release-test && npm run engineering-memory-product-evaluations-test && npm run engineering-memory-supervisor-test && npm run engineering-memory-learning-test && npm run engineering-memory-planner-test && npm run engineering-memory-orchestrator-test && npm run engineering-memory-worker-test && npm run engineering-memory-readiness-test && npm run engineering-memory-executor-test && npm run engineering-memory-test && npm run check && npm run provider-test && npm run provider-errors-test && npm run security-test && npm run quota-test && npm run ui-smoke && npm run agent-test && npm run intelligence-test && npm run presentation-test && npm run search-engine-test && npm run engine-x-test && npm run engine-x-chat-test && npm run knowledge-test && npm run knowledge-store-test && npm run supabase-snapshot-test && npm run source-relevance-test && npm run knowledge-evidence-test && npm run crawler-policy-test && npm run storage-test && npm run workspace-limits-test && npm run runtime-integration-test && npm run smoke && npm run builtin-knowledge-test",
     "ui-smoke": "node scripts/ui-smoke.js",
     "agent-test": "node scripts/agent.test.js",
     "intelligence-test": "node scripts/intelligence.test.js",
@@ -42,7 +42,13 @@
     "engineering-memory-readiness-test": "node engine/engineering-memory/readiness.test.js",
     "engineering-memory-executor-test": "node engine/engineering-memory/github-draft-executor.test.js",
     "engineering-memory-supervisor-test": "node engine/engineering-memory/supervisor.test.js",
-    "engineering-memory-learning-test": "node engine/engineering-memory/learning.test.js"
+    "engineering-memory-learning-test": "node engine/engineering-memory/learning.test.js",
+    "engineering-memory-specialists-test": "node engine/engineering-memory/specialists.test.js",
+    "engineering-memory-self-improvement-test": "node engine/engineering-memory/self-improvement.test.js",
+    "engineering-memory-verifier-test": "node engine/engineering-memory/independent-verifier.test.js",
+    "engineering-memory-operations-test": "node engine/engineering-memory/operations-policy.test.js",
+    "engineering-memory-release-test": "node engine/engineering-memory/release-controller.test.js",
+    "engineering-memory-product-evaluations-test": "node engine/engineering-memory/product-evaluations.test.js"
   },
   "engines": {
     "node": ">=22 <23"

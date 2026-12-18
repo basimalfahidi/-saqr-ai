@@ -6,7 +6,7 @@ const owner = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const taskId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 function state(status = 'ready') {
   return { strategy: { version: 1, risk_policy: { max_autonomous_risk: 'low' } },
-    backlog: { counts: {}, recent: [{ id: taskId, title: 'Small safe task', status, risk_level: 'low', priority_score: 90, attempt_count: 0, depends_on: [] }] },
+    backlog: { counts: {}, recent: [{ id: taskId, title: 'Small safe task', status, risk_level: 'low', priority_score: 90, attempt_count: 0, depends_on: [], allowed_paths: ['docs/engineering-lifecycle.md'] }] },
     cycles: [], memory: [{ kind: 'lesson', subject: 'Accepted', content: 'Use tests' }] };
 }
 function fakeClient(currentState = state()) {
@@ -14,7 +14,7 @@ function fakeClient(currentState = state()) {
   return { calls,
     async getState(id) { calls.push(['getState', id]); return currentState; },
     async startCycle(id, input) { calls.push(['startCycle', input]); return { cycle: { id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc' } }; },
-    async leaseTask(id, input) { calls.push(['leaseTask', input]); return { id: taskId, status: 'leased', lease_owner: input.workerId }; },
+    async leaseTask(id, input) { calls.push(['leaseTask', input]); return { id: taskId, title: 'Small safe task', risk_level: 'low', allowed_paths: ['docs/engineering-lifecycle.md'], status: 'leased', lease_owner: input.workerId }; },
     async finishTask(id, input) { calls.push(['finishTask', input]); return {}; },
     async finishCycle(id, input) { calls.push(['finishCycle', input]); return {}; },
     async proposeMemory(id, input) { calls.push(['proposeMemory', input]); return { ok: true }; }
@@ -29,6 +29,8 @@ function fakeClient(currentState = state()) {
   assert.equal(executionInput.acceptedMemory.length, 1);
   assert.equal(executionInput.limits.noMerge, true);
   assert.equal(executionInput.limits.noDeploy, true);
+  assert.equal(executionInput.specialist.role, 'product_planning');
+  assert.equal(executionInput.specialist.executable, true);
   assert.equal(client.calls.find(x => x[0] === 'finishTask')[1].nextStatus, 'proposed_pr');
   assert.equal(client.calls.find(x => x[0] === 'finishCycle')[1].status, 'succeeded');
   assert.equal(result.learningStatus, 'proposed');

@@ -2,6 +2,7 @@
 
 const { buildEngineeringCyclePlan } = require('./orchestrator');
 const { buildCycleLearningProposal } = require('./learning');
+const { buildSpecialistAssignment } = require('./specialists');
 
 const WORKER_ID = 'saqr-bounded-worker';
 const ALLOWED_OUTCOMES = new Set(['ready', 'blocked', 'proposed_pr']);
@@ -50,8 +51,15 @@ async function runEngineeringCycle({ client, ownerUserId, executeTask, workerId 
   }
 
   try {
+    const specialist = buildSpecialistAssignment(leased);
+    if (!specialist.executable) {
+      await client.finishTask(ownerUserId, { taskId: selected.id, workerId, nextStatus: 'blocked', errorCode: 'specialist_scope_not_executable' });
+      await client.finishCycle(ownerUserId, { cycleId: cycle.id, status: 'blocked', resultSummary: 'Task requires owner review or a narrower specialist path scope.', durationMs: Math.max(0, now() - startedAt) });
+      return { status: 'blocked', cycleId: cycle.id, taskId: selected.id, reason: 'specialist_scope_not_executable', specialist };
+    }
     const execution = await executeTask({
       task: leased,
+      specialist,
       strategy: state.strategy || null,
       acceptedMemory: state.memory,
       cycleId: cycle.id,

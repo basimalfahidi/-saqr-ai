@@ -1,0 +1,12 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {buildCapabilityInventory,buildImprovementProposals,CAPABILITIES}=require('./self-improvement');
+const inv=buildCapabilityInventory({verified:{arabic_quality:true,search_relevance:false},baselines:{arabic_quality:91}});
+assert.equal(inv.length,CAPABILITIES.length);
+assert.equal(inv[0].status,'measured');
+assert.equal(inv[1].status,'gap');
+const proposals=buildImprovementProposals(inv);
+assert.ok(proposals.length>0);
+assert.ok(proposals.every(p=>p.status==='proposed'&&p.auto_executable===false));
+assert.equal(proposals[0].target.includes('لا يفترض'),true);
+console.log('Self-improvement inventory tests passed.');
