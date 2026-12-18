@@ -20,6 +20,7 @@ The migration does not alter or copy from `public.conversations`, `public.messag
 - A unique owner/cycle key makes cycle creation idempotent.
 - The lease function uses `FOR UPDATE SKIP LOCKED` to avoid two workers claiming the same ready task.
 - Lease duration is clamped between 60 and 3600 seconds.
+- Lease metadata is all-or-nothing: both owner and expiry exist only while status is `leased`.
 - JSON shape, risk/status enums, score bounds, and text sizes are constrained by the database.
 
 ## Required review before production
