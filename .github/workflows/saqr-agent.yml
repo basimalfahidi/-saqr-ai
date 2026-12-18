@@ -36,10 +36,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          COUNT=$(gh pr list --state open --base main --json title,createdAt --jq '[.[] | select((.title | startswith("SAQR agent:")) and ((.createdAt | fromdateiso8601) > (now - 86400)))] | length')
+          COUNT=$(gh pr list --state open --base main --json number,title --jq '[.[] | select(.number != 85 and (.title | startswith("SAQR agent:")))] | length')
           if [ "$COUNT" -gt 0 ]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
-            echo "A recent SAQR agent proposal is awaiting review; this cycle will wait to avoid duplicate proposals."
+            echo "An SAQR agent proposal is already awaiting review; this cycle will wait to avoid duplicate proposals."
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
