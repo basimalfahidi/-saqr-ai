@@ -32,6 +32,7 @@ function deriveStructuralEvidence(state) {
     evidence.durable_backlog = true;
   }
   if (state && Array.isArray(state.cycles)) evidence.durable_cycle_log = true;
+  if (state && state.roadmap_phase_register === true) evidence.durable_phase_register = true;
   evidence.deterministic_supervisor = true;
   return evidence;
 }

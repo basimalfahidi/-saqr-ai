@@ -14,7 +14,7 @@ class EngineeringMemoryClient {
   }
   async rpc(name, payload) {
     if (!this.url || !this.serviceRoleKey) { const e = new Error('Engineering memory backend is not configured'); e.code = 'not_configured'; throw e; }
-    const allowed = new Set(['saqr_engineering_get_state','saqr_engineering_start_cycle','saqr_engineering_lease_specific_task','saqr_engineering_finish_task','saqr_engineering_finish_cycle','saqr_engineering_propose_memory']);
+    const allowed = new Set(['saqr_engineering_get_state','saqr_engineering_start_cycle','saqr_engineering_lease_specific_task','saqr_engineering_finish_task','saqr_engineering_finish_cycle','saqr_engineering_propose_memory','saqr_engineering_record_roadmap_evidence']);
     if (!allowed.has(name)) throw new Error('Unsupported engineering memory operation');
     const response = await this.fetchImpl(this.url + '/rest/v1/rpc/' + name, {
       method: 'POST',
@@ -50,6 +50,22 @@ class EngineeringMemoryClient {
     requireOwner(ownerUserId);
     if(!UUID.test(String(cycleId||''))||!CYCLE_STATUSES.has(status)||typeof resultSummary!=='string'||resultSummary.length>8000||!Array.isArray(changedPaths)||changedPaths.length>50||changedPaths.some(p=>typeof p!=='string'||p.length>300)||!testEvidence||typeof testEvidence!=='object'||Array.isArray(testEvidence)||Buffer.byteLength(JSON.stringify(testEvidence))>16000||(prUrl!==null&&(typeof prUrl!=='string'||prUrl.length>2048))||(commitSha!==null&&(typeof commitSha!=='string'||commitSha.length>80))||(failureCode!==null&&(typeof failureCode!=='string'||failureCode.length>120))||(durationMs!==null&&(!Number.isSafeInteger(durationMs)||durationMs<0))) throw new TypeError('Invalid engineering cycle result');
     return this.rpc('saqr_engineering_finish_cycle',{p_owner_user_id:ownerUserId,p_cycle_id:cycleId,p_status:status,p_result_summary:resultSummary,p_changed_paths:changedPaths,p_test_evidence:testEvidence,p_pr_url:prUrl,p_commit_sha:commitSha,p_failure_code:failureCode,p_duration_ms:durationMs});
+  }
+  async recordRoadmapEvidence(ownerUserId,{stageKey,evidenceKey,status='proposed',sourceKind=null,sourceRef=null,evidence={},verifiedBy=null}) {
+    requireOwner(ownerUserId);
+    const stages = new Set(['cto_mandate','engineering_memory','specialist_team','self_improvement','autonomous_operations','independent_verification','release_autonomy','continuous_evolution']);
+    const statuses = new Set(['proposed','verified','rejected']);
+    const sourceKinds = new Set(['owner_approval','github_check','runtime_probe','security_review','deployment_health','independent_review']);
+    if(!stages.has(stageKey)||typeof evidenceKey!=='string'||!evidenceKey.trim()||evidenceKey.length>80||!statuses.has(status)
+      ||(sourceKind!==null&&!sourceKinds.has(sourceKind))
+      ||(sourceRef!==null&&(typeof sourceRef!=='string'||sourceRef.length>2048))
+      ||!evidence||typeof evidence!=='object'||Array.isArray(evidence)||Buffer.byteLength(JSON.stringify(evidence))>16000
+      ||(verifiedBy!==null&&(typeof verifiedBy!=='string'||verifiedBy.length>120))
+      ||(status==='verified'&&(!sourceKind||!sourceRef||!verifiedBy))) throw new TypeError('Invalid roadmap evidence input');
+    return this.rpc('saqr_engineering_record_roadmap_evidence',{
+      p_owner_user_id:ownerUserId,p_stage_key:stageKey,p_evidence_key:evidenceKey,p_status:status,
+      p_source_kind:sourceKind,p_source_ref:sourceRef,p_evidence:evidence,p_verified_by:verifiedBy
+    });
   }
   async proposeMemory(ownerUserId,{kind,subject,content,sourceCycleId=null,sourcePrUrl=null,confidence=0.5,tags=[]}) {
     requireOwner(ownerUserId);
