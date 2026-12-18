@@ -294,10 +294,10 @@ async function engineeringMemoryStateRoute(req, res) {
 }
 
 async function engineeringMemoryPlanRoute(req, res) {
-  if (req.method !== 'GET') return send(res, 405, { error: 'طريقة الطلب غير مدعومة' });
-  if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
   const auth = await requireApiUser(req, res);
   if (!auth) return;
+  if (req.method !== 'GET') return send(res, 405, { error: 'طريقة الطلب غير مدعومة' });
+  if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
   try {
     const state = await engineeringMemoryClient.getState(auth.user.id);
     return send(res, 200, { ok: true, plan: buildEngineeringCyclePlan(state) });
