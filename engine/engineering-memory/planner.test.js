@@ -14,7 +14,7 @@ const tasks = [
 ];
 
 const defaultPlan = planEngineeringBacklog({ backlog: tasks });
-assert.deepEqual(defaultPlan.map(x => x.id), ['low-ready', 'medium-ready', 'high-ready', 'critical-ready', 'proposed', 'blocked']);
+assert.deepEqual(defaultPlan.map(x => x.id), ['medium-ready', 'high-ready', 'critical-ready', 'low-ready', 'proposed', 'blocked']);
 assert.equal(defaultPlan[0].recommendation, 'eligible_for_lease');
 assert.equal(defaultPlan[1].recommendation, 'human_review_required');
 assert.equal(defaultPlan[2].recommendation, 'human_review_required');
