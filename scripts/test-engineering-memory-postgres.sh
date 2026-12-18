@@ -91,6 +91,11 @@ begin
           where n.nspname='private' and c.relname='saqr_engineering_roadmap_evidence') then
     raise exception 'RLS is not enabled on roadmap evidence';
   end if;
+  if not has_table_privilege('service_role','private.saqr_engineering_roadmap_evidence','SELECT') then
+    raise exception 'service_role is missing roadmap evidence table access';
+  end if;
+  select count(*) into policies from pg_policies where schemaname='private' and tablename='saqr_engineering_roadmap_evidence';
+  if policies <> 0 then raise exception 'Unexpected RLS policy on roadmap evidence'; end if;
   if has_table_privilege('anon','private.saqr_engineering_roadmap_evidence','SELECT')
      or has_table_privilege('authenticated','private.saqr_engineering_roadmap_evidence','SELECT') then
     raise exception 'Browser role has roadmap evidence access';
