@@ -25,9 +25,9 @@ do $$
 declare
  a uuid:='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
  b uuid:='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
- task_a uuid;
- task_b uuid;
- blocked_task uuid;
+ task_a uuid:='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+ task_b uuid:='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+ blocked_task uuid:='dddddddd-dddd-4ddd-8ddd-dddddddddddd';
  cycle_id uuid;
  result jsonb;
 begin
@@ -55,9 +55,9 @@ do $$
 declare
  a uuid:='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
  b uuid:='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
- task_a uuid;
- task_b uuid;
- blocked_task uuid;
+ task_a uuid:='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+ task_b uuid:='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+ blocked_task uuid:='dddddddd-dddd-4ddd-8ddd-dddddddddddd';
  started jsonb;
  duplicate_start jsonb;
  leased jsonb;
@@ -65,10 +65,8 @@ declare
  finished_cycle jsonb;
  proposal jsonb;
  cycle_id uuid;
+ state jsonb;
 begin
- select id into task_a from private.saqr_engineering_backlog where owner_user_id=a and fingerprint='write-api-ready-task-0001';
- select id into blocked_task from private.saqr_engineering_backlog where owner_user_id=a and fingerprint='write-api-blocked-task-01';
- select id into task_b from private.saqr_engineering_backlog where owner_user_id=b and fingerprint='write-api-owner-b-task-1';
  started:=public.saqr_engineering_start_cycle(a,'cycle-idempotency-00001','execute',task_a,'bounded task');
  duplicate_start:=public.saqr_engineering_start_cycle(a,'cycle-idempotency-00001','execute',task_a,'bounded task');
  cycle_id:=(started->'cycle'->>'id')::uuid;
@@ -77,8 +75,9 @@ begin
  leased:=public.saqr_engineering_lease_specific_task(a,task_a,'saqr-worker',120);
  if leased->>'id'<>task_a::text or leased->>'status'<>'leased' or leased->>'lease_owner'<>'saqr-worker' then raise exception 'Specific task lease failed'; end if;
  if public.saqr_engineering_lease_specific_task(a,blocked_task,'saqr-worker',120) is not null then raise exception 'Task with unresolved dependency was leased'; end if;
- if public.saqr_engineering_lease_specific_task(a,(select id from private.saqr_engineering_backlog where owner_user_id=a and fingerprint='write-api-exhausted-task-01'),'saqr-worker',120) is not null then raise exception 'Exhausted task was re-leased'; end if;
- if (select status from private.saqr_engineering_backlog where owner_user_id=a and fingerprint='write-api-exhausted-task-01')<>'blocked' then raise exception 'Exhausted lease was not moved to human-review blocked state'; end if;
+ if public.saqr_engineering_lease_specific_task(a,'ffffffff-ffff-4fff-8fff-ffffffffffff','saqr-worker',120) is not null then raise exception 'Exhausted task was re-leased'; end if;
+ state:=public.saqr_engineering_get_state(a);
+ if not exists (select 1 from jsonb_array_elements(state->'backlog'->'recent') item where item->>'id'='ffffffff-ffff-4fff-8fff-ffffffffffff' and item->>'status'='blocked' and item->>'last_error_code'='max_attempts_exceeded') then raise exception 'Exhausted lease was not moved to human-review blocked state'; end if;
  if public.saqr_engineering_lease_specific_task(a,task_b,'saqr-worker',120) is not null then raise exception 'Cross-owner task was leased'; end if;
  if public.saqr_engineering_finish_task(b,task_a,'saqr-worker','proposed_pr',null) is not null then raise exception 'Cross-owner task completion succeeded'; end if;
  update private.saqr_engineering_backlog set lease_expires_at=now()-interval '1 second' where owner_user_id=a and id=task_a;
