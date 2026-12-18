@@ -14,6 +14,7 @@ const { createSaqrEngineXService } = require('./engine/x/service');
 const { executeChatCapability, buildEngineXContext } = require('./engine/x/chat-bridge');
 const saqrEngineXService = createSaqrEngineXService();
 const { SupabaseSnapshotStore } = require('./engine/storage/supabase-store');
+const { EngineeringMemoryClient } = require('./engine/engineering-memory/client');
 const { seedBuiltinKnowledge } = require('./engine/knowledge/builtin-sources');
 const { buildEvidencePack, buildGroundedKnowledgeInstructions, buildQuoteVerificationInstructions, formatQuoteVerificationReceipt, redactUnverifiedQuotes, buildNoEvidenceQuoteResponse } = require('./lib/knowledge-evidence');
 const { WORK_MAX_FILES, WORK_MAX_BYTES, WORK_MAX_FILE_BYTES, WORK_MAX_ARTIFACT_BYTES, validateWorkspaceUpload } = require('./lib/workspace-limits');
@@ -61,6 +62,7 @@ function cors(req, res) {
 }
 
 const quotaClient = createDailyQuotaClient({ url: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY, limit: LIMIT });
+const engineeringMemoryClient = new EngineeringMemoryClient({ url: SUPABASE_URL, serviceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY });
 const builtinKnowledgeReady = new Set();
 async function ensureBuiltinKnowledge(auth) {
   if (builtinKnowledgeReady.has(auth.user.id)) return;
@@ -272,6 +274,21 @@ async function accountRoute(req, res, url) {
   } catch (e) {
     console.error('account route: ' + e.message);
     return send(res, e.status === 401 ? 401 : 502, { error: e.status === 401 ? 'انتهت صلاحية الجلسة' : 'تعذر حفظ بيانات الحساب الآن' });
+  }
+}
+
+async function engineeringMemoryStateRoute(req, res) {
+  if (req.method !== 'GET') return send(res, 405, { error: 'طريقة الطلب غير مدعومة' });
+  if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
+  const auth = await requireApiUser(req, res);
+  if (!auth) return;
+  try {
+    const state = await engineeringMemoryClient.getState(auth.user.id);
+    return send(res, 200, { ok: true, state });
+  } catch (error) {
+    if (error.code === 'not_configured') return send(res, 503, { error: 'ذاكرة صقر الهندسية غير مفعّلة على الخادم بعد' });
+    console.error('engineering memory read failed:', error.status || error.code || error.message);
+    return send(res, 502, { error: 'تعذر قراءة ذاكرة صقر الهندسية الآن' });
   }
 }
 
@@ -1098,6 +1115,7 @@ http.createServer(async (req, res) => {
   cors(req, res);
   const url = new URL(req.url, 'http://x');
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
+  if (url.pathname === '/api/engineering/state') return engineeringMemoryStateRoute(req, res);
   if (url.pathname === '/api/account/me' || url.pathname === '/api/account/data' || url.pathname === '/api/account/diagnostics' || url.pathname === '/api/conversations' || /^\/api\/conversations\/[0-9a-f-]{36}\/messages$/i.test(url.pathname)) return accountRoute(req, res, url);
   if (url.pathname === '/api/engine-x/capabilities' || url.pathname === '/api/engine-x/execute') return saqrEngineXRoute(req, res, url);
   if (req.method === 'POST' && url.pathname === '/api/engine/search') return saqrNativeSearchRoute(req, res);
