@@ -181,7 +181,7 @@ for (const table of ['saqr_engineering_strategy', 'saqr_engineering_backlog', 's
   if (!engineeringMigration.includes('alter table private.' + table + ' enable row level security')) throw new Error('RLS is not enabled for ' + table);
 }
 if (!engineeringMigration.includes('revoke all on all tables in schema private from public, anon, authenticated')) throw new Error('Private engineering tables must deny browser roles');
-if (!engineeringMigration.includes('to service_role')) throw new Error('Backend service-role grant is missing');
+if (!engineeringMigration.includes('to service_role') || !engineeringMigration.includes('public.saqr_engineering_lease_task')) throw new Error('Backend-only PostgREST lease wrapper is missing');
 if (!engineeringMigration.includes('for update skip locked')) throw new Error('Task lease must be concurrency-safe');
 if (!engineeringMigration.includes("b.status = 'leased' and b.lease_expires_at < now()")) throw new Error('Expired task leases must be recoverable');
 if (!engineeringMigration.includes('foreign key (owner_user_id, task_id)') || !engineeringMigration.includes('foreign key (owner_user_id, source_cycle_id)')) throw new Error('Engineering references must be tenant-consistent');
