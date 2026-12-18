@@ -3,7 +3,6 @@
 -- No user conversation, workspace, or knowledge-search tables are modified.
 
 create schema if not exists private;
-revoke all on schema private from public, anon, authenticated;
 grant usage on schema private to service_role;
 
 create table if not exists private.saqr_engineering_strategy (
@@ -106,7 +105,12 @@ alter table private.saqr_engineering_backlog enable row level security;
 alter table private.saqr_engineering_cycles enable row level security;
 alter table private.saqr_engineering_memory enable row level security;
 
-revoke all on all tables in schema private from public, anon, authenticated;
+revoke all on
+  private.saqr_engineering_strategy,
+  private.saqr_engineering_backlog,
+  private.saqr_engineering_cycles,
+  private.saqr_engineering_memory
+from public, anon, authenticated;
 grant select, insert, update, delete on
   private.saqr_engineering_strategy,
   private.saqr_engineering_backlog,
