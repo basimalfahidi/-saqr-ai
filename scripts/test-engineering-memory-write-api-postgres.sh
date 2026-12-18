@@ -77,9 +77,13 @@ begin
  if public.saqr_engineering_lease_specific_task(a,blocked_task,'saqr-worker',120) is not null then raise exception 'Task with unresolved dependency was leased'; end if;
  if public.saqr_engineering_lease_specific_task(a,task_b,'saqr-worker',120) is not null then raise exception 'Cross-owner task was leased'; end if;
  if public.saqr_engineering_finish_task(b,task_a,'saqr-worker','proposed_pr',null) is not null then raise exception 'Cross-owner task completion succeeded'; end if;
- finished_task:=public.saqr_engineering_finish_task(a,task_a,'saqr-worker','proposed_pr',null);
+ update private.saqr_engineering_backlog set lease_expires_at=now()-interval '1 second' where owner_user_id=a and id=task_a;
+ if public.saqr_engineering_finish_task(a,task_a,'saqr-worker','proposed_pr',null) is not null then raise exception 'Expired worker lease must not complete a task'; end if;
+ leased:=public.saqr_engineering_lease_specific_task(a,task_a,'saqr-worker-retry',120);
+ if leased->>'lease_owner'<>'saqr-worker-retry' or (leased->>'attempt_count')::integer<>2 then raise exception 'Expired lease was not recovered with incremented attempt count'; end if;
+ finished_task:=public.saqr_engineering_finish_task(a,task_a,'saqr-worker-retry','proposed_pr',null);
  if finished_task->>'status'<>'proposed_pr' or finished_task->>'lease_owner' is not null then raise exception 'Task completion did not release lease'; end if;
- if public.saqr_engineering_finish_task(a,task_a,'saqr-worker','proposed_pr',null)->>'status'<>'proposed_pr' then raise exception 'Task completion retry was not idempotent'; end if;
+ if public.saqr_engineering_finish_task(a,task_a,'saqr-worker-retry','proposed_pr',null)->>'status'<>'proposed_pr' then raise exception 'Task completion retry was not idempotent'; end if;
  finished_cycle:=public.saqr_engineering_finish_cycle(a,cycle_id,'succeeded','Draft PR prepared','["engine/example.js"]'::jsonb,'{"tests":"passed"}'::jsonb,'https://github.com/example/repo/pull/1',null,null,1200);
  if finished_cycle->>'status'<>'succeeded' then raise exception 'Cycle finish failed'; end if;
  if public.saqr_engineering_finish_cycle(a,cycle_id,'succeeded','retry')->>'status'<>'succeeded' then raise exception 'Cycle finish retry was not idempotent'; end if;

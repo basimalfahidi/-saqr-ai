@@ -10,7 +10,10 @@ function planEngineeringBacklog({ strategy = null, backlog = [] } = {}) {
   const counts = new Map();
   for (const id of ids) if (id) counts.set(id, (counts.get(id) || 0) + 1);
   const byId = new Map();
-  records.forEach((task, index) => { if (ids[index] && !byId.has(ids[index])) byId.set(ids[index], task); });
+  records.forEach((task, index) => {
+    if (ids[index] && !byId.has(ids[index])) byId.set(ids[index], task);
+    if (typeof task.fingerprint === 'string' && task.fingerprint.trim() && !byId.has(task.fingerprint.trim())) byId.set(task.fingerprint.trim(), task);
+  });
   return records.filter(task => ACTIVE_STATUSES.has(task.status)).map(task => {
     const id = typeof task.id === 'string' ? task.id.trim() : '';
     const validId = Boolean(id) && counts.get(id) === 1;

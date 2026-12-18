@@ -52,3 +52,9 @@ assert.equal(malformed.find(x => x.title === 'Missing ID').recommendation, 'huma
 assert.equal(malformed.find(x => x.id === 'invalid-dep').recommendation, 'blocked');
 assert.equal(malformed.find(x => x.id === 'duplicate').priority_score, 100);
 assert.equal(malformed.find(x => x.title === 'Two').priority_score, 0);
+
+const fingerprintDependency = planEngineeringBacklog({ backlog: [
+  { id: 'completed-id', fingerprint: 'done-fingerprint-001', title: 'Completed', status: 'done', risk_level: 'low' },
+  { id: 'dependent-id', title: 'Dependent', status: 'ready', risk_level: 'low', depends_on: ['done-fingerprint-001'] }
+] });
+assert.equal(fingerprintDependency.find(x => x.id === 'dependent-id').recommendation, 'eligible_for_lease');

@@ -24,10 +24,10 @@ After production migration review and server-only credential setup, implement ta
 ## Transactional cycle and task APIs
 This follow-up adds backend-only RPCs and authenticated server routes for:
 - Starting an idempotent cycle record.
-- Leasing a specific task only after the server re-runs the planner; PostgreSQL rechecks ownership and completed dependencies under a row lock.
+- Leasing a specific task only after the server re-runs the planner; PostgreSQL rechecks ownership and completed dependencies under a row lock. Expired leases can be reclaimed, and attempts increment on each claim.
 - Finishing a leased task into `ready`, `blocked`, or `proposed_pr`. The autonomous API cannot mark work `done`.
 - Finishing a cycle with bounded paths, test evidence, PR metadata, and duration.
-- Proposing engineering memories. New memories are always `proposed`, never automatically accepted.
+- Proposing engineering memories. New memories are always `proposed`, never automatically accepted. Paths and tags are bounded and type-checked in both the API client and SQL.
 
 Routes:
 - `POST /api/engineering/cycles/start`
