@@ -32,4 +32,5 @@ assert.match(runner, /name: "check_diff"/);
 assert.match(runner, /spawnSync\("git", \["diff", "--check"\]/);
 assert.match(runner, /if \(!diffPassed\) return \{ exitCode: 1/);
 assert.match(runner, /diffPassed = false/);
+assert.match(runner, /testsPassed = false/);
 assert.match(runner, /After your final edit, call check_diff/);
