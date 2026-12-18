@@ -1,5 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const { classifyChangedPaths } = require('./agent-policy');
 
 function expect(paths, classification, eligible) {
@@ -24,3 +25,13 @@ expect(['../server.js'], 'human', false);
 expect(['/etc/passwd'], 'human', false);
 
 console.log('SAQR agent change policy tests passed.');
+
+
+// The runner must validate the final patch before allowing the test suite to count as passed.
+const runner = fs.readFileSync('agent/runner.mjs', 'utf8');
+assert.match(runner, /name: "check_diff"/);
+assert.match(runner, /spawnSync\("git", \["diff", "--check"\]/);
+assert.match(runner, /if \(!diffPassed\) return \{ exitCode: 1/);
+assert.match(runner, /diffPassed = false/);
+assert.match(runner, /testsPassed = false/);
+assert.match(runner, /After your final edit, call check_diff/);
