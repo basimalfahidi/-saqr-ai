@@ -36,7 +36,7 @@ The script bootstraps only the minimum Supabase-compatible roles and `auth.users
 
 ## Important boundaries
 
-- Use only a disposable database. The script applies DDL and creates test rows.
+- The script requires `SAQR_DISPOSABLE_DATABASE=1` as an explicit confirmation and rejects Supabase-hosted URLs. Use only a disposable database; it applies DDL and creates test rows.
 - This is a focused PostgreSQL compatibility/security test, not a full Supabase platform integration test. It does not emulate PostgREST, Supabase Auth JWT verification, backups, or production RLS behavior end-to-end.
 - The concurrency check exercises PostgreSQL row locking directly; it is not a full Supabase/PostgREST concurrency test.
 - It never reads or writes the production Supabase project.
