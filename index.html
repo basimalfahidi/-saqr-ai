@@ -1875,6 +1875,38 @@ function saqrStudioRunCommand(raw){
  }
  go(value);
 }
+
+async function saqrEngineeringControl(){
+ sheet("مدير صقر الهندسي",async body=>{
+  const intro=document.createElement("p");intro.className="note";intro.textContent="تشغيل دورة هندسية واحدة عبر جلسة دخولك الحالية. ينفّذ صقر مهمة منخفضة المخاطر فقط، ويفتح طلب مراجعة Draft؛ لا يدمج ولا ينشر تلقائياً.";body.appendChild(intro);
+  const status=document.createElement("pre");status.className="cb";status.style.cssText="padding:12px;white-space:pre-wrap;overflow-wrap:anywhere";status.textContent="جارٍ فحص الجاهزية…";body.appendChild(status);
+  const result=document.createElement("pre");result.className="cb";result.style.cssText="padding:12px;white-space:pre-wrap;overflow-wrap:anywhere";result.hidden=true;body.appendChild(result);
+  const run=document.createElement("button");run.className="primary";run.textContent="ابدأ دورة التطوير الذاتي";run.disabled=true;body.appendChild(run);
+  const refresh=async()=>{
+   try{
+    if(!authClient||!authUser)throw new Error("سجّل دخولك إلى صقر أولاً.");
+    const headers=await apiAuthHeaders({"Content-Type":"application/json"});
+    const response=await fetch(API_BASE+"/api/engineering/readiness",{method:"GET",headers});
+    const data=await response.json();if(!response.ok)throw new Error(data.error||"تعذر فحص الجاهزية");
+    status.textContent="فحص الجاهزية:\n"+JSON.stringify(data.readiness,null,2)+"\n\n"+(data.note||"");
+    run.disabled=!data.readiness||!data.readiness.checks||!data.readiness.checks.memory_credentials||!data.readiness.checks.memory_schema||!data.readiness.checks.model_credentials||!data.readiness.checks.bounded_executor||!data.readiness.checks.draft_proposal_publisher;
+   }catch(error){status.textContent="تعذر الفحص: "+(error.message||"خطأ غير معروف");run.disabled=true;}
+  };
+  run.addEventListener("click",async()=>{
+   run.disabled=true;run.textContent="صقر ينفّذ الدورة…";result.hidden=false;result.textContent="جارٍ تنفيذ مهمة واحدة ضمن الحدود الآمنة…";
+   try{
+    const headers=await apiAuthHeaders({"Content-Type":"application/json"});
+    const response=await fetch(API_BASE+"/api/engineering/run",{method:"POST",headers});
+    const data=await response.json();if(!response.ok)throw new Error(data.error||"فشل تشغيل الدورة");
+    result.textContent="نتيجة الدورة:\n"+JSON.stringify(data.result,null,2);
+    await refresh();
+   }catch(error){result.textContent="تعذر التنفيذ: "+(error.message||"خطأ غير معروف");}
+   finally{run.disabled=false;run.textContent="إعادة فحص / تشغيل دورة أخرى";}
+  });
+  await refresh();
+ });
+}
+
 function toolsSheet(){
  const dailyHub=()=>sheet("الأدوات اليومية",b=>{
   const entries=[
@@ -1908,6 +1940,7 @@ function toolsSheet(){
   ["presentation","العروض التقديمية","بناء عرض منظم بشرائح ومحتوى جاهز",()=>saqrStudioAsk("العروض التقديمية","أنشئ عرضاً تقديمياً متكاملاً. أعد JSON صالحاً فقط دون Markdown أو HTML بالشكل التالي: {\"slides\":[{\"title\":\"عنوان الشريحة\",\"bullets\":[\"نقطة\",\"نقطة\"]}]}. اجعل كل شريحة عنواناً ونقاطاً مختصرة، ولا تضع روابط تنزيل أو روابط موقعة داخل الشرائح.")],
   ["bot","الوكيل التنفيذي","نفّذ مهمة مستقلة: إجابة أو بحث مباشر أو إنشاء ملف قابل للتنزيل",()=>runAgentPlan()],
   ["git-branch","وكيل تطوير صقر","عدّل ملفات مشروع صقر وشغّل الاختبارات وافتح طلب مراجعة على GitHub",()=>runCodingAgent()],
+  ["workflow","مدير صقر الهندسي","افحص الجاهزية وشغّل دورة تطوير ذاتي محمية",()=>saqrEngineeringControl()],
   ["chart-no-axes-combined","تحليل البيانات","فهم وتنظيم بيانات JSON وCSV",()=>saqrDataLab()],
   ["notebook-pen","الملاحظات","دوّن أفكارك وملاحظاتك محلياً",()=>saqrStudioNotes()],
   ["calculator","الأدوات اليومية","حاسبة وتحويل وحدات وتركيز ومصروفات وغيرها",dailyHub]
