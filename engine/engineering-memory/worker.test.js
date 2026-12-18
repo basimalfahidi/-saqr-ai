@@ -14,7 +14,7 @@ function fakeClient(currentState = state()) {
   return { calls,
     async getState(id) { calls.push(['getState', id]); return currentState; },
     async startCycle(id, input) { calls.push(['startCycle', input]); return { cycle: { id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc' } }; },
-    async leaseTask(id, input) { calls.push(['leaseTask', input]); return { id: taskId, status: 'leased', lease_owner: input.workerId }; },
+    async leaseTask(id, input) { calls.push(['leaseTask', input]); return { id: taskId, title: 'Small safe task', risk_level: 'low', allowed_paths: ['docs/engineering-lifecycle.md'], status: 'leased', lease_owner: input.workerId }; },
     async finishTask(id, input) { calls.push(['finishTask', input]); return {}; },
     async finishCycle(id, input) { calls.push(['finishCycle', input]); return {}; },
     async proposeMemory(id, input) { calls.push(['proposeMemory', input]); return { ok: true }; }
