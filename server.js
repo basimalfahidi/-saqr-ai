@@ -15,6 +15,7 @@ const { executeChatCapability, buildEngineXContext } = require('./engine/x/chat-
 const saqrEngineXService = createSaqrEngineXService();
 const { SupabaseSnapshotStore } = require('./engine/storage/supabase-store');
 const { EngineeringMemoryClient } = require('./engine/engineering-memory/client');
+const { buildEngineeringCyclePlan } = require('./engine/engineering-memory/orchestrator');
 const { seedBuiltinKnowledge } = require('./engine/knowledge/builtin-sources');
 const { buildEvidencePack, buildGroundedKnowledgeInstructions, buildQuoteVerificationInstructions, formatQuoteVerificationReceipt, redactUnverifiedQuotes, buildNoEvidenceQuoteResponse } = require('./lib/knowledge-evidence');
 const { WORK_MAX_FILES, WORK_MAX_BYTES, WORK_MAX_FILE_BYTES, WORK_MAX_ARTIFACT_BYTES, validateWorkspaceUpload } = require('./lib/workspace-limits');
@@ -289,6 +290,21 @@ async function engineeringMemoryStateRoute(req, res) {
     if (error.code === 'not_configured') return send(res, 503, { error: 'ذاكرة صقر الهندسية غير مفعّلة على الخادم بعد' });
     console.error('engineering memory read failed:', error.status || error.code || error.message);
     return send(res, 502, { error: 'تعذر قراءة ذاكرة صقر الهندسية الآن' });
+  }
+}
+
+async function engineeringMemoryPlanRoute(req, res) {
+  if (req.method !== 'GET') return send(res, 405, { error: 'طريقة الطلب غير مدعومة' });
+  if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
+  const auth = await requireApiUser(req, res);
+  if (!auth) return;
+  try {
+    const state = await engineeringMemoryClient.getState(auth.user.id);
+    return send(res, 200, { ok: true, plan: buildEngineeringCyclePlan(state) });
+  } catch (error) {
+    if (error.code === 'not_configured') return send(res, 503, { error: 'ذاكرة صقر الهندسية غير مفعّلة على الخادم بعد' });
+    console.error('engineering memory plan failed:', error.status || error.code || error.message);
+    return send(res, 502, { error: 'تعذر إعداد خطة دورة صقر الهندسية الآن' });
   }
 }
 
@@ -1116,6 +1132,7 @@ http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
   if (url.pathname === '/api/engineering/state') return engineeringMemoryStateRoute(req, res);
+  if (url.pathname === '/api/engineering/plan') return engineeringMemoryPlanRoute(req, res);
   if (url.pathname === '/api/account/me' || url.pathname === '/api/account/data' || url.pathname === '/api/account/diagnostics' || url.pathname === '/api/conversations' || /^\/api\/conversations\/[0-9a-f-]{36}\/messages$/i.test(url.pathname)) return accountRoute(req, res, url);
   if (url.pathname === '/api/engine-x/capabilities' || url.pathname === '/api/engine-x/execute') return saqrEngineXRoute(req, res, url);
   if (req.method === 'POST' && url.pathname === '/api/engine/search') return saqrNativeSearchRoute(req, res);

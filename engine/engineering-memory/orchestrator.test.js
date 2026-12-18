@@ -1,0 +1,31 @@
+'use strict';
+const assert = require('node:assert/strict');
+const { buildEngineeringCyclePlan } = require('./orchestrator');
+const state = {
+  strategy: { version: 3, risk_policy: { max_autonomous_risk: 'low' } },
+  backlog: { counts: { ready: 2, proposed: 1 }, recent: [
+    { id: 'b', title: 'Blocked task', status: 'ready', risk_level: 'low', priority_score: 99, depends_on: ['a'] },
+    { id: 'a', title: 'Safe task', status: 'ready', risk_level: 'low', priority_score: 50, depends_on: [] },
+    { id: 'c', title: 'Needs review', status: 'proposed', risk_level: 'low', priority_score: 40, depends_on: [] }
+  ] },
+  cycles: [{ mode: 'plan', status: 'succeeded', started_at: '2026-12-18T00:00:00Z', result_summary: 'Read-only plan' }],
+  memory: [{ kind: 'decision' }]
+};
+const result = buildEngineeringCyclePlan(state);
+assert.equal(result.strategy_version, 3);
+assert.equal(result.selected_task.id, 'a');
+assert.equal(result.plan_counts.eligible, 1);
+assert.equal(result.plan_counts.blocked, 1);
+assert.equal(result.plan_counts.proposed, 1);
+assert.equal(result.accepted_memory_count, 1);
+assert.equal(result.latest_cycle.status, 'succeeded');
+assert.equal(result.next_action, 'ready_for_controlled_lease');
+assert.equal(result.execution_enabled, false);
+assert.equal(result.writes_performed, false);
+assert.deepEqual(state.backlog.recent[0].depends_on, ['a']);
+const empty = buildEngineeringCyclePlan({ backlog: { counts: {}, recent: [] }, cycles: [], memory: [] });
+assert.equal(empty.selected_task, null);
+assert.equal(empty.next_action, 'no_eligible_task');
+assert.throws(() => buildEngineeringCyclePlan(null), /must be an object/);
+assert.throws(() => buildEngineeringCyclePlan({ backlog: {}, cycles: [], memory: [] }), /incomplete/);
+console.log('Engineering cycle orchestrator tests passed');

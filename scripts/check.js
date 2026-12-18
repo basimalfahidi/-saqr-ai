@@ -26,7 +26,7 @@ const wordExport = html.slice(wordStart, wordEnd);
 if (wordExport.includes('<script') || wordExport.includes('</script>')) throw new Error('Word export must not embed scripts in the main application');
 if (!wordExport.includes("'+body+'</body></html>'")) throw new Error('Word export HTML is not closed correctly');
 if (html.includes('SAQR 3.0 — complete workspace shell')) throw new Error('Conflicting experimental desktop shell CSS must not return');
-for (const route of ['chat', 'liveSearchRoute', 'imageGenerationRoute', 'agentPlan', 'agentRun', 'workspaceCreate']) {
+for (const route of ['chat', 'liveSearchRoute', 'imageGenerationRoute', 'agentPlan', 'agentRun', 'workspaceCreate', 'engineeringMemoryPlanRoute']) {
   const pattern = new RegExp('async function ' + route + '\\(req, res\\)\\s*\\{\\s*const auth = await requireApiUser\\(req, res\\);\\s*if \\(!auth\\) return;');
   if (!pattern.test(server)) throw new Error('Missing authentication gate: ' + route);
 }
@@ -193,3 +193,6 @@ if (!engineeringMigration.includes("nullif(btrim(p_worker_id), '') is not null")
 if (engineeringMigration.includes('grant usage on schema private to service_role') || engineeringMigration.includes('grant execute on function private.lease_saqr_engineering_task')) throw new Error('Private schema/function privileges must not be broadened for the service role');
 if (!engineeringMigration.includes('foreign key (owner_user_id, task_id)') || !engineeringMigration.includes('foreign key (owner_user_id, source_cycle_id)')) throw new Error('Engineering references must be tenant-consistent');
 if (engineeringMigration.includes('grant all on all tables in schema private to authenticated')) throw new Error('Private engineering tables must never be granted to authenticated users');
+
+if (!server.includes("url.pathname === '/api/engineering/plan'") || !server.includes('buildEngineeringCyclePlan(state)'))
+  throw new Error('Authenticated engineering cycle planning route is missing');
