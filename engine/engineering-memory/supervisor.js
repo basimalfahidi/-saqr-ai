@@ -82,8 +82,10 @@ function buildRoadmapGapProposals(supervisorPlan, { maxProposals = 8 } = {}) {
   if (!Number.isInteger(maxProposals) || maxProposals < 1 || maxProposals > 20) {
     throw new TypeError('maxProposals must be an integer from 1 to 20');
   }
+  if (!Object.prototype.hasOwnProperty.call(supervisorPlan, 'current_stage')) throw new TypeError('a valid CTO supervisor plan is required');
   const stage = supervisorPlan.current_stage;
-  if (!stage || stage.status === 'verified_complete') return [];
+  if (stage === null) return [];
+  if (!stage || typeof stage !== 'object') throw new TypeError('current roadmap stage is invalid');
   const definitions = new Map(STAGES.map(item => [item.key, item]));
   const definition = definitions.get(stage.key);
   if (!definition || !Array.isArray(stage.missing_evidence)) throw new TypeError('current roadmap stage is invalid');
