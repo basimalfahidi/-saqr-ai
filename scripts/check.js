@@ -173,3 +173,23 @@ if (!html.includes('saqr_agent_workspace_v1')) throw new Error('Agent workspace 
 
 // Run the deny-by-default autonomous-agent path policy regression tests.
 require('./agent-policy.test.js');
+
+// Validate the private autonomous-engineering migration without connecting to production.
+const engineeringMigration = fs.readFileSync('supabase/migrations/20261218180000_saqr_engineering_memory.sql', 'utf8');
+for (const table of ['saqr_engineering_strategy', 'saqr_engineering_backlog', 'saqr_engineering_cycles', 'saqr_engineering_memory']) {
+  if (!engineeringMigration.includes('private.' + table)) throw new Error('Missing private engineering table: ' + table);
+  if (!engineeringMigration.includes('alter table private.' + table + ' enable row level security')) throw new Error('RLS is not enabled for ' + table);
+}
+const newline = String.fromCharCode(10);
+if (!engineeringMigration.includes('revoke all on' + newline + '  private.saqr_engineering_strategy')) throw new Error('New engineering tables must deny browser roles');
+if (engineeringMigration.includes('revoke all on all tables in schema private') || engineeringMigration.includes('revoke all on schema private')) throw new Error('Migration must not change privileges on unrelated private objects');
+if (!engineeringMigration.includes('to service_role') || !engineeringMigration.includes('public.saqr_engineering_lease_task')) throw new Error('Backend-only PostgREST lease wrapper is missing');
+if (!engineeringMigration.includes('for update skip locked')) throw new Error('Task lease must be concurrency-safe');
+if (!engineeringMigration.includes('as $saqr$') || !engineeringMigration.includes('$saqr$;')) throw new Error('PostgREST lease wrapper SQL delimiter is invalid');
+if (!engineeringMigration.includes("b.status = 'leased' and b.lease_expires_at < now()")) throw new Error('Expired task leases must be recoverable');
+if (!engineeringMigration.includes("(status = 'leased' and lease_owner is not null and lease_expires_at is not null)") || !engineeringMigration.includes("(status <> 'leased' and lease_owner is null and lease_expires_at is null)")) throw new Error('Lease fields must be present only while a task is leased');
+if (!engineeringMigration.includes('check (lease_owner is null or length(btrim(lease_owner)) > 0)')) throw new Error('Lease worker IDs must not be blank');
+if (!engineeringMigration.includes("nullif(btrim(p_worker_id), '') is not null") || !engineeringMigration.includes('lease_owner = left(btrim(p_worker_id), 120)')) throw new Error('Lease function must reject blank worker IDs and trim accepted IDs');
+if (engineeringMigration.includes('grant usage on schema private to service_role') || engineeringMigration.includes('grant execute on function private.lease_saqr_engineering_task')) throw new Error('Private schema/function privileges must not be broadened for the service role');
+if (!engineeringMigration.includes('foreign key (owner_user_id, task_id)') || !engineeringMigration.includes('foreign key (owner_user_id, source_cycle_id)')) throw new Error('Engineering references must be tenant-consistent');
+if (engineeringMigration.includes('grant all on all tables in schema private to authenticated')) throw new Error('Private engineering tables must never be granted to authenticated users');
