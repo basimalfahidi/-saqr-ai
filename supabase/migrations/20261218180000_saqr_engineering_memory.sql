@@ -159,11 +159,11 @@ returns jsonb
 language sql
 security definer
 set search_path = ''
-as $
+as $saqr$
   select to_jsonb(task)
     from private.lease_saqr_engineering_task(p_owner_user_id, p_worker_id, p_lease_seconds) as task
    limit 1;
-$;
+$saqr$;
 
 revoke all on function public.saqr_engineering_lease_task(uuid, text, integer) from public, anon, authenticated;
 grant execute on function public.saqr_engineering_lease_task(uuid, text, integer) to service_role;
