@@ -4,10 +4,11 @@
   "description": "SAQR-AI-1 — محرك بحث وذكاء اصطناعي مستقل قيد التطوير",
   "main": "server.js",
   "scripts": {
+    "engineering-memory-test": "node --check server.js && node --check engine/engineering-memory/client.js && node engine/engineering-memory/client.test.js",
     "start": "node server.js",
     "check": "node scripts/check.js",
     "smoke": "node scripts/smoke.js",
-    "test": "npm run check && npm run provider-test && npm run provider-errors-test && npm run security-test && npm run quota-test && npm run ui-smoke && npm run agent-test && npm run intelligence-test && npm run presentation-test && npm run search-engine-test && npm run engine-x-test && npm run engine-x-chat-test && npm run knowledge-test && npm run knowledge-store-test && npm run supabase-snapshot-test && npm run source-relevance-test && npm run knowledge-evidence-test && npm run crawler-policy-test && npm run storage-test && npm run workspace-limits-test && npm run runtime-integration-test && npm run smoke && npm run builtin-knowledge-test",
+    "test": "npm run engineering-memory-test && npm run check && npm run provider-test && npm run provider-errors-test && npm run security-test && npm run quota-test && npm run ui-smoke && npm run agent-test && npm run intelligence-test && npm run presentation-test && npm run search-engine-test && npm run engine-x-test && npm run engine-x-chat-test && npm run knowledge-test && npm run knowledge-store-test && npm run supabase-snapshot-test && npm run source-relevance-test && npm run knowledge-evidence-test && npm run crawler-policy-test && npm run storage-test && npm run workspace-limits-test && npm run runtime-integration-test && npm run smoke && npm run builtin-knowledge-test",
     "ui-smoke": "node scripts/ui-smoke.js",
     "agent-test": "node scripts/agent.test.js",
     "intelligence-test": "node scripts/intelligence.test.js",
