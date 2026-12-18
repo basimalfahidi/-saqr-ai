@@ -18,7 +18,7 @@ declare
   cycle_row private.saqr_engineering_cycles%rowtype;
   inserted_count integer;
 begin
-  if p_owner_user_id is null
+  if p_owner_user_id is null or p_mode is null
      or p_cycle_key is null or length(p_cycle_key) < 16 or length(p_cycle_key) > 200
      or p_mode not in ('audit','plan','execute','verify')
      or coalesce(length(p_plan_summary),0) > 8000 then
@@ -75,7 +75,7 @@ begin
       from private.saqr_engineering_backlog b
      where b.owner_user_id = p_owner_user_id
        and b.id = p_task_id
-       and b.status = 'ready'
+       and (b.status = 'ready' or (b.status = 'leased' and b.lease_expires_at < now()))
        and not exists (
          select 1
            from jsonb_array_elements(b.depends_on) dep(value)
@@ -120,7 +120,7 @@ as $$
 declare
   task_row private.saqr_engineering_backlog%rowtype;
 begin
-  if p_owner_user_id is null or p_task_id is null
+  if p_owner_user_id is null or p_task_id is null or p_next_status is null
      or nullif(btrim(p_worker_id),'') is null
      or p_next_status not in ('ready','blocked','proposed_pr')
      or (p_error_code is not null and length(p_error_code) > 120) then
@@ -175,7 +175,7 @@ as $$
 declare
   cycle_row private.saqr_engineering_cycles%rowtype;
 begin
-  if p_owner_user_id is null or p_cycle_id is null
+  if p_owner_user_id is null or p_cycle_id is null or p_status is null
      or p_status not in ('succeeded','no_op','failed','blocked','timed_out')
      or coalesce(length(p_result_summary),0) > 8000
      or jsonb_typeof(coalesce(p_changed_paths,'[]'::jsonb)) <> 'array'
@@ -235,7 +235,7 @@ as $$
 declare
   memory_row private.saqr_engineering_memory%rowtype;
 begin
-  if p_owner_user_id is null
+  if p_owner_user_id is null or p_kind is null
      or p_kind not in ('decision','architecture','repository_map','known_issue','failed_approach','lesson','risk')
      or nullif(btrim(p_subject),'') is null or length(p_subject) > 240
      or nullif(btrim(p_content),'') is null or length(p_content) > 12000
