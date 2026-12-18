@@ -43,6 +43,7 @@ create table if not exists private.saqr_engineering_backlog (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (owner_user_id, fingerprint),
+  unique (owner_user_id, id),
   check ((status = 'leased') = (lease_owner is not null and lease_expires_at is not null))
 );
 
@@ -54,7 +55,7 @@ create table if not exists private.saqr_engineering_cycles (
   id uuid primary key default gen_random_uuid(),
   owner_user_id uuid not null references auth.users(id) on delete cascade,
   cycle_key text not null check (length(cycle_key) between 16 and 200),
-  task_id uuid references private.saqr_engineering_backlog(id) on delete set null,
+  task_id uuid,
   mode text not null check (mode in ('audit', 'plan', 'execute', 'verify')),
   status text not null default 'started' check (status in ('started', 'succeeded', 'no_op', 'failed', 'blocked', 'timed_out')),
   plan_summary text not null default '' check (length(plan_summary) <= 8000),
@@ -67,7 +68,9 @@ create table if not exists private.saqr_engineering_cycles (
   started_at timestamptz not null default now(),
   finished_at timestamptz,
   duration_ms bigint check (duration_ms is null or duration_ms >= 0),
-  unique (owner_user_id, cycle_key)
+  unique (owner_user_id, cycle_key),
+  unique (owner_user_id, id),
+  foreign key (owner_user_id, task_id) references private.saqr_engineering_backlog(owner_user_id, id)
 );
 
 create index if not exists saqr_engineering_cycles_recent_idx
@@ -79,14 +82,17 @@ create table if not exists private.saqr_engineering_memory (
   kind text not null check (kind in ('decision', 'architecture', 'repository_map', 'known_issue', 'failed_approach', 'lesson', 'risk')),
   subject text not null check (length(subject) between 1 and 240),
   content text not null check (length(content) between 1 and 12000),
-  source_cycle_id uuid references private.saqr_engineering_cycles(id) on delete set null,
+  source_cycle_id uuid,
   source_pr_url text check (source_pr_url is null or length(source_pr_url) <= 2048),
   confidence numeric(4,3) not null default 0.5 check (confidence between 0 and 1),
   tags jsonb not null default '[]'::jsonb check (jsonb_typeof(tags) = 'array'),
-  supersedes_id uuid references private.saqr_engineering_memory(id) on delete set null,
+  supersedes_id uuid,
   review_status text not null default 'proposed' check (review_status in ('proposed', 'accepted', 'rejected')),
   created_at timestamptz not null default now(),
-  reviewed_at timestamptz
+  reviewed_at timestamptz,
+  unique (owner_user_id, id),
+  foreign key (owner_user_id, source_cycle_id) references private.saqr_engineering_cycles(owner_user_id, id),
+  foreign key (owner_user_id, supersedes_id) references private.saqr_engineering_memory(owner_user_id, id)
 );
 
 create index if not exists saqr_engineering_memory_accepted_idx
@@ -123,8 +129,7 @@ as $$
     select b.id
       from private.saqr_engineering_backlog b
      where b.owner_user_id = p_owner_user_id
-       and b.status = 'ready'
-       and (b.lease_expires_at is null or b.lease_expires_at < now())
+       and (b.status = 'ready' or (b.status = 'leased' and b.lease_expires_at < now()))
      order by b.priority_score desc, b.created_at asc
      for update skip locked
      limit 1
