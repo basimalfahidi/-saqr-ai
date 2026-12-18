@@ -33,3 +33,7 @@ The migration does not alter or copy from `public.conversations`, `public.messag
 
 ## Rollback
 On a disposable project only, rollback in dependency order: revoke function access and drop `private.lease_saqr_engineering_task(uuid,text,integer)`; drop the four new private tables; then drop the schema only if it is empty and was created solely for this feature. Do not drop a shared private schema.
+
+## Current Render integration prerequisite
+
+A read-only audit of the Render service environment-variable names found `SUPABASE_URL` and `SUPABASE_ANON_KEY`, but no `SUPABASE_SERVICE_ROLE_KEY`. Values were not read. The existing GitHub Actions runner must not receive a service-role key. Before backend persistence can be enabled, the owner must review the migration and add the service-role key only to the Render web service through its dashboard. The key must never be pasted into chat, committed to Git, exposed to browsers, or passed to GitHub Actions. The public PostgREST wrapper in this migration is executable only by `service_role`; the underlying data tables remain in `private`.
