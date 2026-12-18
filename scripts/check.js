@@ -180,17 +180,12 @@ for (const table of ['saqr_engineering_strategy', 'saqr_engineering_backlog', 's
   if (!engineeringMigration.includes('private.' + table)) throw new Error('Missing private engineering table: ' + table);
   if (!engineeringMigration.includes('alter table private.' + table + ' enable row level security')) throw new Error('RLS is not enabled for ' + table);
 }
-if (!engineeringMigration.includes('revoke all on\n  private.saqr_engineering_strategy')) throw new Error('New engineering tables must deny browser roles');
+const newline = String.fromCharCode(10);
+if (!engineeringMigration.includes('revoke all on' + newline + '  private.saqr_engineering_strategy')) throw new Error('New engineering tables must deny browser roles');
 if (engineeringMigration.includes('revoke all on all tables in schema private') || engineeringMigration.includes('revoke all on schema private')) throw new Error('Migration must not change privileges on unrelated private objects');
 if (!engineeringMigration.includes('to service_role') || !engineeringMigration.includes('public.saqr_engineering_lease_task')) throw new Error('Backend-only PostgREST lease wrapper is missing');
 if (!engineeringMigration.includes('for update skip locked')) throw new Error('Task lease must be concurrency-safe');
-if (!engineeringMigration.includes('as $saqr
+if (!engineeringMigration.includes('as $saqr$') || !engineeringMigration.includes('$saqr$;')) throw new Error('PostgREST lease wrapper SQL delimiter is invalid');
 if (!engineeringMigration.includes("b.status = 'leased' and b.lease_expires_at < now()")) throw new Error('Expired task leases must be recoverable');
 if (!engineeringMigration.includes('foreign key (owner_user_id, task_id)') || !engineeringMigration.includes('foreign key (owner_user_id, source_cycle_id)')) throw new Error('Engineering references must be tenant-consistent');
 if (engineeringMigration.includes('grant all on all tables in schema private to authenticated')) throw new Error('Private engineering tables must never be granted to authenticated users');
-
-) || !engineeringMigration.includes('$saqr$;')) throw new Error('PostgREST lease wrapper SQL delimiter is invalid');
-if (!engineeringMigration.includes("b.status = 'leased' and b.lease_expires_at < now()")) throw new Error('Expired task leases must be recoverable');
-if (!engineeringMigration.includes('foreign key (owner_user_id, task_id)') || !engineeringMigration.includes('foreign key (owner_user_id, source_cycle_id)')) throw new Error('Engineering references must be tenant-consistent');
-if (engineeringMigration.includes('grant all on all tables in schema private to authenticated')) throw new Error('Private engineering tables must never be granted to authenticated users');
-
