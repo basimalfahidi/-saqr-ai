@@ -1,0 +1,57 @@
+name: SAQR engineering memory PostgreSQL test
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "supabase/migrations/**"
+      - "scripts/test-engineering-memory-postgres.sh"
+      - ".github/workflows/engineering-memory-postgres.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "supabase/migrations/**"
+      - "scripts/test-engineering-memory-postgres.sh"
+      - ".github/workflows/engineering-memory-postgres.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saqr-engineering-memory-postgres-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  migration-postgres:
+    name: Migration (PostgreSQL 17)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: saqr-local-only
+          POSTGRES_DB: saqr_migration_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d saqr_migration_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Apply migration and verify database safeguards
+        env:
+          DATABASE_URL: postgresql://postgres:saqr-local-only@localhost:5432/saqr_migration_test
+        run: bash scripts/test-engineering-memory-postgres.sh
