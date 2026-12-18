@@ -29,6 +29,8 @@ function fakeClient(currentState = state()) {
   assert.equal(executionInput.acceptedMemory.length, 1);
   assert.equal(executionInput.limits.noMerge, true);
   assert.equal(executionInput.limits.noDeploy, true);
+  assert.equal(executionInput.specialist.role, 'product_planning');
+  assert.equal(executionInput.specialist.executable, true);
   assert.equal(client.calls.find(x => x[0] === 'finishTask')[1].nextStatus, 'proposed_pr');
   assert.equal(client.calls.find(x => x[0] === 'finishCycle')[1].status, 'succeeded');
   assert.equal(result.learningStatus, 'proposed');
