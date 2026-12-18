@@ -32,7 +32,7 @@ The migration does not alter or copy from `public.conversations`, `public.messag
 7. Obtain explicit owner approval before applying to production.
 
 ## Rollback
-On a disposable project only, rollback in dependency order: revoke function access and drop `private.lease_saqr_engineering_task(uuid,text,integer)`; drop the four new private tables; then drop the schema only if it is empty and was created solely for this feature. Do not drop a shared private schema.
+On a disposable project only, rollback in dependency order: drop `public.saqr_engineering_lease_task(uuid,text,integer)`; drop `private.lease_saqr_engineering_task(uuid,text,integer)`; drop `private.saqr_engineering_memory`, `private.saqr_engineering_cycles`, `private.saqr_engineering_backlog`, and `private.saqr_engineering_strategy`; then drop the schema only if it is empty and was created solely for this feature. Do not drop a shared private schema.
 
 ## Current Render integration prerequisite
 
