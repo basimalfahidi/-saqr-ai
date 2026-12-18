@@ -77,7 +77,7 @@ begin
  if public.saqr_engineering_lease_specific_task(a,blocked_task,'saqr-worker',120) is not null then raise exception 'Task with unresolved dependency was leased'; end if;
  if public.saqr_engineering_lease_specific_task(a,'ffffffff-ffff-4fff-8fff-ffffffffffff','saqr-worker',120) is not null then raise exception 'Exhausted task was re-leased'; end if;
  state:=public.saqr_engineering_get_state(a);
- if not exists (select 1 from jsonb_array_elements(state->'backlog'->'recent') item where item->>'id'='ffffffff-ffff-4fff-8fff-ffffffffffff' and item->>'status'='blocked' and item->>'last_error_code'='max_attempts_exceeded') then raise exception 'Exhausted lease was not moved to human-review blocked state'; end if;
+ if not exists (select 1 from jsonb_array_elements(state->'backlog'->'recent') as item(value) where item.value->>'id'='ffffffff-ffff-4fff-8fff-ffffffffffff' and item.value->>'status'='blocked' and item.value->>'last_error_code'='max_attempts_exceeded') then raise exception 'Exhausted lease was not moved to human-review blocked state'; end if;
  if public.saqr_engineering_lease_specific_task(a,task_b,'saqr-worker',120) is not null then raise exception 'Cross-owner task was leased'; end if;
  if public.saqr_engineering_finish_task(b,task_a,'saqr-worker','proposed_pr',null) is not null then raise exception 'Cross-owner task completion succeeded'; end if;
  finished_cycle:=public.saqr_engineering_finish_cycle(a,cycle_id,'succeeded','Draft PR prepared','["engine/example.js"]'::jsonb,'{"tests":"passed"}'::jsonb,'https://github.com/example/repo/pull/1',null,null,1200);
