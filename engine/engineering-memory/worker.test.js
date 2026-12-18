@@ -16,7 +16,8 @@ function fakeClient(currentState = state()) {
     async startCycle(id, input) { calls.push(['startCycle', input]); return { cycle: { id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc' } }; },
     async leaseTask(id, input) { calls.push(['leaseTask', input]); return { id: taskId, status: 'leased', lease_owner: input.workerId }; },
     async finishTask(id, input) { calls.push(['finishTask', input]); return {}; },
-    async finishCycle(id, input) { calls.push(['finishCycle', input]); return {}; }
+    async finishCycle(id, input) { calls.push(['finishCycle', input]); return {}; },
+    async proposeMemory(id, input) { calls.push(['proposeMemory', input]); return { ok: true }; }
   };
 }
 (async () => {
@@ -30,6 +31,9 @@ function fakeClient(currentState = state()) {
   assert.equal(executionInput.limits.noDeploy, true);
   assert.equal(client.calls.find(x => x[0] === 'finishTask')[1].nextStatus, 'proposed_pr');
   assert.equal(client.calls.find(x => x[0] === 'finishCycle')[1].status, 'succeeded');
+  assert.equal(result.learningStatus, 'proposed');
+  assert.equal(client.calls.find(x => x[0] === 'proposeMemory')[1].kind, 'lesson');
+  assert.equal(client.calls.find(x => x[0] === 'proposeMemory')[1].sourceCycleId, result.cycleId);
 
   const idle = fakeClient(state('proposed'));
   const idleResult = await runEngineeringCycle({ client: idle, ownerUserId: owner, cycleKey: 'cycle-test-key-00002', executeTask: async () => { throw new Error('must not execute'); } });
@@ -41,6 +45,8 @@ function fakeClient(currentState = state()) {
   assert.equal(failedResult.status, 'failed');
   assert.equal(failed.calls.find(x => x[0] === 'finishTask')[1].nextStatus, 'blocked');
   assert.equal(failed.calls.find(x => x[0] === 'finishCycle')[1].status, 'failed');
+  assert.equal(failedResult.learningStatus, 'proposed');
+  assert.equal(failed.calls.find(x => x[0] === 'proposeMemory')[1].kind, 'failed_approach');
 
   const noLease = fakeClient();
   noLease.leaseTask = async () => null;
