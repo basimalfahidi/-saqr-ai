@@ -3,7 +3,6 @@
 -- No user conversation, workspace, or knowledge-search tables are modified.
 
 create schema if not exists private;
-grant usage on schema private to service_role;
 
 create table if not exists private.saqr_engineering_strategy (
   id uuid primary key default gen_random_uuid(),
@@ -43,6 +42,7 @@ create table if not exists private.saqr_engineering_backlog (
   updated_at timestamptz not null default now(),
   unique (owner_user_id, fingerprint),
   unique (owner_user_id, id),
+  check (lease_owner is null or length(btrim(lease_owner)) > 0),
   check (
     (status = 'leased' and lease_owner is not null and lease_expires_at is not null)
     or (status <> 'leased' and lease_owner is null and lease_expires_at is null)
@@ -135,7 +135,9 @@ as $$
   with candidate as (
     select b.id
       from private.saqr_engineering_backlog b
-     where b.owner_user_id = p_owner_user_id
+     where p_owner_user_id is not null
+       and nullif(btrim(p_worker_id), '') is not null
+       and b.owner_user_id = p_owner_user_id
        and (b.status = 'ready' or (b.status = 'leased' and b.lease_expires_at < now()))
      order by b.priority_score desc, b.created_at asc
      for update skip locked
@@ -143,7 +145,7 @@ as $$
   )
   update private.saqr_engineering_backlog b
      set status = 'leased',
-         lease_owner = left(p_worker_id, 120),
+         lease_owner = left(btrim(p_worker_id), 120),
          lease_expires_at = now() + make_interval(secs => greatest(60, least(p_lease_seconds, 3600))),
          attempt_count = b.attempt_count + 1,
          updated_at = now()
@@ -153,8 +155,6 @@ as $$
 $$;
 
 revoke all on function private.lease_saqr_engineering_task(uuid, text, integer) from public, anon, authenticated;
-grant execute on function private.lease_saqr_engineering_task(uuid, text, integer) to service_role;
-
 -- Public PostgREST entry point; the underlying tables remain in the private schema.
 -- Only service_role can invoke this wrapper. It returns JSON to avoid exposing private table types.
 create or replace function public.saqr_engineering_lease_task(
