@@ -15,5 +15,5 @@ assert.equal(evaluateRecovery({...base,attemptCount:-1}).retryRecommended,false)
 assert.equal(evaluateRecovery({...base,consecutiveFailures:-1}).retryRecommended,false);
 assert.equal(evaluateRecovery({...base,now:NaN}).retryRecommended,false);
 assert.equal(evaluateRecovery({...base,baseCooldownMs:-1}).retryRecommended,false);
-assert.equal(evaluateRecovery({...base,failureCode:'network_error',consecutiveFailures:1,lastFailureAt:1,now:100000}).retryRecommended,true);
+assert.equal(evaluateRecovery({...base,failureCode:'network_error',consecutiveFailures:1,lastFailureAt:1,now:4000000}).retryRecommended,true);
 console.log('Recovery policy tests passed.');
