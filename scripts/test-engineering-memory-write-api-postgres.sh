@@ -86,13 +86,13 @@ begin
  proposal:=public.saqr_engineering_propose_memory(a,'lesson','Lease safety','Only accept memories after review',cycle_id,null,0.8,'["security"]'::jsonb);
  if proposal->>'review_status'<>'proposed' then raise exception 'Memory proposal was auto-accepted'; end if;
  raise notice 'PASS: idempotent cycles, dependency-safe leases, owner isolation, task completion, cycle result, proposed-only memory';
-end $;
+end $$;
 reset role;
 update private.saqr_engineering_backlog set lease_expires_at=now()-interval '1 second'
  where owner_user_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
    and id='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 set role service_role;
-do $
+do $$
 declare
  a uuid:='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
  task_a uuid:='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
@@ -114,7 +114,7 @@ begin
    raise exception 'Task completion retry was not idempotent';
  end if;
  raise notice 'PASS: expired lease recovery, stale worker rejection, and idempotent completion';
-end $;
+end $$;
 reset role;
 SQL
 echo "PASS: engineering write API PostgreSQL tests completed."
