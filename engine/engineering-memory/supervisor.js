@@ -19,6 +19,23 @@ const STAGES = Object.freeze([
     evidence: ['product_quality_evaluations', 'roadmap_reconciliation', 'measured_progress_reporting'] }
 ]);
 
+function deriveStructuralEvidence(state) {
+  const evidence = {};
+  const strategy = state && state.strategy;
+  if (strategy && Number.isInteger(strategy.version) && strategy.version > 0
+      && Array.isArray(strategy.goals) && Array.isArray(strategy.non_goals)
+      && strategy.risk_policy && typeof strategy.risk_policy === 'object' && !Array.isArray(strategy.risk_policy)) {
+    evidence.versioned_strategy = true;
+  }
+  if (state && state.backlog && Array.isArray(state.backlog.recent)
+      && state.backlog.counts && typeof state.backlog.counts === 'object' && !Array.isArray(state.backlog.counts)) {
+    evidence.durable_backlog = true;
+  }
+  if (state && Array.isArray(state.cycles)) evidence.durable_cycle_log = true;
+  evidence.deterministic_supervisor = true;
+  return evidence;
+}
+
 function buildCtoSupervisorPlan({ state, verifiedEvidence = {} } = {}) {
   if (!state || typeof state !== 'object' || Array.isArray(state)) throw new TypeError('engineering state is required');
   if (!state.backlog || !Array.isArray(state.backlog.recent) || !Array.isArray(state.cycles) || !Array.isArray(state.memory)) {
@@ -93,4 +110,4 @@ function buildRoadmapGapProposals(supervisorPlan, { maxProposals = 8 } = {}) {
   });
 }
 
-module.exports = { buildCtoSupervisorPlan, buildRoadmapGapProposals, STAGES };
+module.exports = { buildCtoSupervisorPlan, buildRoadmapGapProposals, deriveStructuralEvidence, STAGES };
