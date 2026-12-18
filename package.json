@@ -8,7 +8,7 @@
     "start": "node server.js",
     "check": "node scripts/check.js",
     "smoke": "node scripts/smoke.js",
-    "test": "npm run engineering-memory-planner-test && npm run engineering-memory-orchestrator-test && npm run engineering-memory-worker-test && npm run engineering-memory-test && npm run check && npm run provider-test && npm run provider-errors-test && npm run security-test && npm run quota-test && npm run ui-smoke && npm run agent-test && npm run intelligence-test && npm run presentation-test && npm run search-engine-test && npm run engine-x-test && npm run engine-x-chat-test && npm run knowledge-test && npm run knowledge-store-test && npm run supabase-snapshot-test && npm run source-relevance-test && npm run knowledge-evidence-test && npm run crawler-policy-test && npm run storage-test && npm run workspace-limits-test && npm run runtime-integration-test && npm run smoke && npm run builtin-knowledge-test",
+    "test": "npm run engineering-memory-planner-test && npm run engineering-memory-orchestrator-test && npm run engineering-memory-worker-test && npm run engineering-memory-readiness-test && npm run engineering-memory-test && npm run check && npm run provider-test && npm run provider-errors-test && npm run security-test && npm run quota-test && npm run ui-smoke && npm run agent-test && npm run intelligence-test && npm run presentation-test && npm run search-engine-test && npm run engine-x-test && npm run engine-x-chat-test && npm run knowledge-test && npm run knowledge-store-test && npm run supabase-snapshot-test && npm run source-relevance-test && npm run knowledge-evidence-test && npm run crawler-policy-test && npm run storage-test && npm run workspace-limits-test && npm run runtime-integration-test && npm run smoke && npm run builtin-knowledge-test",
     "ui-smoke": "node scripts/ui-smoke.js",
     "agent-test": "node scripts/agent.test.js",
     "intelligence-test": "node scripts/intelligence.test.js",
@@ -38,7 +38,8 @@
     "builtin-knowledge-test": "node engine/knowledge/builtin-sources.test.js",
     "engineering-memory-planner-test": "node engine/engineering-memory/planner.test.js",
     "engineering-memory-orchestrator-test": "node engine/engineering-memory/orchestrator.test.js",
-    "engineering-memory-worker-test": "node engine/engineering-memory/worker.test.js"
+    "engineering-memory-worker-test": "node engine/engineering-memory/worker.test.js",
+    "engineering-memory-readiness-test": "node engine/engineering-memory/readiness.test.js"
   },
   "engines": {
     "node": ">=22 <23"
