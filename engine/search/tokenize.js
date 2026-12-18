@@ -15,7 +15,11 @@ function normalizeArabic(value) {
     .replace(/ى/g, 'ي')
     .replace(/ؤ/g, 'و')
     .replace(/ئ/g, 'ي')
-    .replace(/ة/g, 'ه');
+    .replace(/ة/g, 'ه')
+    .replace(/گ/g, 'ك')
+    .replace(/چ/g, 'ج')
+    .replace(/پ/g, 'ب')
+    .replace(/ڤ/g, 'ف');
 }
 
 const STOP_WORDS = new Set(RAW_STOP_WORDS.map(word => normalizeArabic(word)));
