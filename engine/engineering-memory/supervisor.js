@@ -56,4 +56,41 @@ function buildCtoSupervisorPlan({ state, verifiedEvidence = {} } = {}) {
   });
 }
 
-module.exports = { buildCtoSupervisorPlan, STAGES };
+
+function buildRoadmapGapProposals(supervisorPlan, { maxProposals = 8 } = {}) {
+  if (!supervisorPlan || typeof supervisorPlan !== 'object' || !Array.isArray(supervisorPlan.stages)) {
+    throw new TypeError('a valid CTO supervisor plan is required');
+  }
+  if (!Number.isInteger(maxProposals) || maxProposals < 1 || maxProposals > 20) {
+    throw new TypeError('maxProposals must be an integer from 1 to 20');
+  }
+  const stage = supervisorPlan.current_stage;
+  if (!stage || stage.status === 'verified_complete') return [];
+  const definitions = new Map(STAGES.map(item => [item.key, item]));
+  const definition = definitions.get(stage.key);
+  if (!definition || !Array.isArray(stage.missing_evidence)) throw new TypeError('current roadmap stage is invalid');
+  return stage.missing_evidence.slice(0, maxProposals).map((evidenceKey, index) => {
+    if (!definition.evidence.includes(evidenceKey)) throw new TypeError('unknown roadmap evidence key');
+    const readable = evidenceKey.replace(/_/g, ' ');
+    return Object.freeze({
+      fingerprint: 'saqr-roadmap-' + stage.key + '-' + evidenceKey,
+      title: 'إغلاق فجوة خارطة صقر: ' + readable,
+      stage_id: stage.id,
+      stage_key: stage.key,
+      evidence_key: evidenceKey,
+      status: 'proposed',
+      risk_level: 'unclassified',
+      priority_score: Math.max(1, 100 - (stage.id - 1) * 8 - index),
+      rationale: 'اقتراح مولّد من دليل ناقص في المرحلة الحالية؛ يحتاج تحديد نطاق ومراجعة قبل إدخاله للتنفيذ.',
+      acceptance_criteria: [
+        'تحديد مخرج قابل للتحقق يثبت ' + readable + '.',
+        'إرفاق دليل مستقل مرتبط بإصدار أو تشغيل محدد.',
+        'عدم تغيير صلاحيات الأمان أو سياسة النشر ضمن هذه المهمة.'
+      ],
+      allowed_paths: [],
+      auto_executable: false
+    });
+  });
+}
+
+module.exports = { buildCtoSupervisorPlan, buildRoadmapGapProposals, STAGES };
