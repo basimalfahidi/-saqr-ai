@@ -187,5 +187,6 @@ if (!engineeringMigration.includes('to service_role') || !engineeringMigration.i
 if (!engineeringMigration.includes('for update skip locked')) throw new Error('Task lease must be concurrency-safe');
 if (!engineeringMigration.includes('as $saqr$') || !engineeringMigration.includes('$saqr$;')) throw new Error('PostgREST lease wrapper SQL delimiter is invalid');
 if (!engineeringMigration.includes("b.status = 'leased' and b.lease_expires_at < now()")) throw new Error('Expired task leases must be recoverable');
+if (!engineeringMigration.includes("(status = 'leased' and lease_owner is not null and lease_expires_at is not null)") || !engineeringMigration.includes("(status <> 'leased' and lease_owner is null and lease_expires_at is null)")) throw new Error('Lease fields must be present only while a task is leased');
 if (!engineeringMigration.includes('foreign key (owner_user_id, task_id)') || !engineeringMigration.includes('foreign key (owner_user_id, source_cycle_id)')) throw new Error('Engineering references must be tenant-consistent');
 if (engineeringMigration.includes('grant all on all tables in schema private to authenticated')) throw new Error('Private engineering tables must never be granted to authenticated users');
