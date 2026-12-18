@@ -1,6 +1,7 @@
 'use strict';
 const RISK = Object.freeze({ low: 0, medium: 1, high: 2, critical: 3 });
 const ACTIVE_STATUSES = new Set(['proposed', 'ready']);
+const MAX_AUTONOMOUS_ATTEMPTS = 5;
 function planEngineeringBacklog({ strategy = null, backlog = [] } = {}) {
   if (!Array.isArray(backlog)) throw new TypeError('backlog must be an array');
   const policy = strategy && strategy.risk_policy && typeof strategy.risk_policy === 'object' ? strategy.risk_policy : {};
@@ -27,6 +28,7 @@ function planEngineeringBacklog({ strategy = null, backlog = [] } = {}) {
     const riskAllowed = RISK[risk] <= RISK[maxRisk] && risk !== 'critical';
     let recommendation, reason;
     if (!validId) { recommendation = 'human_review_required'; reason = 'missing_or_duplicate_task_id'; }
+    else if (Number(task.attempt_count) >= MAX_AUTONOMOUS_ATTEMPTS) { recommendation = 'human_review_required'; reason = 'max_attempts_exceeded'; }
     else if (unresolved.length) { recommendation = 'blocked'; reason = 'dependencies_not_complete'; }
     else if (!riskAllowed) { recommendation = 'human_review_required'; reason = 'risk_exceeds_autonomous_policy'; }
     else if (task.status === 'proposed') { recommendation = 'review_before_ready'; reason = 'task_requires_human_promotion'; }
@@ -37,4 +39,4 @@ function planEngineeringBacklog({ strategy = null, backlog = [] } = {}) {
       recommendation, reason, unresolved_dependencies: unresolved };
   }).sort((a,b) => b.priority_score-a.priority_score || String(a.id).localeCompare(String(b.id)));
 }
-module.exports = { planEngineeringBacklog, RISK };
+module.exports = { planEngineeringBacklog, RISK, MAX_AUTONOMOUS_ATTEMPTS };

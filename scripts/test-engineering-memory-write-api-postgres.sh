@@ -36,6 +36,8 @@ begin
  values(a,'write-api-ready-task-0001','Ready A','ready','[]'::jsonb) returning id into task_a;
  insert into private.saqr_engineering_backlog(owner_user_id,fingerprint,title,status,depends_on)
  values(a,'write-api-blocked-task-01','Blocked A','ready','["not-complete"]'::jsonb) returning id into blocked_task;
+ insert into private.saqr_engineering_backlog(owner_user_id,fingerprint,title,status,attempt_count,lease_owner,lease_expires_at)
+ values(a,'write-api-exhausted-task-01','Exhausted A','leased',5,'old-worker',now()-interval '1 minute');
  insert into private.saqr_engineering_backlog(owner_user_id,fingerprint,title,status,depends_on)
  values(b,'write-api-owner-b-task-1','Owner B','ready','[]'::jsonb) returning id into task_b;
 
@@ -75,6 +77,8 @@ begin
  leased:=public.saqr_engineering_lease_specific_task(a,task_a,'saqr-worker',120);
  if leased->>'id'<>task_a::text or leased->>'status'<>'leased' or leased->>'lease_owner'<>'saqr-worker' then raise exception 'Specific task lease failed'; end if;
  if public.saqr_engineering_lease_specific_task(a,blocked_task,'saqr-worker',120) is not null then raise exception 'Task with unresolved dependency was leased'; end if;
+ if public.saqr_engineering_lease_specific_task(a,(select id from private.saqr_engineering_backlog where owner_user_id=a and fingerprint='write-api-exhausted-task-01'),'saqr-worker',120) is not null then raise exception 'Exhausted task was re-leased'; end if;
+ if (select status from private.saqr_engineering_backlog where owner_user_id=a and fingerprint='write-api-exhausted-task-01')<>'blocked' then raise exception 'Exhausted lease was not moved to human-review blocked state'; end if;
  if public.saqr_engineering_lease_specific_task(a,task_b,'saqr-worker',120) is not null then raise exception 'Cross-owner task was leased'; end if;
  if public.saqr_engineering_finish_task(b,task_a,'saqr-worker','proposed_pr',null) is not null then raise exception 'Cross-owner task completion succeeded'; end if;
  update private.saqr_engineering_backlog set lease_expires_at=now()-interval '1 second' where owner_user_id=a and id=task_a;

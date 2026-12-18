@@ -70,11 +70,18 @@ begin
     raise exception 'invalid_lease_input' using errcode = '22023';
   end if;
 
+  update private.saqr_engineering_backlog b
+     set status='blocked', lease_owner=null, lease_expires_at=null,
+         last_error_code='max_attempts_exceeded', updated_at=now()
+   where b.owner_user_id=p_owner_user_id and b.id=p_task_id
+     and b.status='leased' and b.lease_expires_at < now() and b.attempt_count >= 5;
+
   with candidate as (
     select b.id
       from private.saqr_engineering_backlog b
      where b.owner_user_id = p_owner_user_id
        and b.id = p_task_id
+       and b.attempt_count < 5
        and (b.status = 'ready' or (b.status = 'leased' and b.lease_expires_at < now()))
        and not exists (
          select 1
@@ -138,6 +145,7 @@ begin
      and b.status = 'leased'
      and b.lease_owner = left(btrim(p_worker_id),120)
      and b.lease_expires_at > now()
+     and (p_next_status <> 'ready' or b.attempt_count < 5)
   returning b.* into task_row;
 
   if task_row.id is null then

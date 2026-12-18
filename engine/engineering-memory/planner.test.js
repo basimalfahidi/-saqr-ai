@@ -58,3 +58,9 @@ const fingerprintDependency = planEngineeringBacklog({ backlog: [
   { id: 'dependent-id', title: 'Dependent', status: 'ready', risk_level: 'low', depends_on: ['done-fingerprint-001'] }
 ] });
 assert.equal(fingerprintDependency.find(x => x.id === 'dependent-id').recommendation, 'eligible_for_lease');
+
+const exhausted = planEngineeringBacklog({ backlog: [
+  { id: 'exhausted', title: 'Repeated failure', status: 'ready', risk_level: 'low', attempt_count: 5 }
+] });
+assert.equal(exhausted[0].recommendation, 'human_review_required');
+assert.equal(exhausted[0].reason, 'max_attempts_exceeded');
