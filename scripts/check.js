@@ -43,7 +43,7 @@ const studioEnd = html.indexOf('function ', studioStart + 20);
 const studioSource = html.slice(studioStart, studioEnd > studioStart ? studioEnd : html.length);
 const toolBlock = studioSource.match(/const tools=\[([\s\S]*?)\n \];/);
 const toolEntries = toolBlock ? [...toolBlock[1].matchAll(/^  \["/gm)] : [];
-if (toolEntries.length !== 17) throw new Error('Expected exactly 17 essential SAQR tools, found ' + toolEntries.length);
+if (toolEntries.length !== 18) throw new Error('Expected exactly 18 essential SAQR tools, found ' + toolEntries.length);
 if (!studioSource.includes('المحادثة هي الأساس') || !studioSource.includes('اسأل صقر مباشرة')) throw new Error('Direct general chat guidance is missing');
 if (!html.includes('function saqrStudioRunCommand')) throw new Error('Missing Studio command dispatcher');
 if (!html.includes('async function liveSearch(queryText)')) throw new Error('Live search cannot accept a Studio command');
