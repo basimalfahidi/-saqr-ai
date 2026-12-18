@@ -91,9 +91,13 @@ jobs:
           const tracked = execFileSync('git', ['diff', '--name-only'], { encoding: 'utf8' }).trim().split('\n').filter(Boolean);
           const untracked = execFileSync('git', ['ls-files', '--others', '--exclude-standard'], { encoding: 'utf8' }).trim().split('\n').filter(Boolean);
           const result = classifyChangedPaths([...tracked, ...untracked]);
+          console.log(JSON.stringify(result, null, 2));
+          if (!result.eligible) {
+            console.error('Policy rejected this patch; no commit, push, or pull request will be created.');
+            process.exit(1);
+          }
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'classification=' + result.classification + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'reasons=' + result.reasons.join('; ') + '\n');
-          console.log(JSON.stringify(result, null, 2));
           NODE
 
       - name: Commit and open review pull request
