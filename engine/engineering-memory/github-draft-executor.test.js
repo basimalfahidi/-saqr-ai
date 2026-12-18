@@ -25,7 +25,7 @@ assert.throws(() => createGitHubDraftExecutor({ repository: 'attacker/repo' }), 
     };
     if (url.endsWith('/git/ref/heads/main')) return { ok: true, json: async () => ({ object: { sha: 'a'.repeat(40) } }) };
     if (url.endsWith('/git/refs')) return { ok: true, json: async () => ({}) };
-    if (url.includes('/contents/docs/search.md?ref=')) return { ok: false, json: async () => ({ message: 'Not Found' }) };
+    if (url.includes('/contents/docs/search.md?ref=')) return { ok: false, status: 404, json: async () => ({ message: 'Not Found' }) };
     if (url.endsWith('/contents/docs/search.md')) return { ok: true, json: async () => ({ commit: { sha: 'b'.repeat(40) } }) };
     if (url.endsWith('/pulls')) return { ok: true, json: async () => ({ html_url: 'https://github.com/basimalfahidi/-saqr-ai/pull/999', draft: true }) };
     throw new Error('Unexpected request: ' + url);
