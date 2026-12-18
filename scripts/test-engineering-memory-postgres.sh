@@ -2,6 +2,15 @@
 set -euo pipefail
 
 : "${DATABASE_URL:?Set DATABASE_URL to a disposable PostgreSQL 17 database}"
+: "${SAQR_DISPOSABLE_DATABASE:?Set SAQR_DISPOSABLE_DATABASE=1 only for a throwaway test database}"
+if [[ "$SAQR_DISPOSABLE_DATABASE" != "1" ]]; then
+  echo "Refusing to run without explicit disposable-database confirmation" >&2
+  exit 1
+fi
+if [[ "$DATABASE_URL" == *"supabase.co"* || "$DATABASE_URL" == *"pooler.supabase.com"* ]]; then
+  echo "Refusing to run against a Supabase host; use a disposable local PostgreSQL database" >&2
+  exit 1
+fi
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MIGRATION="$ROOT/supabase/migrations/20261218180000_saqr_engineering_memory.sql"
 
