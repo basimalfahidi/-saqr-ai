@@ -4,7 +4,7 @@
   "description": "SAQR-AI-1 — محرك بحث وذكاء اصطناعي مستقل قيد التطوير",
   "main": "server.js",
   "scripts": {
-    "engineering-memory-test": "node engine/engineering-memory/client.test.js",
+    "engineering-memory-test": "node --check server.js && node --check engine/engineering-memory/client.js && node engine/engineering-memory/client.test.js",
     "start": "node server.js",
     "check": "node scripts/check.js",
     "smoke": "node scripts/smoke.js",
