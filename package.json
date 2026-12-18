@@ -39,7 +39,8 @@
     "engineering-memory-planner-test": "node engine/engineering-memory/planner.test.js",
     "engineering-memory-orchestrator-test": "node engine/engineering-memory/orchestrator.test.js",
     "engineering-memory-worker-test": "node engine/engineering-memory/worker.test.js",
-    "engineering-memory-readiness-test": "node engine/engineering-memory/readiness.test.js"
+    "engineering-memory-readiness-test": "node engine/engineering-memory/readiness.test.js",
+    "engineering-memory-executor-test": "node engine/engineering-memory/github-draft-executor.test.js"
   },
   "engines": {
     "node": ">=22 <23"
