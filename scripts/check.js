@@ -180,7 +180,8 @@ for (const table of ['saqr_engineering_strategy', 'saqr_engineering_backlog', 's
   if (!engineeringMigration.includes('private.' + table)) throw new Error('Missing private engineering table: ' + table);
   if (!engineeringMigration.includes('alter table private.' + table + ' enable row level security')) throw new Error('RLS is not enabled for ' + table);
 }
-if (!engineeringMigration.includes('revoke all on all tables in schema private from public, anon, authenticated')) throw new Error('Private engineering tables must deny browser roles');
+if (!engineeringMigration.includes('revoke all on\n  private.saqr_engineering_strategy')) throw new Error('New engineering tables must deny browser roles');
+if (engineeringMigration.includes('revoke all on all tables in schema private') || engineeringMigration.includes('revoke all on schema private')) throw new Error('Migration must not change privileges on unrelated private objects');
 if (!engineeringMigration.includes('to service_role') || !engineeringMigration.includes('public.saqr_engineering_lease_task')) throw new Error('Backend-only PostgREST lease wrapper is missing');
 if (!engineeringMigration.includes('for update skip locked')) throw new Error('Task lease must be concurrency-safe');
 if (!engineeringMigration.includes('as $saqr
