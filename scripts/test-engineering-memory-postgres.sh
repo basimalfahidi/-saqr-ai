@@ -105,4 +105,54 @@ end
 $$;
 SQL
 
+echo "Checking concurrent SKIP LOCKED behavior..."
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+insert into private.saqr_engineering_backlog
+  (owner_user_id, fingerprint, title, status, priority_score)
+values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+        'fingerprint-concurrency-001', 'Concurrent lease task', 'ready', 100);
+SQL
+
+LOCK_LOG="$(mktemp)"
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -c "
+  begin;
+  select id
+    from private.saqr_engineering_backlog
+   where owner_user_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+     and fingerprint = 'fingerprint-concurrency-001'
+   for update;
+  select pg_sleep(4);
+  commit;
+" >"$LOCK_LOG" 2>&1 &
+LOCK_PID=$!
+
+# Give the locking transaction time to acquire its row lock.
+sleep 1
+LOCKED_LEASE="$(psql "$DATABASE_URL" -X -A -t -v ON_ERROR_STOP=1 -c "
+  select public.saqr_engineering_lease_task(
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'concurrent-worker', 60
+  )::text;
+")"
+if [[ -n "$LOCKED_LEASE" ]]; then
+  cat "$LOCK_LOG"
+  wait "$LOCK_PID" || true
+  rm -f "$LOCK_LOG"
+  echo "Expected SKIP LOCKED to skip the row held by another transaction" >&2
+  exit 1
+fi
+
+wait "$LOCK_PID"
+rm -f "$LOCK_LOG"
+
+AVAILABLE_LEASE="$(psql "$DATABASE_URL" -X -A -t -v ON_ERROR_STOP=1 -c "
+  select public.saqr_engineering_lease_task(
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'concurrent-worker', 60
+  )::text;
+")"
+if [[ "$AVAILABLE_LEASE" != *"fingerprint-concurrency-001"* ]]; then
+  echo "Expected the task to become leasable after the lock was released" >&2
+  exit 1
+fi
+echo "PASS: concurrent SKIP LOCKED behavior"
+ 
 echo "PASS: engineering-memory migration checks completed."
