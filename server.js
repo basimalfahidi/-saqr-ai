@@ -16,6 +16,7 @@ const saqrEngineXService = createSaqrEngineXService();
 const { SupabaseSnapshotStore } = require('./engine/storage/supabase-store');
 const { EngineeringMemoryClient } = require('./engine/engineering-memory/client');
 const { buildEngineeringCyclePlan } = require('./engine/engineering-memory/orchestrator');
+const { buildEngineeringReadiness } = require('./engine/engineering-memory/readiness');
 const { seedBuiltinKnowledge } = require('./engine/knowledge/builtin-sources');
 const { buildEvidencePack, buildGroundedKnowledgeInstructions, buildQuoteVerificationInstructions, formatQuoteVerificationReceipt, redactUnverifiedQuotes, buildNoEvidenceQuoteResponse } = require('./lib/knowledge-evidence');
 const { WORK_MAX_FILES, WORK_MAX_BYTES, WORK_MAX_FILE_BYTES, WORK_MAX_ARTIFACT_BYTES, validateWorkspaceUpload } = require('./lib/workspace-limits');
@@ -276,6 +277,39 @@ async function accountRoute(req, res, url) {
     console.error('account route: ' + e.message);
     return send(res, e.status === 401 ? 401 : 502, { error: e.status === 401 ? 'انتهت صلاحية الجلسة' : 'تعذر حفظ بيانات الحساب الآن' });
   }
+}
+
+async function engineeringMemoryReadinessRoute(req, res) {
+  if (req.method !== 'GET') return send(res, 405, { error: 'طريقة الطلب غير مدعومة' });
+  if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
+  const auth = await requireApiUser(req, res);
+  if (!auth) return;
+  const memoryConfigured = Boolean(SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+  let memorySchemaReady = false;
+  let state = null;
+  if (memoryConfigured) {
+    try {
+      state = await engineeringMemoryClient.getState(auth.user.id);
+      memorySchemaReady = true;
+    } catch (error) {
+      console.warn('engineering readiness memory check:', error.status || error.code || error.message);
+    }
+  }
+  const readiness = buildEngineeringReadiness({
+    memoryConfigured,
+    memorySchemaReady,
+    geminiConfigured: Boolean(GEMINI_KEY),
+    executorIntegrated: false,
+    backgroundTriggerEnabled: false,
+    proposalPublisherConfigured: false
+  });
+  return send(res, 200, {
+    ok: true,
+    readiness,
+    state_available: Boolean(state),
+    model: GEMINI_MODEL,
+    note: 'فحص قراءة فقط؛ لا يشغّل مهام ولا يغيّر قاعدة البيانات أو إعدادات النشر.'
+  });
 }
 
 async function engineeringMemoryStateRoute(req, res) {
@@ -1177,6 +1211,7 @@ http.createServer(async (req, res) => {
   cors(req, res);
   const url = new URL(req.url, 'http://x');
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
+  if (url.pathname === '/api/engineering/readiness') return engineeringMemoryReadinessRoute(req, res);
   if (url.pathname === '/api/engineering/state') return engineeringMemoryStateRoute(req, res);
   if (url.pathname === '/api/engineering/plan') return engineeringMemoryPlanRoute(req, res);
   if (url.pathname.startsWith('/api/engineering/')) return engineeringMemoryWriteRoute(req,res,url);
