@@ -17,6 +17,8 @@ const { SupabaseSnapshotStore } = require('./engine/storage/supabase-store');
 const { EngineeringMemoryClient } = require('./engine/engineering-memory/client');
 const { buildEngineeringCyclePlan } = require('./engine/engineering-memory/orchestrator');
 const { buildEngineeringReadiness } = require('./engine/engineering-memory/readiness');
+const { runEngineeringCycle } = require('./engine/engineering-memory/worker');
+const { createGitHubDraftExecutor } = require('./engine/engineering-memory/github-draft-executor');
 const { seedBuiltinKnowledge } = require('./engine/knowledge/builtin-sources');
 const { buildEvidencePack, buildGroundedKnowledgeInstructions, buildQuoteVerificationInstructions, formatQuoteVerificationReceipt, redactUnverifiedQuotes, buildNoEvidenceQuoteResponse } = require('./lib/knowledge-evidence');
 const { WORK_MAX_FILES, WORK_MAX_BYTES, WORK_MAX_FILE_BYTES, WORK_MAX_ARTIFACT_BYTES, validateWorkspaceUpload } = require('./lib/workspace-limits');
@@ -299,17 +301,45 @@ async function engineeringMemoryReadinessRoute(req, res) {
     memoryConfigured,
     memorySchemaReady,
     geminiConfigured: Boolean(GEMINI_KEY),
-    executorIntegrated: false,
+    executorIntegrated: Boolean(GEMINI_KEY && process.env.SAQR_AGENT_GITHUB_TOKEN),
     backgroundTriggerEnabled: false,
-    proposalPublisherConfigured: false
+    proposalPublisherConfigured: Boolean(process.env.SAQR_AGENT_GITHUB_TOKEN)
   });
   return send(res, 200, {
     ok: true,
     readiness,
     state_available: Boolean(state),
     model: GEMINI_MODEL,
-    note: 'فحص قراءة فقط؛ لا يشغّل مهام ولا يغيّر قاعدة البيانات أو إعدادات النشر.'
+    note: 'فحص قراءة فقط؛ لا يشغّل مهام. مشغّل الخلفية ما زال غير مفعّل.'
   });
+}
+
+
+async function engineeringMemoryRunRoute(req, res) {
+  if (req.method !== 'POST') return send(res, 405, { error: 'طريقة الطلب غير مدعومة' });
+  if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
+  const auth = await requireApiUser(req, res);
+  if (!auth) return;
+  if (!GEMINI_KEY || !process.env.SAQR_AGENT_GITHUB_TOKEN) {
+    return send(res, 503, { error: 'منفّذ صقر يحتاج إعداد Gemini وGitHub على الخادم' });
+  }
+  try {
+    const executeTask = createGitHubDraftExecutor({
+      geminiApiKey: GEMINI_KEY,
+      githubToken: process.env.SAQR_AGENT_GITHUB_TOKEN
+    });
+    const result = await runEngineeringCycle({
+      client: engineeringMemoryClient,
+      ownerUserId: auth.user.id,
+      executeTask,
+      workerId: 'saqr-render-worker',
+      cycleKey: 'manual-' + crypto.randomUUID()
+    });
+    return send(res, 200, { ok: true, result });
+  } catch (error) {
+    console.error('engineering worker run failed:', error.status || error.code || error.message);
+    return send(res, 502, { error: 'تعذر تنفيذ دورة صقر الهندسية؛ راجع سجل الدورة قبل إعادة المحاولة' });
+  }
 }
 
 async function engineeringMemoryStateRoute(req, res) {
@@ -1212,6 +1242,7 @@ http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
   if (url.pathname === '/api/engineering/readiness') return engineeringMemoryReadinessRoute(req, res);
+  if (url.pathname === '/api/engineering/run') return engineeringMemoryRunRoute(req, res);
   if (url.pathname === '/api/engineering/state') return engineeringMemoryStateRoute(req, res);
   if (url.pathname === '/api/engineering/plan') return engineeringMemoryPlanRoute(req, res);
   if (url.pathname.startsWith('/api/engineering/')) return engineeringMemoryWriteRoute(req,res,url);
