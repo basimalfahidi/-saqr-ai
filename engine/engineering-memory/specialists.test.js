@@ -1,0 +1,18 @@
+'use strict';
+const assert = require('node:assert/strict');
+const { buildSpecialistAssignment, inferRole } = require('./specialists');
+const search = buildSpecialistAssignment({ title:'Improve search relevance', risk_level:'low', allowed_paths:['engine/search/rank.js','supabase/migrations/a.sql','../.env'] });
+assert.equal(search.role,'search_knowledge');
+assert.deepEqual(search.allowed_paths,['engine/search/rank.js']);
+assert.equal(search.executable,true);
+const security = buildSpecialistAssignment({ title:'Fix authentication vulnerability', risk_level:'low', allowed_paths:['lib/auth.js'] });
+assert.equal(security.role,'security_review');
+assert.equal(security.executable,false);
+assert.equal(security.review_only,true);
+const highRisk = buildSpecialistAssignment({ title:'Update app flow', risk_level:'high', allowed_paths:['lib/app.js'] });
+assert.equal(highRisk.executable,false);
+const generic = buildSpecialistAssignment({ title:'Misc task', risk_level:'low', allowed_paths:['lib/app.js'] });
+assert.equal(generic.role,'application_engineering');
+assert.equal(generic.allowed_paths[0],'lib/app.js');
+assert.equal(inferRole({title:'Database migration'}),'data_operations');
+console.log('Specialist routing tests passed.');
