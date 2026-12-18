@@ -19,6 +19,7 @@ function inferRole(task) {
   const paths = Array.isArray(task.allowed_paths) ? task.allowed_paths : [];
   if (/security|vulnerab|auth|permission|secret|rls|credential|أمن|صلاحيات|ثغرات/.test(text)) return 'security_review';
   if (/database|migration|billing|quota|retention|data|قاعدة بيانات|ترحيل|فوترة/.test(text)) return 'data_operations';
+  if (paths.length && paths.every(p => typeof p === 'string' && p.startsWith('docs/'))) return 'product_planning';
   if (paths.some(p => typeof p === 'string' && (p.startsWith('engine/search/') || p.startsWith('engine/knowledge/') || p.startsWith('engine/crawler/')))) return 'search_knowledge';
   if (/evaluation|benchmark|model|prompt|تقييم|نموذج/.test(text)) return 'ai_evaluation';
   if (/accessibility|interface|design|ux|واجهة|تجربة المستخدم/.test(text)) return 'ux_accessibility';
