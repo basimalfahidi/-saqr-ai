@@ -88,7 +88,14 @@ jobs:
           const { classifyChangedPaths } = require('./scripts/agent-policy');
           const tracked = execFileSync('git', ['diff', '--name-only'], { encoding: 'utf8' }).trim().split('\n').filter(Boolean);
           const untracked = execFileSync('git', ['ls-files', '--others', '--exclude-standard'], { encoding: 'utf8' }).trim().split('\n').filter(Boolean);
-          const result = classifyChangedPaths([...tracked, ...untracked]);
+          const changedPaths = [...tracked, ...untracked];
+          if (changedPaths.length === 0) {
+            console.log('No changes proposed; successful no-op. No commit or pull request will be created.');
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, 'classification=no-change\n');
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, 'reasons=Agent completed without proposing changes\n');
+            process.exit(0);
+          }
+          const result = classifyChangedPaths(changedPaths);
           console.log(JSON.stringify(result, null, 2));
           if (!result.eligible) {
             console.error('Policy rejected this patch; no commit, push, or pull request will be created.');
