@@ -32,11 +32,12 @@ The script bootstraps only the minimum Supabase-compatible roles and `auth.users
 - A worker can lease only the requested owner's task; blank worker IDs are ignored.
 - Worker IDs are trimmed and lease duration is clamped to the 60-second minimum.
 - Composite foreign keys reject cross-owner task references.
+- A two-session test verifies that `FOR UPDATE SKIP LOCKED` skips a row held by another transaction and makes it leasable after the lock is released.
 
 ## Important boundaries
 
 - Use only a disposable database. The script applies DDL and creates test rows.
 - This is a focused PostgreSQL compatibility/security test, not a full Supabase platform integration test. It does not emulate PostgREST, Supabase Auth JWT verification, backups, or production RLS behavior end-to-end.
-- It does not test concurrent `SKIP LOCKED` behavior with two live transactions; that remains a follow-up integration test.
+- The concurrency check exercises PostgreSQL row locking directly; it is not a full Supabase/PostgREST concurrency test.
 - It never reads or writes the production Supabase project.
 - Stop and remove the local container when finished: `docker stop saqr-memory-test`.
