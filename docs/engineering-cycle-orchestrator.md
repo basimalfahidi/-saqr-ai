@@ -19,3 +19,26 @@ Run `npm run engineering-memory-planner-test`, `npm run engineering-memory-orche
 
 ## Next gated stage
 After production migration review and server-only credential setup, implement task leasing and cycle writes as separate transactional APIs with owner-isolation, idempotency, concurrency, and failure-recovery tests on disposable PostgreSQL. Only after that should a bounded worker be connected. Scheduled execution remains disabled.
+
+
+## Transactional cycle and task APIs
+This follow-up adds backend-only RPCs and authenticated server routes for:
+- Starting an idempotent cycle record.
+- Leasing a specific task only after the server re-runs the planner; PostgreSQL rechecks ownership and completed dependencies under a row lock.
+- Finishing a leased task into `ready`, `blocked`, or `proposed_pr`. The autonomous API cannot mark work `done`.
+- Finishing a cycle with bounded paths, test evidence, PR metadata, and duration.
+- Proposing engineering memories. New memories are always `proposed`, never automatically accepted.
+
+Routes:
+- `POST /api/engineering/cycles/start`
+- `POST /api/engineering/tasks/lease`
+- `POST /api/engineering/tasks/finish`
+- `POST /api/engineering/cycles/finish`
+- `POST /api/engineering/memory/propose`
+
+All routes verify the Supabase user session and derive the owner ID from that session. The service-role key stays on the server. RPC execution is granted only to service_role; browser roles cannot call the functions or query the private tables.
+
+The new PostgreSQL 17 workflow tests idempotency, task dependency gating, owner isolation, lease release, cycle completion, and proposed-only memory. It uses a disposable database and never targets production.
+
+## Not activated
+These APIs are infrastructure for a future bounded worker; they do not start an autonomous worker themselves. No production migration, Render secret, worker service, GitHub secret, or schedule is changed. A worker must be separately deployed and enabled after security review.

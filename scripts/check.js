@@ -196,3 +196,11 @@ if (engineeringMigration.includes('grant all on all tables in schema private to 
 
 if (!server.includes("url.pathname === '/api/engineering/plan'") || !server.includes('buildEngineeringCyclePlan(state)'))
   throw new Error('Authenticated engineering cycle planning route is missing');
+
+const engineeringWriteMigration=fs.readFileSync('supabase/migrations/20261218200000_saqr_engineering_write_api.sql','utf8');
+for(const fn of ['saqr_engineering_start_cycle','saqr_engineering_lease_specific_task','saqr_engineering_finish_task','saqr_engineering_finish_cycle','saqr_engineering_propose_memory']) {
+ if(!engineeringWriteMigration.includes('function public.'+fn)) throw new Error('Missing engineering write RPC: '+fn);
+ if(!engineeringWriteMigration.includes('revoke all on function public.'+fn)) throw new Error('Engineering RPC is not revoked from browser roles: '+fn);
+}
+if(!server.includes("url.pathname.startsWith('/api/engineering/')")||!server.includes('engineeringMemoryWriteRoute(req,res,url)')) throw new Error('Engineering write API router is missing');
+if(!server.includes("const eligible=plan.plan.find(item=>item.id===b.task_id&&item.recommendation==='eligible_for_lease')")) throw new Error('Task lease must re-check planner eligibility before claiming');
