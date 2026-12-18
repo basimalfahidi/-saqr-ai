@@ -13,10 +13,12 @@ if [[ "$DATABASE_URL" == *"supabase.co"* || "$DATABASE_URL" == *"pooler.supabase
 fi
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MIGRATION="$ROOT/supabase/migrations/20261218180000_saqr_engineering_memory.sql"
+READ_MIGRATION="$ROOT/supabase/migrations/20261218193000_saqr_engineering_read_api.sql"
 ROADMAP_MIGRATION="$ROOT/supabase/migrations/20261218210000_saqr_engineering_roadmap_register.sql"
 
 command -v psql >/dev/null 2>&1 || { echo "psql is required" >&2; exit 1; }
 test -f "$MIGRATION" || { echo "Migration file not found: $MIGRATION" >&2; exit 1; }
+test -f "$READ_MIGRATION" || { echo "Migration file not found: $READ_MIGRATION" >&2; exit 1; }
 test -f "$ROADMAP_MIGRATION" || { echo "Migration file not found: $ROADMAP_MIGRATION" >&2; exit 1; }
 
 echo "Preparing isolated Supabase-compatible test roles and auth schema..."
@@ -36,6 +38,7 @@ SQL
 
 echo "Applying engineering-memory migration to the disposable database..."
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f "$MIGRATION"
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f "$READ_MIGRATION"
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f "$ROADMAP_MIGRATION"
 
 echo "Checking RLS, grants, owner isolation, constraints, and task leasing..."
