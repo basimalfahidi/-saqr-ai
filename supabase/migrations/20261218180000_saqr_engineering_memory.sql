@@ -147,3 +147,23 @@ $$;
 
 revoke all on function private.lease_saqr_engineering_task(uuid, text, integer) from public, anon, authenticated;
 grant execute on function private.lease_saqr_engineering_task(uuid, text, integer) to service_role;
+
+-- Public PostgREST entry point; the underlying tables remain in the private schema.
+-- Only service_role can invoke this wrapper. It returns JSON to avoid exposing private table types.
+create or replace function public.saqr_engineering_lease_task(
+  p_owner_user_id uuid,
+  p_worker_id text,
+  p_lease_seconds integer default 900
+)
+returns jsonb
+language sql
+security definer
+set search_path = ''
+as $
+  select to_jsonb(task)
+    from private.lease_saqr_engineering_task(p_owner_user_id, p_worker_id, p_lease_seconds) as task
+   limit 1;
+$;
+
+revoke all on function public.saqr_engineering_lease_task(uuid, text, integer) from public, anon, authenticated;
+grant execute on function public.saqr_engineering_lease_task(uuid, text, integer) to service_role;
