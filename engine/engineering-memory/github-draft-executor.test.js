@@ -7,8 +7,8 @@ assert.equal(safeChangedPath('engine/search/index.js'), 'engine/search/index.js'
 assert.throws(() => safeChangedPath('../server.js'), /unsafe_changed_path/);
 assert.throws(() => safeChangedPath('server.js'), /path_requires_human_review/);
 assert.throws(() => safeChangedPath('.github/workflows/ci.yml'), /path_requires_human_review/);
-assert.throws(() => parseChanges('not json'), /invalid_json/);
-assert.throws(() => parseChanges(JSON.stringify({ summary: 'x', changes: [{ path: 'server.js', content: 'x' }] })), /human_review/);
+assert.throws(() => parseChanges('not json', ['docs/']), /invalid_json/);
+assert.throws(() => parseChanges(JSON.stringify({ summary: 'x', changes: [{ path: 'server.js', content: 'x' }] }), ['docs/']), /human_review/);
 assert.throws(() => parseChanges(JSON.stringify({ summary: 'x', changes: [{ path: 'docs/a.md', content: 'x' }] }), ['engine/search/']), /task_allowlist/);
 assert.throws(() => parseChanges(JSON.stringify({ summary: 'x', changes: [{ path: 'docs/a.md', content: 'x' }, { path: 'docs/a.md', content: 'y' }] }), ['docs/']), /duplicate/);
 assert.throws(() => parseChanges(JSON.stringify({ summary: 'x', changes: [{ path: 'docs/a.md', content: 'x'.repeat(120001) }] }), ['docs/']), /too_large/);
