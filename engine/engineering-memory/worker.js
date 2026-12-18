@@ -1,9 +1,22 @@
 'use strict';
 
 const { buildEngineeringCyclePlan } = require('./orchestrator');
+const { buildCycleLearningProposal } = require('./learning');
 
 const WORKER_ID = 'saqr-bounded-worker';
 const ALLOWED_OUTCOMES = new Set(['ready', 'blocked', 'proposed_pr']);
+
+async function saveLearning(client, ownerUserId, input) {
+  if (!client || typeof client.proposeMemory !== 'function') return 'unsupported';
+  const proposal = buildCycleLearningProposal(input);
+  if (!proposal) return 'skipped';
+  try {
+    await client.proposeMemory(ownerUserId, proposal);
+    return 'proposed';
+  } catch {
+    return 'failed';
+  }
+}
 
 async function runEngineeringCycle({ client, ownerUserId, executeTask, workerId = WORKER_ID, cycleKey, now = () => Date.now() }) {
   if (!client || typeof client.getState !== 'function' || typeof client.startCycle !== 'function' ||
@@ -56,15 +69,22 @@ async function runEngineeringCycle({ client, ownerUserId, executeTask, workerId 
       commitSha: typeof execution.commitSha === 'string' ? execution.commitSha.slice(0, 80) : null,
       durationMs: Math.max(0, now() - startedAt)
     });
-    return { status: execution.status, cycleId: cycle.id, taskId: selected.id, summary };
+    const learningStatus = await saveLearning(client, ownerUserId, {
+      task: leased, cycleId: cycle.id, outcome: execution.status, changedPaths, testEvidence,
+      failureCode: execution.errorCode || null
+    });
+    return { status: execution.status, cycleId: cycle.id, taskId: selected.id, summary, learningStatus };
   } catch (error) {
     const code = String(error && error.code || 'worker_execution_failed').replace(/[^a-z0-9_:-]/gi, '_').slice(0, 120);
     try { await client.finishTask(ownerUserId, { taskId: selected.id, workerId, nextStatus: 'blocked', errorCode: code }); } catch {}
     try {
       await client.finishCycle(ownerUserId, { cycleId: cycle.id, status: 'failed', resultSummary: 'Execution failed; task was blocked for review.', failureCode: code, durationMs: Math.max(0, now() - startedAt) });
     } catch {}
-    return { status: 'failed', cycleId: cycle.id, taskId: selected.id, failureCode: code };
+    const learningStatus = await saveLearning(client, ownerUserId, {
+      task: leased, cycleId: cycle.id, outcome: 'failed', failureCode: code
+    });
+    return { status: 'failed', cycleId: cycle.id, taskId: selected.id, failureCode: code, learningStatus };
   }
 }
 
-module.exports = { runEngineeringCycle, WORKER_ID };
+module.exports = { runEngineeringCycle, WORKER_ID, saveLearning };
