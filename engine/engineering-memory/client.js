@@ -4,7 +4,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 
 class EngineeringMemoryClient {
   constructor({ url, serviceRoleKey, fetchImpl = fetch } = {}) {
-    this.url = String(url || '').replace(/\\/+$/, '');
+    this.url = String(url || '').replace(/\/+$/, '');
     this.serviceRoleKey = serviceRoleKey || '';
     this.fetchImpl = fetchImpl;
   }
