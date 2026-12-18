@@ -70,6 +70,7 @@ begin
  if (state->'backlog'->'counts'->>'ready')::integer <> 1 then
    raise exception 'Owner-scoped backlog count incorrect';
  end if;
+ if state->'backlog'->'recent'->0->>'fingerprint' <> 'read-api-backlog-0001' then raise exception 'Backlog fingerprint was not returned to the dependency planner'; end if;
  if state->'backlog'->'recent'->0->'depends_on' <> '["dependency-task"]'::jsonb then
    raise exception 'Backlog dependencies were not returned to the planner';
  end if;

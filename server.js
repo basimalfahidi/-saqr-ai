@@ -15,6 +15,7 @@ const { executeChatCapability, buildEngineXContext } = require('./engine/x/chat-
 const saqrEngineXService = createSaqrEngineXService();
 const { SupabaseSnapshotStore } = require('./engine/storage/supabase-store');
 const { EngineeringMemoryClient } = require('./engine/engineering-memory/client');
+const { buildEngineeringCyclePlan } = require('./engine/engineering-memory/orchestrator');
 const { seedBuiltinKnowledge } = require('./engine/knowledge/builtin-sources');
 const { buildEvidencePack, buildGroundedKnowledgeInstructions, buildQuoteVerificationInstructions, formatQuoteVerificationReceipt, redactUnverifiedQuotes, buildNoEvidenceQuoteResponse } = require('./lib/knowledge-evidence');
 const { WORK_MAX_FILES, WORK_MAX_BYTES, WORK_MAX_FILE_BYTES, WORK_MAX_ARTIFACT_BYTES, validateWorkspaceUpload } = require('./lib/workspace-limits');
@@ -289,6 +290,67 @@ async function engineeringMemoryStateRoute(req, res) {
     if (error.code === 'not_configured') return send(res, 503, { error: 'ذاكرة صقر الهندسية غير مفعّلة على الخادم بعد' });
     console.error('engineering memory read failed:', error.status || error.code || error.message);
     return send(res, 502, { error: 'تعذر قراءة ذاكرة صقر الهندسية الآن' });
+  }
+}
+
+async function engineeringMemoryPlanRoute(req, res) {
+  const auth = await requireApiUser(req, res);
+  if (!auth) return;
+  if (req.method !== 'GET') return send(res, 405, { error: 'طريقة الطلب غير مدعومة' });
+  if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
+  try {
+    const state = await engineeringMemoryClient.getState(auth.user.id);
+    return send(res, 200, { ok: true, plan: buildEngineeringCyclePlan(state) });
+  } catch (error) {
+    if (error.code === 'not_configured') return send(res, 503, { error: 'ذاكرة صقر الهندسية غير مفعّلة على الخادم بعد' });
+    console.error('engineering memory plan failed:', error.status || error.code || error.message);
+    return send(res, 502, { error: 'تعذر إعداد خطة دورة صقر الهندسية الآن' });
+  }
+}
+
+async function engineeringMemoryWriteRoute(req,res,url) {
+  const auth=await requireApiUser(req,res);
+  if(!auth)return;
+  if(req.method!=='POST')return send(res,405,{error:'طريقة الطلب غير مدعومة'});
+  if(req.headers.origin&&!originOk(req.headers.origin))return send(res,403,{error:'أصل غير مسموح'});
+  let b;
+  try{b=JSON.parse(await readBody(req));}catch(e){return send(res,e.message==='big'?413:400,{error:'بيانات دورة صقر غير صالحة'});}
+  try {
+    if(url.pathname==='/api/engineering/cycles/start') {
+      if(!b||typeof b.cycle_key!=='string'||typeof b.mode!=='string')return send(res,400,{error:'بيانات بداية الدورة غير مكتملة'});
+      const result=await engineeringMemoryClient.startCycle(auth.user.id,{cycleKey:b.cycle_key,mode:b.mode,taskId:b.task_id||null,planSummary:b.plan_summary||''});
+      return send(res,201,{ok:true,...result});
+    }
+    if(url.pathname==='/api/engineering/tasks/lease') {
+      if(!b||typeof b.task_id!=='string'||typeof b.worker_id!=='string')return send(res,400,{error:'بيانات حجز المهمة غير مكتملة'});
+      const state=await engineeringMemoryClient.getState(auth.user.id);
+      const plan=buildEngineeringCyclePlan(state);
+      const eligible=plan.plan.find(item=>item.id===b.task_id&&item.recommendation==='eligible_for_lease');
+      if(!eligible)return send(res,409,{error:'المهمة غير مؤهلة للتنفيذ وفق سياسة صقر أو أن اعتمادياتها غير مكتملة'});
+      const task=await engineeringMemoryClient.leaseTask(auth.user.id,{taskId:b.task_id,workerId:b.worker_id,leaseSeconds:Number.isInteger(b.lease_seconds)?b.lease_seconds:900});
+      return task?send(res,200,{ok:true,task}):send(res,409,{error:'تعذر حجز المهمة؛ ربما حجزها عامل آخر أو تغيرت حالتها'});
+    }
+    if(url.pathname==='/api/engineering/tasks/finish') {
+      if(!b||typeof b.task_id!=='string'||typeof b.worker_id!=='string')return send(res,400,{error:'بيانات إكمال المهمة غير مكتملة'});
+      const task=await engineeringMemoryClient.finishTask(auth.user.id,{taskId:b.task_id,workerId:b.worker_id,nextStatus:b.status,errorCode:b.error_code||null});
+      return task?send(res,200,{ok:true,task}):send(res,409,{error:'تعذر تحديث المهمة؛ الحجز غير صالح أو انتهت مدته'});
+    }
+    if(url.pathname==='/api/engineering/cycles/finish') {
+      if(!b||typeof b.cycle_id!=='string'||typeof b.status!=='string')return send(res,400,{error:'بيانات نتيجة الدورة غير مكتملة'});
+      const cycle=await engineeringMemoryClient.finishCycle(auth.user.id,{cycleId:b.cycle_id,status:b.status,resultSummary:b.result_summary||'',changedPaths:b.changed_paths||[],testEvidence:b.test_evidence||{},prUrl:b.pr_url||null,commitSha:b.commit_sha||null,failureCode:b.failure_code||null,durationMs:b.duration_ms??null});
+      return cycle?send(res,200,{ok:true,cycle}):send(res,404,{error:'الدورة غير موجودة'});
+    }
+    if(url.pathname==='/api/engineering/memory/propose') {
+      if(!b||typeof b.kind!=='string'||typeof b.subject!=='string'||typeof b.content!=='string')return send(res,400,{error:'بيانات اقتراح الذاكرة غير مكتملة'});
+      const memory=await engineeringMemoryClient.proposeMemory(auth.user.id,{kind:b.kind,subject:b.subject,content:b.content,sourceCycleId:b.source_cycle_id||null,sourcePrUrl:b.source_pr_url||null,confidence:b.confidence??0.5,tags:b.tags||[]});
+      return send(res,201,{ok:true,memory});
+    }
+    return send(res,404,{error:'مسار هندسة صقر غير موجود'});
+  } catch(error) {
+    if(error.code==='not_configured')return send(res,503,{error:'ذاكرة صقر الهندسية غير مفعّلة على الخادم بعد'});
+    if(error.code==='invalid_owner'||error instanceof TypeError)return send(res,400,{error:'بيانات هندسة صقر غير صالحة'});
+    console.error('engineering memory write failed:',error.status||error.code||error.message);
+    return send(res,502,{error:'تعذر حفظ دورة صقر الهندسية الآن'});
   }
 }
 
@@ -1116,6 +1178,8 @@ http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
   if (url.pathname === '/api/engineering/state') return engineeringMemoryStateRoute(req, res);
+  if (url.pathname === '/api/engineering/plan') return engineeringMemoryPlanRoute(req, res);
+  if (url.pathname.startsWith('/api/engineering/')) return engineeringMemoryWriteRoute(req,res,url);
   if (url.pathname === '/api/account/me' || url.pathname === '/api/account/data' || url.pathname === '/api/account/diagnostics' || url.pathname === '/api/conversations' || /^\/api\/conversations\/[0-9a-f-]{36}\/messages$/i.test(url.pathname)) return accountRoute(req, res, url);
   if (url.pathname === '/api/engine-x/capabilities' || url.pathname === '/api/engine-x/execute') return saqrEngineXRoute(req, res, url);
   if (req.method === 'POST' && url.pathname === '/api/engine/search') return saqrNativeSearchRoute(req, res);

@@ -1,0 +1,45 @@
+name: SAQR engineering memory write API PostgreSQL test
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/**'
+      - 'scripts/test-engineering-memory-write-api-postgres.sh'
+      - '.github/workflows/engineering-memory-write-api-postgres.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/**'
+      - 'scripts/test-engineering-memory-write-api-postgres.sh'
+      - '.github/workflows/engineering-memory-write-api-postgres.yml'
+permissions:
+  contents: read
+concurrency:
+  group: engineering-memory-write-api-postgres-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  migration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: saqr-test-only
+          POSTGRES_DB: saqr_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d saqr_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:saqr-test-only@localhost:5432/saqr_test
+      SAQR_DISPOSABLE_DATABASE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Test engineering write RPCs and isolation
+        run: bash scripts/test-engineering-memory-write-api-postgres.sh
