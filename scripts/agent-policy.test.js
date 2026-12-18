@@ -1,5 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const { classifyChangedPaths } = require('./agent-policy');
 
 function expect(paths, classification, eligible) {
