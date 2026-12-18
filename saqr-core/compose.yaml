@@ -1,0 +1,27 @@
+services:
+  saqr-core:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    container_name: saqr-core
+    restart: unless-stopped
+    command:
+      - -hf
+      - bartowski/Qwen_Qwen3-4B-Instruct-2507-GGUF:Q4_K_M
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - --api-key
+      - ${SAQR_CORE_API_KEY:?Set SAQR_CORE_API_KEY in .env}
+      - --ctx-size
+      - "8192"
+      - --n-gpu-layers
+      - "0"
+    ports:
+      - "8080:8080"
+    environment:
+      HF_HOME: /models/huggingface
+    volumes:
+      - model-cache:/models
+
+volumes:
+  model-cache:
