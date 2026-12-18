@@ -1,6 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 : "${DATABASE_URL:?Set DATABASE_URL to a disposable PostgreSQL 17 database}"
+: "${SAQR_DISPOSABLE_DATABASE:?Set SAQR_DISPOSABLE_DATABASE=1 only for a throwaway test database}"
+if [[ "$SAQR_DISPOSABLE_DATABASE" != "1" ]]; then
+  echo "Refusing to run without explicit disposable-database confirmation" >&2
+  exit 1
+fi
+if [[ "$DATABASE_URL" == *"supabase.co"* || "$DATABASE_URL" == *"pooler.supabase.com"* ]]; then
+  echo "Refusing to run against a Supabase host; use a disposable local PostgreSQL database" >&2
+  exit 1
+fi
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
 do $$
@@ -27,9 +36,9 @@ begin
  insert into auth.users(id) values(a),(b) on conflict do nothing;
  insert into private.saqr_engineering_strategy(owner_user_id,version,goals)
  values(a,1,'["autonomous engineering"]');
- insert into private.saqr_engineering_backlog(owner_user_id,fingerprint,title,status)
- values(a,'read-api-backlog-0001','Owner A task','ready'),
-       (b,'read-api-backlog-0002','Owner B secret task','ready');
+ insert into private.saqr_engineering_backlog(owner_user_id,fingerprint,title,status,depends_on)
+ values(a,'read-api-backlog-0001','Owner A task','ready','["dependency-task"]'::jsonb),
+       (b,'read-api-backlog-0002','Owner B secret task','ready','[]'::jsonb);
  insert into private.saqr_engineering_cycles(owner_user_id,cycle_key,mode,status)
  values(a,'read-api-cycle-0000001','audit','succeeded') returning id into cycle_id;
  insert into private.saqr_engineering_memory(owner_user_id,kind,subject,content,source_cycle_id,review_status)
@@ -60,6 +69,9 @@ begin
  end if;
  if (state->'backlog'->'counts'->>'ready')::integer <> 1 then
    raise exception 'Owner-scoped backlog count incorrect';
+ end if;
+ if state->'backlog'->'recent'->0->'depends_on' <> '["dependency-task"]'::jsonb then
+   raise exception 'Backlog dependencies were not returned to the planner';
  end if;
  raise notice 'PASS: owner-scoped read RPC, bounded sections, accepted-memory filter, and grants';
 end $$;
