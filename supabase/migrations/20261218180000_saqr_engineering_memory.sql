@@ -43,7 +43,10 @@ create table if not exists private.saqr_engineering_backlog (
   updated_at timestamptz not null default now(),
   unique (owner_user_id, fingerprint),
   unique (owner_user_id, id),
-  check ((status = 'leased') = (lease_owner is not null and lease_expires_at is not null))
+  check (
+    (status = 'leased' and lease_owner is not null and lease_expires_at is not null)
+    or (status <> 'leased' and lease_owner is null and lease_expires_at is null)
+  )
 );
 
 create index if not exists saqr_engineering_backlog_ready_idx
