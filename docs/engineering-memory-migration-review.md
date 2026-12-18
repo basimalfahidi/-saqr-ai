@@ -10,7 +10,7 @@ The migration does not alter or copy from `public.conversations`, `public.messag
 
 ## Access model
 - The private schema is not intended for browser exposure.
-- RLS is enabled on all four tables and no policies are granted to `anon` or `authenticated`.
+- RLS is enabled on all four tables and no policies are granted to `anon` or `authenticated`. Privilege revocation is scoped only to these four new tables; existing objects in a shared `private` schema are not modified.
 - Table privileges and the lease function are granted only to Supabase `service_role`.
 - The service-role key must remain server-only and must never be added to GitHub Actions runner secrets or browser code.
 - The agent runner currently has no database access; this migration alone does not add one.
