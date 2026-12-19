@@ -19,6 +19,7 @@ const { buildEngineeringCyclePlan } = require('./engine/engineering-memory/orche
 const { buildEngineeringReadiness } = require('./engine/engineering-memory/readiness');
 const { runEngineeringCycle } = require('./engine/engineering-memory/worker');
 const { createGitHubDraftExecutor } = require('./engine/engineering-memory/github-draft-executor');
+const { createGitHubEvidenceVerifier } = require('./engine/engineering-memory/github-evidence-verifier');
 const { seedBuiltinKnowledge } = require('./engine/knowledge/builtin-sources');
 const { buildEvidencePack, buildGroundedKnowledgeInstructions, buildQuoteVerificationInstructions, formatQuoteVerificationReceipt, redactUnverifiedQuotes, buildNoEvidenceQuoteResponse } = require('./lib/knowledge-evidence');
 const { WORK_MAX_FILES, WORK_MAX_BYTES, WORK_MAX_FILE_BYTES, WORK_MAX_ARTIFACT_BYTES, validateWorkspaceUpload } = require('./lib/workspace-limits');
@@ -342,6 +343,33 @@ async function engineeringMemoryRunRoute(req, res) {
   } catch (error) {
     console.error('engineering worker run failed:', error.status || error.code || error.message);
     return send(res, 502, { error: 'تعذر تنفيذ دورة صقر الهندسية؛ راجع سجل الدورة قبل إعادة المحاولة' });
+  }
+}
+
+async function engineeringMemoryVerifyRoute(req, res) {
+  if (req.method !== 'POST') return send(res, 405, { error: 'طريقة الطلب غير مدعومة' });
+  if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
+  const auth = await requireApiUser(req, res);
+  if (!auth) return;
+  if (!process.env.SAQR_AGENT_OWNER_USER_ID || auth.user.id !== process.env.SAQR_AGENT_OWNER_USER_ID) {
+    return send(res, 403, { error: 'التحقق الهندسي متاح لمالك صقر المصرّح فقط' });
+  }
+  const githubToken = process.env.SAQR_AGENT_GITHUB_TOKEN;
+  if (!githubToken) return send(res, 503, { error: 'اعتماد GitHub غير مضبوط على الخادم' });
+  let body;
+  try { body = JSON.parse(await readBody(req)); }
+  catch (error) { return send(res, error.message === 'big' ? 413 : 400, { error: 'بيانات التحقق غير صالحة' }); }
+  if (!body || !Number.isSafeInteger(body.pull_number) || body.pull_number < 1 ||
+      typeof body.expected_sha !== 'string' || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(body.expected_sha)) {
+    return send(res, 400, { error: 'رقم طلب المراجعة أو بصمة الإصدار غير صالحة' });
+  }
+  try {
+    const verify = createGitHubEvidenceVerifier({ githubToken });
+    const result = await verify({ pullNumber: body.pull_number, expectedSha: body.expected_sha });
+    return send(res, 200, { ok: true, result, merge_enabled: false, note: 'التحقق قراءة فقط؛ لا ينفّذ دمجاً أو نشراً.' });
+  } catch (error) {
+    console.warn('engineering GitHub evidence verification failed:', error.status || error.code || error.message);
+    return send(res, 502, { error: 'تعذر جلب أدلة GitHub؛ لم يتم اعتماد طلب المراجعة' });
   }
 }
 
@@ -1246,6 +1274,7 @@ http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
   if (url.pathname === '/api/engineering/readiness') return engineeringMemoryReadinessRoute(req, res);
   if (url.pathname === '/api/engineering/run') return engineeringMemoryRunRoute(req, res);
+  if (url.pathname === '/api/engineering/verify-github') return engineeringMemoryVerifyRoute(req, res);
   if (url.pathname === '/api/engineering/state') return engineeringMemoryStateRoute(req, res);
   if (url.pathname === '/api/engineering/plan') return engineeringMemoryPlanRoute(req, res);
   if (url.pathname.startsWith('/api/engineering/')) return engineeringMemoryWriteRoute(req,res,url);
