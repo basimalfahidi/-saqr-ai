@@ -1,7 +1,14 @@
 'use strict';
 
 const { normalizeChangedPath } = require('./independent-verifier');
-const PROTECTED_PATH = /(^|\\/)(\\.github|supabase|scripts)(\\/|$)|(^|\\/)(\\.env[^/]*|render\\.yaml|package-lock\\.json)$/i;
+
+function isProtectedPath(path) {
+  const segments = path.split('/');
+  const basename = segments[segments.length - 1];
+  return segments.some(part => ['.github', 'supabase', 'scripts'].includes(part)) ||
+    /^\.env/i.test(basename) ||
+    ['render.yaml', 'package-lock.json'].includes(basename.toLowerCase());
+}
 
 function evaluateRelease({
   candidate = {},
@@ -32,7 +39,7 @@ function evaluateRelease({
     const normalized = paths.map(normalizeChangedPath);
     if (normalized.some(path => path === null) ||
         new Set(normalized).size !== normalized.length ||
-        normalized.some(path => PROTECTED_PATH.test(path))) {
+        normalized.some(isProtectedPath)) {
       blockers.push('protected_or_invalid_changed_paths');
     }
   }
@@ -54,4 +61,4 @@ function evaluateRelease({
   });
 }
 
-module.exports = { evaluateRelease };
+module.exports = { evaluateRelease, isProtectedPath };
