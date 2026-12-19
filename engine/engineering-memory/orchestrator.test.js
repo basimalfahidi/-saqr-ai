@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { buildEngineeringCyclePlan } = require('./orchestrator');
+const { buildEngineeringCyclePlan, countConsecutiveFailures } = require('./orchestrator');
 const state = {
   strategy: { version: 3, risk_policy: { max_autonomous_risk: 'low' } },
   backlog: { counts: { ready: 2, proposed: 1 }, recent: [
@@ -11,6 +11,8 @@ const state = {
   cycles: [{ mode: 'plan', status: 'succeeded', started_at: '2026-12-18T00:00:00Z', result_summary: 'Read-only plan' }],
   memory: [{ kind: 'decision' }]
 };
+assert.equal(countConsecutiveFailures([{status:'failed'},{status:'blocked'},{status:'succeeded'},{status:'failed'}]), 2);
+assert.equal(countConsecutiveFailures([{status:'succeeded'},{status:'failed'}]), 0);
 const result = buildEngineeringCyclePlan(state);
 assert.equal(result.strategy_version, 3);
 assert.equal(result.selected_task.id, 'a');
@@ -26,6 +28,9 @@ assert.equal(result.capability_inventory.length, 8);
 assert.ok(result.self_improvement_proposals.every(p => p.auto_executable === false));
 assert.equal(result.product_quality.passed, false);
 assert.equal(result.operations_permit.permitted, false);
+assert.ok(result.operations_permit.blockers.includes('daily_budget_exhausted_or_invalid'));
+const recentCycle = buildEngineeringCyclePlan({ ...state, cycles:[{status:'succeeded',started_at:new Date().toISOString()}] });
+assert.ok(recentCycle.operations_permit.blockers.includes('cooldown_active'));
 assert.equal(result.execution_enabled, false);
 assert.equal(result.writes_performed, false);
 assert.deepEqual(state.backlog.recent[0].depends_on, ['a']);
