@@ -55,22 +55,21 @@ function createGitHubEvidenceVerifier({ githubToken, fetchImpl = fetch, reposito
       return Object.freeze({ eligible: false, reasons: ['github_evidence_incomplete_or_paginated'], verifiedSha: null });
     }
 
-    const approvedReviewers = new Set();
     const latestReviewByUser = new Map();
     for (const review of reviewsResult.data) {
       const login = review && review.user && review.user.login;
-      if (typeof login !== 'string' || !login.trim()) continue;
-      const prior = latestReviewByUser.get(login);
+      if (typeof login !== 'string' || !login.trim() || review.commit_id !== expectedSha) continue;
       const submitted = Date.parse(review.submitted_at || '');
-      if (!prior || (Number.isFinite(submitted) && submitted >= prior.submitted)) {
-        latestReviewByUser.set(login, { state: review.state, submitted });
-      }
+      if (!Number.isFinite(submitted)) continue;
+      const prior = latestReviewByUser.get(login);
+      if (!prior || submitted > prior.submitted) latestReviewByUser.set(login, { state: review.state, submitted });
     }
-    for (const [login, review] of latestReviewByUser) {
-      if (review.state === 'APPROVED' && login !== pr.user?.login) approvedReviewers.add(login);
-    }
-    if (approvedReviewers.size !== 1) {
-      return Object.freeze({ eligible: false, reasons: ['exactly_one_non_author_approval_required'], verifiedSha: null });
+    const approvedReviewers = [...latestReviewByUser]
+      .filter(([login, review]) => review.state === 'APPROVED' && login !== pr.user?.login)
+      .map(([login]) => login)
+      .sort();
+    if (approvedReviewers.length < 1) {
+      return Object.freeze({ eligible: false, reasons: ['independent_non_author_approval_required'], verifiedSha: null });
     }
 
     const changedPaths = filesResult.data.map(file => file && file.filename);
@@ -87,12 +86,13 @@ function createGitHubEvidenceVerifier({ githubToken, fetchImpl = fetch, reposito
       requiredChecks,
       checkResults,
       executorId: pr.user?.login,
-      reviewerId: [...approvedReviewers][0]
+      reviewerId: approvedReviewers[0]
     });
     return Object.freeze({
       ...result,
       pullNumber,
-      approvedReviewer: [...approvedReviewers][0],
+      approvedReviewer: approvedReviewers[0],
+      approvedReviewers,
       changedPathCount: changedPaths.length,
       requiredChecks: [...requiredChecks]
     });

@@ -81,7 +81,9 @@ async function runEngineeringCycle({ client, ownerUserId, executeTask, workerId 
       task: leased, cycleId: cycle.id, outcome: execution.status, changedPaths, testEvidence,
       failureCode: execution.errorCode || null
     });
-    return { status: execution.status, cycleId: cycle.id, taskId: selected.id, summary, learningStatus };
+    return { status: execution.status, cycleId: cycle.id, taskId: selected.id, summary, learningStatus,
+      prUrl: execution.status === 'proposed_pr' && typeof execution.prUrl === 'string' ? execution.prUrl : null,
+      commitSha: typeof execution.commitSha === 'string' ? execution.commitSha : null };
   } catch (error) {
     const code = String(error && error.code || 'worker_execution_failed').replace(/[^a-z0-9_:-]/gi, '_').slice(0, 120);
     try { await client.finishTask(ownerUserId, { taskId: selected.id, workerId, nextStatus: 'blocked', errorCode: code }); } catch {}

@@ -1882,6 +1882,8 @@ async function saqrEngineeringControl(){
   const status=document.createElement("pre");status.className="cb";status.style.cssText="padding:12px;white-space:pre-wrap;overflow-wrap:anywhere";status.textContent="جارٍ فحص الجاهزية…";body.appendChild(status);
   const result=document.createElement("pre");result.className="cb";result.style.cssText="padding:12px;white-space:pre-wrap;overflow-wrap:anywhere";result.hidden=true;body.appendChild(result);
   const run=document.createElement("button");run.className="primary";run.textContent="ابدأ دورة التطوير الذاتي";run.disabled=true;body.appendChild(run);
+  const verify=document.createElement("button");verify.className="secondary";verify.textContent="تحقق من أدلة طلب المراجعة";verify.disabled=true;verify.hidden=true;body.appendChild(verify);
+  let candidate=null;
   const refresh=async()=>{
    try{
     if(!authClient||!authUser)throw new Error("سجّل دخولك إلى صقر أولاً.");
@@ -1892,13 +1894,32 @@ async function saqrEngineeringControl(){
     run.disabled=!data.readiness||!data.readiness.checks||!data.readiness.checks.memory_credentials||!data.readiness.checks.memory_schema||!data.readiness.checks.model_credentials||!data.readiness.checks.bounded_executor||!data.readiness.checks.draft_proposal_publisher;
    }catch(error){status.textContent="تعذر الفحص: "+(error.message||"خطأ غير معروف");run.disabled=true;}
   };
+  verify.addEventListener("click",async()=>{
+   if(!candidate)return;
+   verify.disabled=true;verify.textContent="جارٍ التحقق من GitHub…";
+   try{
+    const headers=await apiAuthHeaders({"Content-Type":"application/json"});
+    const response=await fetch(API_BASE+"/api/engineering/verify-github",{method:"POST",headers,body:JSON.stringify({pull_number:candidate.pullNumber,expected_sha:candidate.commitSha})});
+    const data=await response.json();if(!response.ok)throw new Error(data.error||"تعذر التحقق");
+    result.hidden=false;result.textContent="نتيجة التحقق المستقل من GitHub:\n"+JSON.stringify(data.result,null,2)+"\n\n"+(data.note||"")+(data.result&&data.result.eligible?"\n\nالأدلة مكتملة؛ يبقى قرار الدمج ومراجعته البشرية منفصلاً.":"\n\nلم يعتمد المدقق طلب المراجعة. راجع أسباب الرفض أعلاه.");
+   }catch(error){result.hidden=false;result.textContent="تعذر التحقق: "+(error.message||"خطأ غير معروف");}
+   finally{verify.disabled=false;verify.textContent="إعادة التحقق من أدلة GitHub";}
+  });
   run.addEventListener("click",async()=>{
    run.disabled=true;run.textContent="صقر ينفّذ الدورة…";result.hidden=false;result.textContent="جارٍ تنفيذ مهمة واحدة ضمن الحدود الآمنة…";
+   verify.hidden=true;verify.disabled=true;candidate=null;
    try{
     const headers=await apiAuthHeaders({"Content-Type":"application/json"});
     const response=await fetch(API_BASE+"/api/engineering/run",{method:"POST",headers});
     const data=await response.json();if(!response.ok)throw new Error(data.error||"فشل تشغيل الدورة");
     result.textContent="نتيجة الدورة:\n"+JSON.stringify(data.result,null,2);
+    const prUrl=data.result&&data.result.prUrl;
+    const commitSha=data.result&&data.result.commitSha;
+    const match=typeof prUrl==="string"&&prUrl.match(/^https:\/\/github\.com\/basimalfahidi\/-saqr-ai\/pull\/(\d+)$/);
+    if(data.result&&data.result.status==="proposed_pr"&&match&&typeof commitSha==="string"&&/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(commitSha)){
+     candidate={pullNumber:Number(match[1]),commitSha};verify.hidden=false;verify.disabled=false;
+     result.textContent+="\n\nتم تجهيز أدلة المقترح للتحقق الحي من GitHub.";
+    }
     await refresh();
    }catch(error){result.textContent="تعذر التنفيذ: "+(error.message||"خطأ غير معروف");}
    finally{run.disabled=false;run.textContent="إعادة فحص / تشغيل دورة أخرى";}
