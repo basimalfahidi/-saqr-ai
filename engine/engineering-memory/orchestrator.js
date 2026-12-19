@@ -6,6 +6,15 @@ const { buildCapabilityInventory, buildImprovementProposals } = require('./self-
 const { evaluateProductQuality } = require('./product-evaluations');
 const { evaluateOperationsPermit } = require('./operations-policy');
 
+function countConsecutiveFailures(cycles) {
+  let count = 0;
+  for (const cycle of cycles) {
+    if (!cycle || !['failed', 'blocked'].includes(cycle.status)) break;
+    count += 1;
+  }
+  return count;
+}
+
 function buildEngineeringCyclePlan(state) {
   if (!state || typeof state !== 'object' || Array.isArray(state)) throw new TypeError('engineering state must be an object');
   if (!state.backlog || !Array.isArray(state.backlog.recent) || !Array.isArray(state.cycles) || !Array.isArray(state.memory))
@@ -39,12 +48,11 @@ function buildEngineeringCyclePlan(state) {
   });
   const verifiedStages = Object.fromEntries(ctoSupervisor.stages.map(stage => [stage.id, stage.status === 'verified_complete']));
   const activeCycles = state.cycles.filter(cycle => cycle && ['running','active','leased'].includes(cycle.status)).length;
-  const failureStreak = state.cycles.reduce((count, cycle) => {
-    if (!cycle || !['failed','blocked'].includes(cycle.status)) return count;
-    return count + 1;
-  }, 0);
+  const failureStreak = countConsecutiveFailures(state.cycles);
+  const latestCycleTimestamp = latest && (latest.finished_at || latest.started_at);
+  const lastCycleAt = latest ? Date.parse(latestCycleTimestamp || '') : null;
   const operationsPermit = evaluateOperationsPermit({
-    enabled: false, verifiedStages, activeCycles, failureStreak,
+    enabled: false, verifiedStages, activeCycles, failureStreak, lastCycleAt,
     spendToday: 0, dailyBudget: 0
   });
   return {
@@ -60,4 +68,4 @@ function buildEngineeringCyclePlan(state) {
     next_action: nextAction, execution_enabled: false, writes_performed: false
   };
 }
-module.exports = { buildEngineeringCyclePlan };
+module.exports = { buildEngineeringCyclePlan, countConsecutiveFailures };
