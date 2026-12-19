@@ -31,6 +31,19 @@ function fixture({ reviewState = 'APPROVED', reviewUser = 'independent-reviewer'
   assert.equal(accepted.approvedReviewer, 'independent-reviewer');
   assert.equal(good.urls.length, 4);
 
+  const multipleApprovals = fixture();
+  const multipleFetch = multipleApprovals.fetchImpl;
+  const multiVerifier = createGitHubEvidenceVerifier({ githubToken: 'x', fetchImpl: async url => {
+    if (url.includes('/reviews?')) return response([
+      { user: { login: 'reviewer-a' }, state: 'APPROVED', submitted_at: '2026-12-19T12:00:00Z' },
+      { user: { login: 'reviewer-b' }, state: 'APPROVED', submitted_at: '2026-12-19T12:01:00Z' }
+    ]);
+    return multipleFetch(url);
+  }});
+  const multiApproved = await multiVerifier({ pullNumber: 7, expectedSha: sha });
+  assert.equal(multiApproved.eligible, true);
+  assert.deepEqual(multiApproved.approvedReviewers, ['reviewer-a', 'reviewer-b']);
+
   const pending = fixture({ reviewState: 'CHANGES_REQUESTED' });
   assert.equal((await createGitHubEvidenceVerifier({ githubToken: 'x', fetchImpl: pending.fetchImpl })({ pullNumber: 7, expectedSha: sha })).eligible, false);
   const red = fixture({ checkConclusion: 'failure' });
