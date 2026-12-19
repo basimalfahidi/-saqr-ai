@@ -17,7 +17,7 @@ function fixture({ reviewState = 'APPROVED', reviewUser = 'independent-reviewer'
       { name: 'Tests (Node 22)', head_sha: sha, status: 'completed', conclusion: checkConclusion },
       { name: 'Dependency vulnerability audit', head_sha: sha, status: 'completed', conclusion: 'success' }
     ]);
-    if (url.includes('/reviews?')) return response([{ user: { login: reviewUser }, state: reviewState, submitted_at: '2026-12-19T12:00:00Z' }]);
+    if (url.includes('/reviews?')) return response([{ user: { login: reviewUser }, state: reviewState, commit_id: sha, submitted_at: '2026-12-19T12:00:00Z' }]);
     throw new Error('unexpected_url');
   };
   return { fetchImpl, urls };
@@ -35,8 +35,8 @@ function fixture({ reviewState = 'APPROVED', reviewUser = 'independent-reviewer'
   const multipleFetch = multipleApprovals.fetchImpl;
   const multiVerifier = createGitHubEvidenceVerifier({ githubToken: 'x', fetchImpl: async url => {
     if (url.includes('/reviews?')) return response([
-      { user: { login: 'reviewer-a' }, state: 'APPROVED', submitted_at: '2026-12-19T12:00:00Z' },
-      { user: { login: 'reviewer-b' }, state: 'APPROVED', submitted_at: '2026-12-19T12:01:00Z' }
+      { user: { login: 'reviewer-a' }, state: 'APPROVED', commit_id: sha, submitted_at: '2026-12-19T12:00:00Z' },
+      { user: { login: 'reviewer-b' }, state: 'APPROVED', commit_id: sha, submitted_at: '2026-12-19T12:01:00Z' }
     ]);
     return multipleFetch(url);
   }});
@@ -46,6 +46,15 @@ function fixture({ reviewState = 'APPROVED', reviewUser = 'independent-reviewer'
 
   const pending = fixture({ reviewState: 'CHANGES_REQUESTED' });
   assert.equal((await createGitHubEvidenceVerifier({ githubToken: 'x', fetchImpl: pending.fetchImpl })({ pullNumber: 7, expectedSha: sha })).eligible, false);
+  const staleApproval = fixture();
+  const staleApprovalFetch = staleApproval.fetchImpl;
+  const staleApprovalVerifier = createGitHubEvidenceVerifier({ githubToken: 'x', fetchImpl: async url => {
+    if (url.includes('/reviews?')) return response([{ user: { login: 'reviewer-old' }, state: 'APPROVED', commit_id: 'b'.repeat(40), submitted_at: '2026-12-19T12:00:00Z' }]);
+    return staleApprovalFetch(url);
+  }});
+  const staleApprovalResult = await staleApprovalVerifier({ pullNumber: 7, expectedSha: sha });
+  assert.equal(staleApprovalResult.eligible, false);
+  assert.deepEqual(staleApprovalResult.reasons, ['independent_non_author_approval_required']);
   const red = fixture({ checkConclusion: 'failure' });
   assert.equal((await createGitHubEvidenceVerifier({ githubToken: 'x', fetchImpl: red.fetchImpl })({ pullNumber: 7, expectedSha: sha })).eligible, false);
   const stale = fixture({ headSha: 'b'.repeat(40) });
