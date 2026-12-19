@@ -58,7 +58,7 @@ function createGitHubEvidenceVerifier({ githubToken, fetchImpl = fetch, reposito
     const latestReviewByUser = new Map();
     for (const review of reviewsResult.data) {
       const login = review && review.user && review.user.login;
-      if (typeof login !== 'string' || !login.trim()) continue;
+      if (typeof login !== 'string' || !login.trim() || review.commit_id !== expectedSha) continue;
       const submitted = Date.parse(review.submitted_at || '');
       if (!Number.isFinite(submitted)) continue;
       const prior = latestReviewByUser.get(login);
