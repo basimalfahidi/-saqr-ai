@@ -1883,6 +1883,7 @@ async function saqrEngineeringControl(){
   const result=document.createElement("pre");result.className="cb";result.style.cssText="padding:12px;white-space:pre-wrap;overflow-wrap:anywhere";result.hidden=true;body.appendChild(result);
   const run=document.createElement("button");run.className="primary";run.textContent="ابدأ دورة التطوير الذاتي";run.disabled=true;body.appendChild(run);
   const verify=document.createElement("button");verify.className="secondary";verify.textContent="تحقق من أدلة طلب المراجعة";verify.disabled=true;verify.hidden=true;body.appendChild(verify);
+  const release=document.createElement("button");release.className="secondary";release.textContent="افحص جاهزية الإصدار";release.disabled=true;release.hidden=true;body.appendChild(release);
   let candidate=null;
   const refresh=async()=>{
    try{
@@ -1905,9 +1906,21 @@ async function saqrEngineeringControl(){
    }catch(error){result.hidden=false;result.textContent="تعذر التحقق: "+(error.message||"خطأ غير معروف");}
    finally{verify.disabled=false;verify.textContent="إعادة التحقق من أدلة GitHub";}
   });
+
+  release.addEventListener("click",async()=>{
+   if(!candidate)return;
+   release.disabled=true;release.textContent="جارٍ فحص جاهزية الإصدار…";
+   try{
+    const headers=await apiAuthHeaders({"Content-Type":"application/json"});
+    const response=await fetch(API_BASE+"/api/engineering/release-readiness",{method:"POST",headers,body:JSON.stringify({pull_number:candidate.pullNumber,expected_sha:candidate.commitSha})});
+    const data=await response.json();if(!response.ok)throw new Error(data.error||"تعذر فحص جاهزية الإصدار");
+    result.hidden=false;result.textContent="جاهزية الإصدار (تحقق خادمي):\n"+JSON.stringify(data.result,null,2)+"\n\n"+(data.note||"")+(data.result&&data.result.readyForOwnerApproval?"\n\nالأدلة مستوفاة؛ يتطلب الإصدار موافقة المالك الصريحة.":"\n\nالإصدار غير جاهز. أكمل الأدلة الناقصة الموضحة أعلاه.");
+   }catch(error){result.hidden=false;result.textContent="تعذر فحص الإصدار: "+(error.message||"خطأ غير معروف");}
+   finally{release.disabled=false;release.textContent="إعادة فحص جاهزية الإصدار";}
+  });
   run.addEventListener("click",async()=>{
    run.disabled=true;run.textContent="صقر ينفّذ الدورة…";result.hidden=false;result.textContent="جارٍ تنفيذ مهمة واحدة ضمن الحدود الآمنة…";
-   verify.hidden=true;verify.disabled=true;candidate=null;
+   verify.hidden=true;verify.disabled=true;release.hidden=true;release.disabled=true;candidate=null;
    try{
     const headers=await apiAuthHeaders({"Content-Type":"application/json"});
     const response=await fetch(API_BASE+"/api/engineering/run",{method:"POST",headers});
@@ -1917,7 +1930,7 @@ async function saqrEngineeringControl(){
     const commitSha=data.result&&data.result.commitSha;
     const match=typeof prUrl==="string"&&prUrl.match(/^https:\/\/github\.com\/basimalfahidi\/-saqr-ai\/pull\/(\d+)$/);
     if(data.result&&data.result.status==="proposed_pr"&&match&&typeof commitSha==="string"&&/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(commitSha)){
-     candidate={pullNumber:Number(match[1]),commitSha};verify.hidden=false;verify.disabled=false;
+     candidate={pullNumber:Number(match[1]),commitSha};verify.hidden=false;verify.disabled=false;release.hidden=false;release.disabled=false;
      result.textContent+="\n\nتم تجهيز أدلة المقترح للتحقق الحي من GitHub.";
     }
     await refresh();

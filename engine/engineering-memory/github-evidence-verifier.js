@@ -94,6 +94,7 @@ function createGitHubEvidenceVerifier({ githubToken, fetchImpl = fetch, reposito
       approvedReviewer: approvedReviewers[0],
       approvedReviewers,
       changedPathCount: changedPaths.length,
+      changedPaths: [...changedPaths],
       requiredChecks: [...requiredChecks]
     });
   };
