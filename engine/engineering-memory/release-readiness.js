@@ -18,7 +18,7 @@ function buildReleaseReadiness({ state, verification, pullNumber, expectedSha } 
   if (!verification || typeof verification !== 'object' || Array.isArray(verification)) throw new TypeError('live GitHub verification is required');
   const roadmapEvidence = state.roadmap_evidence && typeof state.roadmap_evidence === 'object'
     && !Array.isArray(state.roadmap_evidence) ? state.roadmap_evidence : {};
-  const liveEvidence = { ...roadmapEvidence };
+  const liveEvidence = { ...roadmapEvidence, tested_rollback: false };
   if (verification.eligible === true && verification.verifiedSha === expectedSha) {
     liveEvidence.independent_verifier = true;
     liveEvidence.exact_sha_required_checks = true;
@@ -40,7 +40,7 @@ function buildReleaseReadiness({ state, verification, pullNumber, expectedSha } 
     candidate,
     verifiedStages,
     securityScanPassed: verification.eligible === true,
-    rollbackVerified: roadmapEvidence.tested_rollback === true
+    rollbackVerified: false
   });
   return Object.freeze({
     pullNumber,
@@ -53,6 +53,7 @@ function buildReleaseReadiness({ state, verification, pullNumber, expectedSha } 
       missingEvidence: plan.stages.slice(0,6).flatMap(stage => stage.missing_evidence.map(key => ({ stage: stage.id, evidence: key })))
     },
     changedPathCount: changedPaths.length,
+    rollbackEvidenceAvailable: false,
     riskClass: candidate.riskClass,
     ...gate,
     enabled: false,
