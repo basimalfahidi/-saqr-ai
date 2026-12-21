@@ -20,6 +20,7 @@ const { buildEngineeringReadiness } = require('./engine/engineering-memory/readi
 const { runEngineeringCycle } = require('./engine/engineering-memory/worker');
 const { createGitHubDraftExecutor } = require('./engine/engineering-memory/github-draft-executor');
 const { createGitHubEvidenceVerifier } = require('./engine/engineering-memory/github-evidence-verifier');
+const { buildReleaseReadiness } = require('./engine/engineering-memory/release-readiness');
 const { seedBuiltinKnowledge } = require('./engine/knowledge/builtin-sources');
 const { buildEvidencePack, buildGroundedKnowledgeInstructions, buildQuoteVerificationInstructions, formatQuoteVerificationReceipt, redactUnverifiedQuotes, buildNoEvidenceQuoteResponse } = require('./lib/knowledge-evidence');
 const { WORK_MAX_FILES, WORK_MAX_BYTES, WORK_MAX_FILE_BYTES, WORK_MAX_ARTIFACT_BYTES, validateWorkspaceUpload } = require('./lib/workspace-limits');
@@ -370,6 +371,44 @@ async function engineeringMemoryVerifyRoute(req, res) {
   } catch (error) {
     console.warn('engineering GitHub evidence verification failed:', error.status || error.code || error.message);
     return send(res, 502, { error: 'تعذر جلب أدلة GitHub؛ لم يتم اعتماد طلب المراجعة' });
+  }
+}
+
+
+async function engineeringMemoryReleaseReadinessRoute(req, res) {
+  if (req.method !== 'POST') return send(res, 405, { error: 'طريقة الطلب غير مدعومة' });
+  if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
+  const auth = await requireApiUser(req, res);
+  if (!auth) return;
+  if (!process.env.SAQR_AGENT_OWNER_USER_ID || auth.user.id !== process.env.SAQR_AGENT_OWNER_USER_ID) {
+    return send(res, 403, { error: 'فحص جاهزية الإصدار متاح لمالك صقر المصرّح فقط' });
+  }
+  const githubToken = process.env.SAQR_AGENT_GITHUB_TOKEN;
+  if (!githubToken) return send(res, 503, { error: 'اعتماد GitHub غير مضبوط على الخادم' });
+  let body;
+  try { body = JSON.parse(await readBody(req)); }
+  catch (error) { return send(res, error.message === 'big' ? 413 : 400, { error: 'بيانات فحص الإصدار غير صالحة' }); }
+  if (!body || !Number.isSafeInteger(body.pull_number) || body.pull_number < 1 ||
+      typeof body.expected_sha !== 'string' || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(body.expected_sha)) {
+    return send(res, 400, { error: 'رقم طلب المراجعة أو بصمة الإصدار غير صالحة' });
+  }
+  try {
+    const [state, verification] = await Promise.all([
+      engineeringMemoryClient.getState(auth.user.id),
+      createGitHubEvidenceVerifier({ githubToken })({ pullNumber: body.pull_number, expectedSha: body.expected_sha })
+    ]);
+    const result = buildReleaseReadiness({ state, verification, pullNumber: body.pull_number, expectedSha: body.expected_sha });
+    return send(res, 200, {
+      ok: true,
+      result,
+      release_enabled: false,
+      merge_enabled: false,
+      deploy_enabled: false,
+      note: 'فحص قراءة فقط بأدلة الخادم؛ لا ينفّذ دمجاً أو نشراً، ولا يقبل أدلة أمان أو تراجع من العميل.'
+    });
+  } catch (error) {
+    console.warn('engineering release readiness failed:', error.status || error.code || error.message);
+    return send(res, 502, { error: 'تعذر التحقق من جاهزية الإصدار؛ لم يتم اعتماد أي إجراء' });
   }
 }
 
@@ -1275,6 +1314,7 @@ http.createServer(async (req, res) => {
   if (url.pathname === '/api/engineering/readiness') return engineeringMemoryReadinessRoute(req, res);
   if (url.pathname === '/api/engineering/run') return engineeringMemoryRunRoute(req, res);
   if (url.pathname === '/api/engineering/verify-github') return engineeringMemoryVerifyRoute(req, res);
+  if (url.pathname === '/api/engineering/release-readiness') return engineeringMemoryReleaseReadinessRoute(req, res);
   if (url.pathname === '/api/engineering/state') return engineeringMemoryStateRoute(req, res);
   if (url.pathname === '/api/engineering/plan') return engineeringMemoryPlanRoute(req, res);
   if (url.pathname.startsWith('/api/engineering/')) return engineeringMemoryWriteRoute(req,res,url);
