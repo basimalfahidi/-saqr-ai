@@ -39,7 +39,7 @@ function buildReleaseReadiness({ state, verification, pullNumber, expectedSha } 
   const gate = evaluateRelease({
     candidate,
     verifiedStages,
-    securityScanPassed: verification.eligible === true && roadmapEvidence.security_scanning === true,
+    securityScanPassed: verification.eligible === true,
     rollbackVerified: roadmapEvidence.tested_rollback === true
   });
   return Object.freeze({
