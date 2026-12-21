@@ -20,7 +20,9 @@ const baseState = {
 };
 const verification = { eligible: true, verifiedSha: sha, changedPaths: ['docs/guide.md'] };
 const result = buildReleaseReadiness({ state: baseState, verification, pullNumber: 7, expectedSha: sha });
-assert.equal(result.readyForOwnerApproval, true);
+assert.equal(result.readyForOwnerApproval, false);
+assert.ok(result.blockers.includes('rollback_not_verified'));
+assert.equal(result.rollbackEvidenceAvailable, false);
 assert.equal(result.enabled, false);
 assert.equal(result.automaticMerge, false);
 assert.equal(result.automaticDeploy, false);
