@@ -261,7 +261,7 @@ async function ownerConversationAdminRoute(req, res, url) {
         apikey: serviceKey,
         authorization: 'Bearer ' + serviceKey,
         accept: 'application/json',
-        ...(options.body ? { 'content-type': 'application/json', prefer: 'return=minimal' } : {})
+        ...(options.body ? { 'content-type': 'application/json', prefer: 'return=minimal' } : options.count ? { prefer: 'count=exact' } : {})
       },
       body: options.body ? JSON.stringify(options.body) : undefined,
       signal: AbortSignal.timeout(12000)
@@ -322,9 +322,9 @@ async function ownerConversationAdminRoute(req, res, url) {
     if (url.pathname === '/api/admin/conversation-stats') {
       await audit('view_conversation_stats');
       const [conversations, messages, users] = await Promise.all([
-        adminRest('conversations', 'select=id&limit=1'),
-        adminRest('messages', 'select=id&limit=1'),
-        adminRest('profiles', 'select=id&limit=1')
+        adminRest('conversations', 'select=id&limit=1', { count: true }),
+        adminRest('messages', 'select=id&limit=1', { count: true }),
+        adminRest('profiles', 'select=id&limit=1', { count: true })
       ]);
       const countOf = value => {
         const match = String(value || '').match(/\\/(\\d+)$/);
