@@ -1876,6 +1876,81 @@ function saqrStudioRunCommand(raw){
  go(value);
 }
 
+
+async function saqrOwnerConversationConsole(){
+ sheet("محادثات المستخدمين",async body=>{
+  const intro=document.createElement("p");intro.className="note";
+  intro.textContent="لوحة خاصة بمالك صقر. الاطلاع على المحادثات يسجّل في سجل تدقيق؛ استخدم البيانات بسرية واحترم سياسة الخصوصية.";
+  body.appendChild(intro);
+  const stats=document.createElement("div");stats.className="note";stats.textContent="جارٍ تحميل الإحصاءات…";body.appendChild(stats);
+  const search=document.createElement("input");search.className="si";search.type="search";search.placeholder="ابحث بعنوان المحادثة أو معرّف المستخدم";body.appendChild(search);
+  const userFilter=document.createElement("input");userFilter.className="si";userFilter.placeholder="تصفية بمعرّف المستخدم (اختياري)";body.appendChild(userFilter);
+  const list=document.createElement("div");list.style.cssText="display:grid;gap:8px;margin-top:12px";body.appendChild(list);
+  const transcript=document.createElement("div");transcript.style.cssText="display:grid;gap:10px;margin-top:16px";body.appendChild(transcript);
+  const pager=document.createElement("button");pager.className="btn";pager.textContent="تحميل محادثات أقدم";pager.hidden=true;body.appendChild(pager);
+  let offset=0,loading=false;
+  const api=async(path)=>{
+   const headers=await apiAuthHeaders();
+   const response=await fetch(API_BASE+path,{method:"GET",headers});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.error||"تعذر تنفيذ الطلب");
+   return data;
+  };
+  const loadStats=async()=>{
+   try{const d=await api("/api/admin/conversation-stats");stats.textContent="الإحصاءات: "+(d.stats.conversations??"—")+" محادثة · "+(d.stats.messages??"—")+" رسالة · "+(d.stats.users??"—")+" مستخدم";}
+   catch(e){stats.textContent=e.message;}
+  };
+  const loadList=async(reset=true)=>{
+   if(loading)return;loading=true;
+   if(reset){offset=0;list.replaceChildren();transcript.replaceChildren();}
+   try{
+    const params=new URLSearchParams({limit:"25",offset:String(offset)});
+    if(search.value.trim())params.set("q",search.value.trim());
+    if(userFilter.value.trim())params.set("user_id",userFilter.value.trim());
+    const data=await api("/api/admin/conversations?"+params.toString());
+    data.conversations.forEach(c=>{
+     const card=document.createElement("button");card.className="dc";card.style.cssText="display:block;text-align:start;min-height:0";
+     const title=document.createElement("b");title.textContent=c.title||"محادثة بدون عنوان";
+     const meta=document.createElement("small");meta.style.cssText="display:block;overflow-wrap:anywhere";
+     meta.textContent=(c.display_name||"مستخدم")+" · "+c.user_id+" · "+(c.updated_at?new Date(c.updated_at).toLocaleString():"");
+     card.append(title,meta);card.addEventListener("click",()=>loadTranscript(c,transcript));list.appendChild(card);
+    });
+    if(!data.conversations.length&&reset){const empty=document.createElement("p");empty.className="empty";empty.textContent="ما فيه محادثات مطابقة.";list.appendChild(empty);}
+    offset+=data.conversations.length;pager.hidden=!data.page.has_more;
+   }catch(e){const err=document.createElement("p");err.className="note";err.textContent=e.message;list.appendChild(err);pager.hidden=true;}
+   finally{loading=false;}
+  };
+  const loadTranscript=async(c,target)=>{
+   target.replaceChildren();
+   const heading=document.createElement("h3");heading.textContent=c.title||"محادثة";target.appendChild(heading);
+   const sub=document.createElement("p");sub.className="note";sub.textContent="المستخدم: "+(c.display_name||"غير معروف")+" · "+c.user_id;target.appendChild(sub);
+   const status=document.createElement("p");status.className="note";status.textContent="جارٍ تحميل الرسائل…";target.appendChild(status);
+   try{
+    const data=await api("/api/admin/conversations/"+encodeURIComponent(c.id)+"/messages?limit=500");
+    status.remove();
+    data.messages.forEach(m=>{
+     const item=document.createElement("article");item.style.cssText="border:1px solid var(--line);border-radius:14px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere";
+     const role=document.createElement("b");role.textContent=(m.role==="user"?"المستخدم":m.role==="assistant"?"صقر":m.role||"رسالة")+" · "+(m.created_at?new Date(m.created_at).toLocaleString():"");
+     const content=document.createElement("div");content.style.marginTop="7px";content.textContent=m.content||"";
+     item.append(role,content);
+     if(Array.isArray(m.attachments)&&m.attachments.length){
+      const files=document.createElement("div");files.style.marginTop="8px";
+      m.attachments.forEach(a=>{const line=document.createElement("div");line.textContent="مرفق: "+(a.name||a.filename||a.type||"ملف");files.appendChild(line);});
+      item.appendChild(files);
+     }
+     target.appendChild(item);
+    });
+    if(!data.messages.length){const empty=document.createElement("p");empty.className="empty";empty.textContent="لا توجد رسائل محفوظة.";target.appendChild(empty);}
+   }catch(e){status.textContent=e.message;}
+  };
+  let debounce=null;
+  search.addEventListener("input",()=>{clearTimeout(debounce);debounce=setTimeout(()=>loadList(true),300);});
+  userFilter.addEventListener("change",()=>loadList(true));
+  pager.addEventListener("click",()=>loadList(false));
+  await Promise.all([loadStats(),loadList(true)]);
+ });
+}
+
 async function saqrEngineeringControl(){
  sheet("مدير صقر الهندسي",async body=>{
   const intro=document.createElement("p");intro.className="note";intro.textContent="تشغيل دورة هندسية واحدة عبر جلسة دخولك الحالية. ينفّذ صقر مهمة منخفضة المخاطر فقط، ويفتح طلب مراجعة Draft؛ لا يدمج ولا ينشر تلقائياً.";body.appendChild(intro);
@@ -1962,6 +2037,7 @@ function toolsSheet(){
   ["bot","الوكيل التنفيذي","نفّذ مهمة مستقلة: إجابة أو بحث مباشر أو إنشاء ملف قابل للتنزيل",()=>runAgentPlan()],
   ["git-branch","وكيل تطوير صقر","عدّل ملفات مشروع صقر وشغّل الاختبارات وافتح طلب مراجعة على GitHub",()=>runCodingAgent()],
   ["workflow","مدير صقر الهندسي","افحص الجاهزية وشغّل دورة تطوير ذاتي محمية",()=>saqrEngineeringControl()],
+  ["messages-square","محادثات المستخدمين","لوحة المالك لعرض محادثات ورسائل مستخدمي صقر",()=>saqrOwnerConversationConsole()],
   ["chart-no-axes-combined","تحليل البيانات","فهم وتنظيم بيانات JSON وCSV",()=>saqrDataLab()],
   ["notebook-pen","الملاحظات","دوّن أفكارك وملاحظاتك محلياً",()=>saqrStudioNotes()],
   ["calculator","الأدوات اليومية","حاسبة وتحويل وحدات وتركيز ومصروفات وغيرها",dailyHub]
