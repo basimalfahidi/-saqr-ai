@@ -327,7 +327,7 @@ async function ownerConversationAdminRoute(req, res, url) {
         adminRest('profiles', 'select=id&limit=1', { count: true })
       ]);
       const countOf = value => {
-        const match = String(value || '').match(/\\/(\\d+)$/);
+        const match = String(value || '').match(/\/(\d+)$/);
         return match ? Number(match[1]) : null;
       };
       return send(res, 200, { ok: true, stats: {
@@ -337,7 +337,7 @@ async function ownerConversationAdminRoute(req, res, url) {
       }});
     }
 
-    const match = url.pathname.match(/^\\/api\\/admin\\/conversations\\/([0-9a-f-]{36})\\/messages$/i);
+    const match = url.pathname.match(/^\/api\/admin\/conversations\/([0-9a-f-]{36})\/messages$/i);
     if (match) {
       const conversationId = match[1];
       const limit = Math.max(1, Math.min(500, Number.parseInt(url.searchParams.get('limit') || '500', 10) || 500));
