@@ -240,6 +240,128 @@ async function accountDiagnosticsRoute(res, user, token) {
   });
 }
 
+
+
+async function ownerConversationAdminRoute(req, res, url) {
+  if (req.method !== 'GET') return send(res, 405, { error: 'طريقة الطلب غير مدعومة' });
+  if (req.headers.origin && !originOk(req.headers.origin)) return send(res, 403, { error: 'أصل غير مسموح' });
+  const auth = await requireApiUser(req, res);
+  if (!auth) return;
+  if (!process.env.SAQR_AGENT_OWNER_USER_ID || auth.user.id !== process.env.SAQR_AGENT_OWNER_USER_ID) {
+    return send(res, 403, { error: 'لوحة المحادثات متاحة لمالك صقر المصرّح فقط' });
+  }
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!serviceKey || !SUPABASE_URL) return send(res, 503, { error: 'خدمة الإدارة غير مهيأة على الخادم' });
+
+  const adminRest = async (table, params, options = {}) => {
+    const endpoint = SUPABASE_URL + '/rest/v1/' + table + (params ? '?' + params : '');
+    const response = await fetch(endpoint, {
+      method: options.method || 'GET',
+      headers: {
+        apikey: serviceKey,
+        authorization: 'Bearer ' + serviceKey,
+        accept: 'application/json',
+        ...(options.body ? { 'content-type': 'application/json', prefer: 'return=minimal' } : {})
+      },
+      body: options.body ? JSON.stringify(options.body) : undefined,
+      signal: AbortSignal.timeout(12000)
+    });
+    const raw = await response.text();
+    let data = null; try { data = raw ? JSON.parse(raw) : null; } catch {}
+    if (!response.ok) throw new Error('admin database request failed: ' + response.status);
+    return { data, count: response.headers.get('content-range') || null };
+  };
+  const audit = async (action, target = {}) => {
+    await adminRest('saqr_admin_access_audit', '', {
+      method: 'POST',
+      body: {
+        actor_user_id: auth.user.id,
+        action,
+        target_conversation_id: target.conversationId || null,
+        target_user_id: target.userId || null,
+        metadata: target.metadata || {}
+      }
+    });
+  };
+
+  try {
+    if (url.pathname === '/api/admin/conversations') {
+      const limit = Math.max(1, Math.min(50, Number.parseInt(url.searchParams.get('limit') || '25', 10) || 25));
+      const offset = Math.max(0, Math.min(100000, Number.parseInt(url.searchParams.get('offset') || '0', 10) || 0));
+      const userId = url.searchParams.get('user_id') || '';
+      const q = (url.searchParams.get('q') || '').trim().slice(0, 100);
+      if (userId && !/^[0-9a-f-]{36}$/i.test(userId)) return send(res, 400, { error: 'معرّف المستخدم غير صالح' });
+      const params = new URLSearchParams();
+      params.set('select', 'id,user_id,title,created_at,updated_at');
+      params.set('order', 'updated_at.desc.nullslast');
+      params.set('limit', String(limit));
+      params.set('offset', String(offset));
+      if (userId) params.set('user_id', 'eq.' + userId);
+      if (q) {
+        if (/^[0-9a-f-]{36}$/i.test(q)) params.set('user_id', 'eq.' + q);
+        else params.set('title', 'ilike.*' + q.replace(/[%_*(),]/g, ' ') + '*');
+      }
+      await audit('list_conversations', { userId: userId || (/^[0-9a-f-]{36}$/i.test(q) ? q : null), metadata: { limit, offset, has_search: Boolean(q) } });
+      const result = await adminRest('conversations', params.toString());
+      const rows = Array.isArray(result.data) ? result.data : [];
+      const userIds = [...new Set(rows.map(row => row.user_id).filter(Boolean))];
+      let profiles = [];
+      if (userIds.length) {
+        const profileParams = new URLSearchParams({ select: 'id,display_name', id: 'in.(' + userIds.join(',') + ')' });
+        const profileResult = await adminRest('profiles', profileParams.toString());
+        profiles = Array.isArray(profileResult.data) ? profileResult.data : [];
+      }
+      const names = Object.fromEntries(profiles.map(profile => [profile.id, profile.display_name || null]));
+      return send(res, 200, {
+        ok: true,
+        conversations: rows.map(row => ({ ...row, display_name: names[row.user_id] || null })),
+        page: { limit, offset, has_more: rows.length === limit }
+      });
+    }
+
+    if (url.pathname === '/api/admin/conversation-stats') {
+      await audit('view_conversation_stats');
+      const [conversations, messages, users] = await Promise.all([
+        adminRest('conversations', 'select=id&limit=1'),
+        adminRest('messages', 'select=id&limit=1'),
+        adminRest('profiles', 'select=id&limit=1')
+      ]);
+      const countOf = value => {
+        const match = String(value || '').match(/\\/(\\d+)$/);
+        return match ? Number(match[1]) : null;
+      };
+      return send(res, 200, { ok: true, stats: {
+        conversations: countOf(conversations.count),
+        messages: countOf(messages.count),
+        users: countOf(users.count)
+      }});
+    }
+
+    const match = url.pathname.match(/^\\/api\\/admin\\/conversations\\/([0-9a-f-]{36})\\/messages$/i);
+    if (match) {
+      const conversationId = match[1];
+      const limit = Math.max(1, Math.min(500, Number.parseInt(url.searchParams.get('limit') || '500', 10) || 500));
+      const conversationResult = await adminRest('conversations',
+        new URLSearchParams({ select: 'id,user_id,title', id: 'eq.' + conversationId, limit: '1' }).toString());
+      const conversation = Array.isArray(conversationResult.data) ? conversationResult.data[0] : null;
+      if (!conversation) return send(res, 404, { error: 'المحادثة غير موجودة' });
+      await audit('view_conversation_messages', { conversationId, userId: conversation.user_id, metadata: { limit } });
+      const messagesResult = await adminRest('messages', new URLSearchParams({
+        select: 'id,conversation_id,role,content,attachments,created_at',
+        conversation_id: 'eq.' + conversationId,
+        user_id: 'eq.' + conversation.user_id,
+        order: 'created_at.asc',
+        limit: String(limit)
+      }).toString());
+      return send(res, 200, { ok: true, conversation, messages: Array.isArray(messagesResult.data) ? messagesResult.data : [] });
+    }
+    return send(res, 404, { error: 'المسار غير موجود' });
+  } catch (error) {
+    console.error('owner conversation console failed:', error.message);
+    return send(res, 503, { error: 'تعذر تحميل بيانات لوحة المحادثات أو تسجيل عملية الاطلاع' });
+  }
+}
+
 async function accountRoute(req, res, url) {
   const auth = await authenticatedUser(req);
   if (auth.error) return send(res, auth.status, { error: auth.error });
@@ -1272,6 +1394,7 @@ http.createServer(async (req, res) => {
   cors(req, res);
   const url = new URL(req.url, 'http://x');
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
+  if (url.pathname === '/api/admin/conversations' || url.pathname === '/api/admin/conversation-stats' || /^\/api\/admin\/conversations\/[0-9a-f-]{36}\/messages$/i.test(url.pathname)) return ownerConversationAdminRoute(req, res, url);
   if (url.pathname === '/api/engineering/readiness') return engineeringMemoryReadinessRoute(req, res);
   if (url.pathname === '/api/engineering/run') return engineeringMemoryRunRoute(req, res);
   if (url.pathname === '/api/engineering/verify-github') return engineeringMemoryVerifyRoute(req, res);
